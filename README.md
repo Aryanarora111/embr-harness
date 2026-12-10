@@ -25,7 +25,7 @@ Repo-only files (`README.md`, `.gitignore`, `.github/`) are not copied.
 
 ## CI
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
-- **Kit checks** on Ubuntu and macOS 14 (Apple silicon): `embr_harness/ci_check.sh`.
+- **Kit checks** on Ubuntu and the latest macOS (Apple silicon): `embr_harness/ci_check.sh`.
 - **Install into rover**: installs the kit into a fresh HEATRobotics/EMBR-AutoBot `main`
   checkout, fails if anything would be overwritten, then runs the harness checks and the
   upstream MuJoCo test suite there.
