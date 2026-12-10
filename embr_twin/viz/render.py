@@ -22,10 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-if sys.platform.startswith("linux") and "MUJOCO_GL" not in os.environ and not os.environ.get("DISPLAY"):
-    os.environ["MUJOCO_GL"] = "osmesa"
-
-from embr_twin.geo.dem import DEM, Patch  # noqa: E402
+from embr_twin.geo.dem import DEM, Patch
 
 ATTRIB = "Terrain: Copernicus DEM GLO-30 (DSM, ~30 m), (c) DLR/Airbus, provided under COPERNICUS by the EU and ESA"
 
@@ -182,6 +179,10 @@ def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_secon
 
 
 def main(argv=None) -> int:
+    # Headless Linux: pick OSMesa before mujoco is imported (only for this CLI, never on import,
+    # so other code in the same process is not switched to a GL backend it may not have).
+    if sys.platform.startswith("linux") and "MUJOCO_GL" not in os.environ and not os.environ.get("DISPLAY"):
+        os.environ["MUJOCO_GL"] = "osmesa"
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path("runs/visuals"))
     ap.add_argument("--rover", default="upstream_default")
