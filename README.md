@@ -23,6 +23,11 @@ python3 install_v5.py --repo ~/code/EMBR-AutoBot --apply   # never overwrites
 ```
 Repo-only files (`README.md`, `.gitignore`, `.github/`) are not copied.
 
-## CI (planned)
-`embr_harness/ci_check.sh` is the single entry point a CI job will call. The pipeline is not
-added yet.
+## CI
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
+- **Kit checks** on Ubuntu and macOS 14 (Apple silicon): `embr_harness/ci_check.sh`.
+- **Install into rover**: installs the kit into a fresh HEATRobotics/EMBR-AutoBot `main`
+  checkout, fails if anything would be overwritten, then runs the harness checks and the
+  upstream MuJoCo test suite there.
+
+CI never runs Claude and never signs gates; gates are verified only by the loop on your Mac.
