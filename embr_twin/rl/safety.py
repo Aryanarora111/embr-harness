@@ -15,9 +15,13 @@ from dataclasses import dataclass
 import numpy as np
 
 
+# "Unsafe tilt" in Monte Carlo statistics = the supervisor's default slow-down threshold.
+UNSAFE_TILT_RAD = 0.45
+
+
 @dataclass
 class SafetySupervisor:
-    slow_tilt_rad: float = 0.45
+    slow_tilt_rad: float = UNSAFE_TILT_RAD
     stop_tilt_rad: float = 0.7
     stop_range_m: float = 0.6
     front_cone_rad: float = 0.35

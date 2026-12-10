@@ -59,6 +59,20 @@ def test_paired_compare(tmp_path):
     assert summarise(rows_a)["success"] == 10
 
 
+def test_event_probabilities():
+    from embr_twin.montecarlo import summarise
+
+    rows = [{"seed": i, "outcome": "success" if i < 6 else ("tipped" if i == 6 else "timeout"),
+             "sim_time_s": 10.0 + i, "path_length_m": 5.0 + i, "contact_steps": 3 if i in (1, 7) else 0,
+             "stuck": i >= 7, "max_tilt_rad": 0.5 if i == 2 else 0.1} for i in range(10)]
+    ev = summarise(rows)["event_probability"]
+    assert ev["collision"]["count"] == 2 and ev["stuck"]["count"] == 3
+    assert ev["unsafe_tilt"]["count"] == 2 and ev["tipped"]["count"] == 1   # i=2 (tilt) and i=6 (tipped)
+    lo, hi = ev["collision"]["ci95_wilson"]
+    assert lo < 0.2 < hi
+    assert summarise(rows)["travel_time_s_success"]["n"] == 6
+
+
 @needs_sim
 def test_observation_uses_odometry_not_truth():
     """Shift the true body without the wheels turning: the goal vector in the observation must

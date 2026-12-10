@@ -47,6 +47,8 @@ def _run_chunk(args) -> list[dict]:
                      "goal_distance_m": float(np.hypot(*info["goal"])),
                      "max_patch_slope_deg": info["max_patch_slope_deg"],
                      "contact_steps": step["contact_steps"], "obstacles_touched": sorted(contacts),
+                     "max_tilt_rad": step["max_tilt_rad"], "path_length_m": step["path_length_m"],
+                     "stuck": step["stuck"], "safety_interventions": step["safety_interventions"],
                      **(info["scene"] or {})})
     return rows
 
@@ -57,6 +59,27 @@ def summarise(rows: list[dict]) -> dict:
     out = {"episodes": n, "success": k, "success_rate": k / n if n else 0.0,
            "success_ci95_wilson": list(wilson(k, n)) if n else None,
            "outcomes": dict(Counter(r["outcome"] for r in rows)), "by_tercile": {}}
+    # Conditional event probabilities (conditional on the prior, rover model and controller version;
+    # sampling uncertainty only, as 95% Wilson intervals). Definitions in rl/env.py.
+    from embr_twin.rl.safety import UNSAFE_TILT_RAD
+    events = {
+        "collision": lambda r: r.get("contact_steps", 0) > 0,
+        "stuck": lambda r: bool(r.get("stuck")),
+        "unsafe_tilt": lambda r: r["outcome"] == "tipped" or r.get("max_tilt_rad", 0.0) > UNSAFE_TILT_RAD,
+        "tipped": lambda r: r["outcome"] == "tipped",
+        "timeout": lambda r: r["outcome"] == "timeout",
+    }
+    out["event_probability"] = {}
+    for name, fn in events.items():
+        ke = sum(1 for r in rows if fn(r))
+        out["event_probability"][name] = {"count": ke, "rate": ke / n if n else 0.0,
+                                          "ci95_wilson": list(wilson(ke, n)) if n else None}
+    ok = [r for r in rows if r["outcome"] == "success"]
+    for key, label in (("sim_time_s", "travel_time_s_success"), ("path_length_m", "path_length_m_success")):
+        vals = np.array([r[key] for r in ok if key in r], dtype=float)
+        out[label] = ({"n": int(vals.size), "mean": float(vals.mean()),
+                       "p10_p50_p90": [float(v) for v in np.quantile(vals, [0.1, 0.5, 0.9])]}
+                      if vals.size else None)
     for key in ("tree_density_per_ha", "rock_density_per_100m2", "terrain_sigma_m", "max_patch_slope_deg",
                 "goal_distance_m", "n_trees", "n_rocks"):
         vals = np.array([r.get(key, np.nan) for r in rows], dtype=float)

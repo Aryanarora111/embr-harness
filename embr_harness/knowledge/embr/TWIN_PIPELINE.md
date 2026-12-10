@@ -26,7 +26,8 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
 - Floor geom has `priority="1"` (ground friction wins in contacts) and `group="2"` (2D lidar
   ignores the ground: assumed perfect ground segmentation).
 - Observations are sensor-only: odometry + gyro fused with a 1 Hz GNSS fix
-  (`rl/estimator.py`); without GNSS the baseline fell to 8/60, with it 31/60 (CI 0.39-0.64).
+  (`rl/estimator.py`); without GNSS the baseline fell to 8/60, with it 31/60 (CI 0.39-0.64);
+  adding motor torque (0.8-1.1x) and mass (0.9-1.25x) uncertainty: 22/60 (CI 0.26-0.49).
 - `rl/safety.py` filters every command (env, API, viewer); `rl/hybrid.py` = learned + classical.
 - `api/server.py` stdlib HTTP: /health /state /scene /terrain, POST /reset /mode /command /estop.
 - `montecarlo.py` (Wilson, McNemar, Newcombe) and `checks/rover_traces.py` produce evidence.

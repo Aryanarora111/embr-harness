@@ -5,6 +5,7 @@ Claude Code engineering harness for growing HEAT Robotics' existing MuJoCo rover
 Upper Cascades → Quail Ridge terrain. This repo holds the **kit**, not the twin: every product
 gate starts UNKNOWN.
 
+- **New machine or new Claude account? Start with [HANDOFF.md](HANDOFF.md).**
 - Setup and first run: [README_START_HERE.md](README_START_HERE.md)
 - Open risks: [FINAL_INDEPENDENT_REVIEW.md](FINAL_INDEPENDENT_REVIEW.md), `embr_harness/audit/KNOWN_LIMITATIONS.md`
 - Knowledge base entry point: `embr_harness/knowledge/ROUTING_INDEX.md`
@@ -33,8 +34,8 @@ gate starts UNKNOWN.
   - `api/` HTTP control (state, scene, manual/auto, e-stop), `viz/` matplotlib, MuJoCo and Viser views,
   - `checks/rover_traces.py` physics evidence, `tests/` (45 tests).
 
-Measured in the cloud: classical baseline reaches 31/60 goals on sampled uncertain worlds
-(95% CI 0.39-0.64); 141 upstream rover tests pass. RL needs the long run on the Mac.
+Measured in the cloud: classical baseline reaches 22/60 goals on sampled uncertain worlds
+(95% CI 0.26-0.49; collision 0.21-0.44, stuck 0.57-0.80, unsafe tilt 0.00-0.09); 141 upstream rover tests pass. RL needs the long run on the Mac.
 
 ## Check the kit
 ```bash
@@ -48,7 +49,7 @@ embr_harness/ci_check.sh      # validate gates/agents/skills + 45 harness and re
 python3 install_v5.py --repo ~/code/EMBR-AutoBot           # dry run
 python3 install_v5.py --repo ~/code/EMBR-AutoBot --apply   # never overwrites
 ```
-Repo-only files (`README.md`, `ROADMAP.md`, `.gitignore`, `.github/`, `media/`, `docs/`) are not copied.
+Repo-only files (`README.md`, `README_START_HERE.md`, `.gitignore`, `.github/`, `media/`, `docs/`) are not copied.
 
 ## Train on Quail Ridge (Mac mini M2)
 ```bash
@@ -60,7 +61,7 @@ Drivetrain is swappable: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-
 
 ## CI
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
-- **Kit checks** on Ubuntu and the latest macOS (Apple silicon): `embr_harness/ci_check.sh` and the twin tests.
+- **Kit checks** on Ubuntu and macOS 15 (Apple silicon): `embr_harness/ci_check.sh` and the twin tests.
 - **Install into rover**: installs the kit into a fresh HEATRobotics/EMBR-AutoBot `main`
   checkout, fails if anything would be overwritten, then runs the harness checks and the
   upstream MuJoCo test suite there, then the `embr_twin` tests (terrain, rover, scene, env, API, PPO/SAC

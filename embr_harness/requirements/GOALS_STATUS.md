@@ -20,7 +20,7 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | physics | BUILT | Rover on heightfield: flat, 10 deg climb/descent/cross-slope, low traction, collisions (`checks/rover_traces.py`, tests). |
 | sensors | BUILT | Upstream IMU, encoders, 2D lidar, thermal; GNSS model + odometry fusion (`rl/estimator.py`); obs are sensor-only (test). |
 | safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer. |
-| classical | BUILT | Lidar-aware heading controller; Monte Carlo 31/60 on sampled worlds (95% CI 0.39-0.64). |
+| classical | BUILT | Lidar-aware heading controller; Monte Carlo 22/60 on sampled worlds incl. motor/mass uncertainty (95% CI 0.26-0.49). |
 | geo_reuse | BUILT | `build_dem --bbox --crs --name` imports any single-tile region (mosaics not yet). |
 | corridor_visual | PARTIAL | AOI map + 1:50 overview in the viewer. Route line not digitised (waypoints ESTIMATED) = BLOCKED on route source. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |
@@ -52,6 +52,36 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | R6 Outdoor thermal | PARTIAL | Sampled hotspots through the upstream thermal sensor, labelled synthetic; common adapter for recorded/live frames not built. |
 | R7 God View parity | PARTIAL | Viewer draws MuJoCo geoms at MuJoCo poses on the physics terrain; replay viewer not built. |
 | Deliverables (knowledge/embr/*.md) | BUILT | All six files exist; TWIN_PIPELINE.md added. |
+
+## Original chat goals (Aryan's briefs B1 "Harness V5" and B2 "God Agent", 2026-12-04)
+B1 section 2 lists what the finished platform must let Aryan do. Status of each:
+| Goal (B1 s.2) | Status | Where / what is missing |
+|---|---|---|
+| Reconstruct real terrain | PARTIAL | Copernicus 30 m DSM at Quail Ridge (`embr_twin/geo`). DSM includes canopy; 1 m LiDAR bare-earth DTM needs LidarBC (blocked here). |
+| Import other mountains/regions via a reusable pipeline | BUILT (single tile) | `build_dem --bbox --crs --name`; multi-tile mosaics not yet. |
+| Simulate the actual EMBR rover in MuJoCo | BUILT | Upstream CAD rover unchanged; mass/COM provisional. |
+| Manually drive uphill, downhill, uneven terrain | BUILT | Manual mode + e-stop in the viewer and API; slope traces in `checks/rover_traces.py`. |
+| Run classical and learned controllers | PARTIAL | Classical runs; PPO/SAC/hybrid train (smoke in CI). Competent policies need the Mac run. |
+| Obstacles and environmental uncertainty | BUILT | Scene priors: terrain error, trees, rocks, logs, blocked trail, friction, sensor noise, motor torque, mass. |
+| Hundreds of randomised simulations | BUILT | `python -m embr_twin.montecarlo --episodes 500 --workers 8`. |
+| Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | PARTIAL | Success, collision, stuck, unsafe tilt, tipped with Wilson CIs, travel-time and path-length quantiles. Mission completion / return home needs the mission (P7). |
+| Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: need the digitised route. |
+| Polished interactive 3D God's-eye dashboard | PARTIAL | Viser viewer (terrain, rover, objects, controls). The React mission-control UI of 14_FRONTEND_DESIGN is not built. |
+| Later calibrate against the physical rover | PARTIAL | Parameter registry, presets, every prior has `estimate_by`, trace format. Fitting tool needs real logs. |
+| Engineering platform, not a game | BUILT | Every number traces to a source, a run or an ASSUMED label; probabilities are labelled conditional. |
+
+Other explicit asks in B1/B2:
+| Ask | Status |
+|---|---|
+| Audit every V4 file (B1 s.3), deep research with real sources (s.4-5), agent team with configs (s.6, B2 s.5), bounded loop with signed evidence (s.7, B2 s.11-12), requirements files (B2 s.2), routing index (B2 s.13), roadmaps, review, V5 zip (s.21-22) | DELIVERED 2026-12-04 (H1-H16 in REQUIREMENTS_TRACEABILITY.md); kit tests 45 pass in CI. |
+| Investigate the existing rover and PRs 13/84/88/90/92 (B1 s.8, B2 s.9) | DONE read-only in the cloud: sim is on main (PR 60), 141 tests pass. Cursor comparison = MAC. |
+| Manufacturing parameter registry with provenance (B1 s.9) | SEEDED (`spec/parameter_registry.seed.json`); real CAD/BOM not available. |
+| Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. Soil type beyond friction, COM shift, actuator delay, battery: NOT BUILT (no data; listed in ROADMAP). |
+| Sensor dropout and latency (B1 s.12) | NOT BUILT in the twin (noise only). |
+| Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: success by tercile of each sampled parameter; spatial risk heatmap not built. |
+| Sim-to-real calibration workflow (B1 s.15) | DESIGNED in the knowledge base; needs the robot. |
+| Backend API, no frontend coupled to stepping (B1 s.17) | BUILT (stdlib HTTP, runner thread); FastAPI/WebSocket upgrade optional. |
+| Earlier conversation transcript (B2 s.1) | NOT UPLOADED: requirements known only where V4/RD restate them. |
 
 ## V5 requirements
 P1, P3, P5, P8, P9, P12, P13 (seed), P14 (paired compare) BUILT; P2, P4, P6 (needs trained RL), P7, P10, P11, P15 PARTIAL as above. H1-H16 as in REQUIREMENTS_TRACEABILITY.md (unchanged, DELIVERED).

@@ -95,6 +95,7 @@ class SceneSample:
     hotspots: list[Hotspot] = field(default_factory=list)
     ground_friction: float | None = None
     sensor_noise: dict[str, float] = field(default_factory=dict)
+    rover_scale: dict[str, float] = field(default_factory=dict)  # torque_scale, mass_scale
     blocked_trail: bool = False
     params: dict[str, float] = field(default_factory=dict)  # the per-scene draws, for analysis
 
@@ -167,6 +168,10 @@ class ScenePrior:
         sn = s.get("sensors")
         if sn:
             scene.sensor_noise = {k: float(draw(v, rng)) for k, v in sn.items()}
+        rv = s.get("rover")
+        if rv:
+            scene.rover_scale = {k: float(draw(v, rng)) for k, v in rv.items()}
+            scene.params.update(scene.rover_scale)
         return scene
 
     def _blocked_trail(self, scene, keep_clear, rng) -> None:

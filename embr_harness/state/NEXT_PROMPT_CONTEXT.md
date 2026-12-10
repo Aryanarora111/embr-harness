@@ -9,6 +9,8 @@ _Last updated: 2026-12-10, cloud build of embr_twin (not the Mac)._
 - Registry seed: 62 parameters, 17 null (mass, COM, inertia, drive topology, friction, sensors). 4 kg chassis mass rejected as implausible.
 - Terrain: Copernicus GLO-30 crop committed (`embr_twin/data`); AOI waypoints ESTIMATED; LiDAR DTM still to fetch on the Mac.
 
+Handoff for a new machine/account: `HANDOFF.md`. Full next steps with what each needs: `ROADMAP.md`.
+
 ## Next 3 actions
 1. R0 on the Mac: run `R0-mac-source-audit-1` (skill `embr-repo-recovery`), including the Cursor checkout if the person gives its path; write `pr_source_audit.json` + `baseline_pytest.log`.
 2. R1: `R1-acceptance-tests-1` (tester) → freeze → metrics script for cad forward/reverse/turn/brake.

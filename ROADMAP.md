@@ -48,3 +48,8 @@ Tag a release, `run_demo.sh`, packaged demo on the Mac (16_RELEASE_AND_MAC) → 
 ## Open questions for the team
 Kept in [embr_harness/requirements/UNRESOLVED_QUESTIONS.md](embr_harness/requirements/UNRESOLVED_QUESTIONS.md):
 real mass/COM/drive topology, route source, Cursor checkout path, and which PRs merge.
+
+## Not yet modelled (from the original brief, sections 12 and 14)
+Sensor dropout and latency, actuator delay, COM shift, soil types beyond a friction coefficient,
+battery, and a spatial risk heatmap. Each needs a measured basis before it goes into
+`embr_twin/scene/priors/` (add it with `dist`, `basis` and `estimate_by` like the others).

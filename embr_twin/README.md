@@ -55,7 +55,12 @@ Options: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-torque 1.2 --cha
 `--prior none` (exact DEM, no objects). New region: `python -m embr_twin.geo.build_dem --bbox LON0 LAT0 LON1 LAT1 --crs EPSG:xxxx --name my_area --out embr_twin/data/my_area.npz`.
 
 ## Measured in the cloud (2026-12-10, Linux, upstream_default rover)
-- Baseline on 60 sampled worlds: 31/60 success (95% CI 0.39-0.64); steeper patches, longer goals
+- Baseline on 60 sampled worlds (terrain, objects, friction, sensor noise, motor torque and mass):
+  22/60 success (95% CI 0.26-0.49). Conditional event rates (95% Wilson): collision 19/60
+  (0.21-0.44), stuck at some point 42/60 (0.57-0.80), unsafe tilt 1/60 (0.00-0.09), tipped 0/60.
+  Successful runs: travel time median 56 s (p10-p90 33-120 s), path length median 17 m.
+  These are conditional on the uncalibrated model and controller, not real-world odds.
+- Without motor/mass uncertainty the same baseline reached 31/60 (0.39-0.64); steeper patches, longer goals
   and rocky ground lower success; 0/11 on blocked-trail worlds in an earlier run.
 - Odometry alone drifted several metres per minute on slopes; GNSS fusion fixed most of that.
 - Upstream wheel loop is proportional-only: it sags uphill (0.19 m/s of 0.35 commanded on 10 deg)

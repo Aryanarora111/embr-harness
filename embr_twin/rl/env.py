@@ -25,6 +25,7 @@ The DEM is a 30 m DSM upsampled to 0.5 m. `roughness_max_m` adds extra SYNTHETIC
 """
 from __future__ import annotations
 
+import collections
 import math
 from dataclasses import asdict, dataclass, replace
 
@@ -41,6 +42,11 @@ from embr_twin.rl.estimator import PoseEstimator
 from embr_twin.rl.safety import SafetySupervisor
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim.terrain_sim import TerrainSim
+
+# "Stuck" (a metric, never seen by the policy): less than this net displacement over this window
+# while the goal is not reached. Chosen as ~3x GNSS sigma over 10 s; a DESIGN value, not measured.
+STUCK_WINDOW_S = 10.0
+STUCK_DISPLACEMENT_M = 0.3
 
 
 @dataclass
@@ -137,6 +143,16 @@ class QuailRidgeNavEnv(gym.Env):
             heat = [{"x": h.x, "y": h.y, "z": h.z + 0.02, "peak_c": h.peak_c, "sigma": h.sigma, "kind": "smolder",
                      "buried": h.buried, "reveal_m": 1.0 if h.buried else 0.0, "leak": 0.1 if h.buried else 1.0,
                      "provenance": f"sampled:{self.prior.name}"} for h in self.scene.hotspots]
+            if self.scene.rover_scale:
+                from embr_local_sim.body import apply_body
+                from embr_local_sim.model import RobotParams
+
+                rc = self.rover_config()
+                base = {**vars(apply_body(RobotParams(morphology=rc.morphology))), **rc.param_overrides()}
+                ts = self.scene.rover_scale.get("torque_scale", 1.0)
+                extra["max_wheel_torque"] = base["max_wheel_torque"] * ts
+                extra["velocity_kp"] = base["velocity_kp"] * ts
+                extra["chassis_mass"] = base["chassis_mass"] * self.scene.rover_scale.get("mass_scale", 1.0)
             if self.scene.ground_friction is not None:
                 extra["floor_friction"] = (self.scene.ground_friction, 0.005, 0.0001)
         else:
@@ -169,6 +185,9 @@ class QuailRidgeNavEnv(gym.Env):
                 "roughness_m": patch.roughness_m, "max_patch_slope_deg": patch.max_slope_deg(),
                 "scene": self.scene.summary() if self.scene else None}
         self._contact_steps = 0
+        self._max_tilt, self._path_len, self._stuck = 0.0, 0.0, False
+        self._trail = collections.deque(maxlen=int(round(STUCK_WINDOW_S / self.cfg.action_period_s)) + 1)
+        self._trail.append(tuple(gt.root_pos[:2]))
         return self._obs(gt), info
 
     def step(self, action):
@@ -186,6 +205,13 @@ class QuailRidgeNavEnv(gym.Env):
         reward = (self._prev_dist - d) - 0.01
         self._prev_dist = d
         tilt = max(abs(gt.roll), abs(gt.pitch))
+        self._max_tilt = max(self._max_tilt, tilt)
+        xy = tuple(gt.root_pos[:2])
+        self._path_len += float(np.hypot(xy[0] - self._trail[-1][0], xy[1] - self._trail[-1][1]))
+        self._trail.append(xy)
+        if (len(self._trail) == self._trail.maxlen and d >= self.cfg.goal_tolerance
+                and np.hypot(xy[0] - self._trail[0][0], xy[1] - self._trail[0][1]) < STUCK_DISPLACEMENT_M):
+            self._stuck = True
         reward -= 0.5 * max(0.0, tilt - 0.35)
         hits = self._tsim.obstacle_contacts() if self.scene is not None else []
         anchored = [h for h in hits if not self._tsim.is_free(h)]
@@ -212,7 +238,8 @@ class QuailRidgeNavEnv(gym.Env):
             outcome = "timeout"
         info = {"distance": d, "outcome": outcome, "sim_time": self.t, "obstacle_contacts": hits,
                 "contact_steps": self._contact_steps, "safety_interventions": self.supervisor.interventions,
-                "odometry_error_m": self._odom_error(gt)}
+                "odometry_error_m": self._odom_error(gt), "max_tilt_rad": self._max_tilt,
+                "path_length_m": self._path_len, "stuck": self._stuck}
         return self._obs(gt), float(reward), terminated, truncated, info
 
     # ------------------------------------------------------------------------------------
