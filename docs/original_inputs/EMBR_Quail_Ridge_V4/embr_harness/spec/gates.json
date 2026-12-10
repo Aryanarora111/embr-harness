@@ -1,0 +1,464 @@
+{
+  "schema_version": 1,
+  "gates": [
+    {
+      "id": "repo_audit",
+      "depends_on": [],
+      "priority": 0,
+      "description": "PR and local work identified and baseline executed",
+      "assertions": [
+        "PR head and local revision recorded",
+        "CAD/checkpoints and existing working code inventoried",
+        "baseline commands and actual outcomes saved"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "research",
+      "depends_on": [
+        "repo_audit"
+      ],
+      "priority": 1,
+      "description": "Research prerequisite decisions accepted",
+      "assertions": [
+        "GIS source candidates and licensing reviewed",
+        "mechanical and sensor unknowns logged",
+        "heightfield, RL, frontend, calibration and stats contracts reviewed",
+        "architecture and fallback decisions recorded"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "robot_model",
+      "depends_on": [
+        "research"
+      ],
+      "priority": 2,
+      "description": "PR-grounded or actual CAD rover, provenance labeled",
+      "assertions": [
+        "PR body matching audited",
+        "SI link/mass/actuator registry with unknowns",
+        "visual versus collision distinction",
+        "contact and geometry tests"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "quail_patch",
+      "depends_on": [
+        "research"
+      ],
+      "priority": 2,
+      "description": "Real local Quail corridor calibration patch",
+      "assertions": [
+        "AOI intersects verified corridor",
+        "source manifest and nodata mask",
+        "metric extent and hfield orientation verified",
+        "real elevation not synthetic"
+      ],
+      "metrics": {
+        "valid_fraction": {
+          "min": 0.99
+        }
+      }
+    },
+    {
+      "id": "physics",
+      "depends_on": [
+        "robot_model",
+        "quail_patch"
+      ],
+      "priority": 3,
+      "description": "Physical movement on flat and real slope",
+      "assertions": [
+        "forward/reverse/turn/stop",
+        "pitch and roll on slope",
+        "collision and traction effect",
+        "reset-only root pose and timestep convergence"
+      ],
+      "metrics": {
+        "nonfinite_count": {
+          "eq": 0
+        }
+      }
+    },
+    {
+      "id": "sensors",
+      "depends_on": [
+        "physics"
+      ],
+      "priority": 4,
+      "description": "Sensor adapters and MissionView",
+      "assertions": [
+        "ray and mount correctness",
+        "thermal occlusion and no true hotspot inputs",
+        "odom and IMU tests",
+        "health/no-oracle tests"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "safety",
+      "depends_on": [
+        "sensors"
+      ],
+      "priority": 4,
+      "description": "All control paths safety supervised",
+      "assertions": [
+        "manual and auto same command path",
+        "stale/invalid/tilt/obstacle stop",
+        "deadman and fault reset"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "classical",
+      "depends_on": [
+        "safety"
+      ],
+      "priority": 5,
+      "description": "Classical local navigation baseline",
+      "assertions": [
+        "same seed manifest",
+        "physical goal and no oracle",
+        "representative real patch and obstacles"
+      ],
+      "metrics": {
+        "validation_success": {
+          "min": 0.8
+        },
+        "episodes": {
+          "min": 20
+        }
+      }
+    },
+    {
+      "id": "geo_reuse",
+      "depends_on": [
+        "quail_patch"
+      ],
+      "priority": 5,
+      "description": "Reusable any-AOI terrain importer",
+      "assertions": [
+        "second AOI or documented fixture via same interface",
+        "CRS, units, coverage and inverse transform tests",
+        "no Kelowna hardcoded in core"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "corridor_visual",
+      "depends_on": [
+        "geo_reuse"
+      ],
+      "priority": 6,
+      "description": "Full verified Upper Cascades\u2013Quail Ridge route terrain overview",
+      "assertions": [
+        "route geometry source and endpoints",
+        "full AOI covered by real elevation",
+        "matching metric visual/physics coordinate frame",
+        "explicit active collision bounds"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "imagery",
+      "depends_on": [
+        "corridor_visual"
+      ],
+      "priority": 7,
+      "description": "Actual aligned imagery",
+      "assertions": [
+        "licensed orthophoto or equivalent aerial dataset",
+        "texture affine and landmark alignment",
+        "attribution visible"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "scenario_lab",
+      "depends_on": [
+        "classical"
+      ],
+      "priority": 6,
+      "description": "Seeded scenario changes and true batch engine",
+      "assertions": [
+        "baseline and obstacle/friction/noise variants",
+        "replay exact scenario draws",
+        "batch cancellation/errors logged",
+        "Wilson and denominator tests"
+      ],
+      "metrics": {
+        "completed_episodes": {
+          "min": 20
+        },
+        "fake_metric_count": {
+          "eq": 0
+        }
+      }
+    },
+    {
+      "id": "calibration_ready",
+      "depends_on": [
+        "physics"
+      ],
+      "priority": 7,
+      "description": "Physical calibration tool ready, not calibrated claim",
+      "assertions": [
+        "manufacturing provenance/ranges",
+        "log import + SI/time alignment",
+        "parameter fit and held-out evaluation using labeled synthetic fixture",
+        "physical calibration state unavailable unless measured"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "api",
+      "depends_on": [
+        "scenario_lab"
+      ],
+      "priority": 7,
+      "description": "Local authoritative backend",
+      "assertions": [
+        "validated commands, snapshot stream and manifests",
+        "job state/cancel/reconnect tests",
+        "server local-only and no hardware control"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "god_view",
+      "depends_on": [
+        "api",
+        "corridor_visual"
+      ],
+      "priority": 8,
+      "description": "Interactive dashboard and matching terrain",
+      "assertions": [
+        "live actual physics transforms",
+        "orbit/chase/God-eye, path, sensor overlays",
+        "scenario controls and forecast with intervals",
+        "browser E2E screenshots and real batch/replay"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "manual_auto",
+      "depends_on": [
+        "safety",
+        "api"
+      ],
+      "priority": 8,
+      "description": "Manual/auto switch and emergency stop",
+      "assertions": [
+        "switch without reset",
+        "operator preemption and stale command stop",
+        "controller unsupported state visible"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "mission_classical",
+      "depends_on": [
+        "classical"
+      ],
+      "priority": 8,
+      "description": "Three-hotspot physical mission",
+      "assertions": [
+        "three unique estimated hotspots sampled",
+        "physical return home and completion",
+        "no oracle"
+      ],
+      "metrics": {
+        "unique_hotspots": {
+          "min": 3
+        },
+        "home_reached": {
+          "eq": true
+        }
+      }
+    },
+    {
+      "id": "duplicate",
+      "depends_on": [
+        "mission_classical"
+      ],
+      "priority": 9,
+      "description": "Dedicated runtime duplicate rejection",
+      "assertions": [
+        "revisit physically",
+        "registry rejects duplicate without ground-truth identity"
+      ],
+      "metrics": {
+        "duplicate_rejections": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "id": "demo_release",
+      "depends_on": [
+        "god_view",
+        "manual_auto",
+        "calibration_ready",
+        "mission_classical",
+        "duplicate",
+        "scenario_lab"
+      ],
+      "priority": 10,
+      "description": "Working demo release, RL may be disabled honestly",
+      "assertions": [
+        "clean setup and launcher verified",
+        "browser interaction and actual batch/trace",
+        "limitations and calibration labels",
+        "README and raw evidence"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "ppo_flat",
+      "depends_on": [
+        "classical"
+      ],
+      "priority": 6,
+      "description": "Stable PPO flat competence",
+      "assertions": [
+        "3 independent training seeds; >=20 validation episodes per seed",
+        "no hidden fallback and no collapse",
+        "normalization/spec saved and seed split frozen"
+      ],
+      "metrics": {
+        "min_seed_success": {
+          "min": 0.9
+        },
+        "training_seeds": {
+          "min": 3
+        },
+        "min_validation_episodes": {
+          "min": 20
+        },
+        "nonfinite_count": {
+          "eq": 0
+        }
+      }
+    },
+    {
+      "id": "ppo_curriculum",
+      "depends_on": [
+        "ppo_flat",
+        "geo_reuse"
+      ],
+      "priority": 11,
+      "description": "Learned local traversal on progressive rough and Quail patches",
+      "assertions": [
+        "flat/slope/cross-slope/obstacles/friction/rough/Quail",
+        "earlier levels regression and held-out evaluation",
+        "no fallback; checkpoint compatible"
+      ],
+      "metrics": {
+        "min_level_validation_success": {
+          "min": 0.8
+        }
+      }
+    },
+    {
+      "id": "sac",
+      "depends_on": [
+        "ppo_flat"
+      ],
+      "priority": 11,
+      "description": "SAC competent and fair benchmark",
+      "assertions": [
+        "same specs and matched scenarios",
+        "held-out results and checkpoint metadata",
+        "no hidden classical fallback"
+      ],
+      "metrics": {
+        "validation_success": {
+          "min": 0.8
+        },
+        "episodes": {
+          "min": 20
+        }
+      }
+    },
+    {
+      "id": "hybrid",
+      "depends_on": [
+        "ppo_curriculum",
+        "sac",
+        "mission_classical"
+      ],
+      "priority": 12,
+      "description": "Learned local traversal integrated into mission",
+      "assertions": [
+        "mission planner and safety remain deterministic",
+        "controller comparison with actual traces",
+        "fallback events explicitly counted"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "corridor_drive",
+      "depends_on": [
+        "corridor_visual",
+        "classical"
+      ],
+      "priority": 12,
+      "description": "Full continuous corridor physical driving evaluation",
+      "assertions": [
+        "continuous physics coverage no teleport or seam jumps",
+        "actual recorded route traversal and outcome",
+        "route obstacles/unknown coverage explicitly handled"
+      ],
+      "metrics": {}
+    },
+    {
+      "id": "mission_learned",
+      "depends_on": [
+        "hybrid",
+        "duplicate"
+      ],
+      "priority": 13,
+      "description": "Three-hotspot learned/hybrid mission + home",
+      "assertions": [
+        "3 unique estimated hotspots and runtime duplicate scenario",
+        "physical return home, no hidden fallback",
+        "paired benchmark across controllers with fixed seeds"
+      ],
+      "metrics": {
+        "unique_hotspots": {
+          "min": 3
+        },
+        "home_reached": {
+          "eq": true
+        }
+      }
+    },
+    {
+      "id": "full_release",
+      "depends_on": [
+        "demo_release",
+        "imagery",
+        "ppo_curriculum",
+        "sac",
+        "hybrid",
+        "corridor_drive",
+        "mission_learned"
+      ],
+      "priority": 14,
+      "description": "Full target reproducible release",
+      "assertions": [
+        "clean independent rerun and browser proof",
+        "all controller comparisons and uncertainty",
+        "full corridor scope and manufacturing gaps honestly disclosed",
+        "final handoff and exact commands"
+      ],
+      "metrics": {}
+    }
+  ],
+  "targets": {
+    "demo": "demo_release",
+    "full": "full_release"
+  }
+}

@@ -17,3 +17,19 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
   the 4 kg chassis only 3/10 (implausible mass + 18.7 N*m wheels): weigh the rover first.
 - Linux: loading OSMesa (MUJOCO_GL=osmesa) in the same process as torch segfaults. Render in a
   separate process.
+
+## Additions (2026-12-10, later)
+- World is probabilistic: `embr_twin/scene/priors/quail_ridge_v0.json` (versioned, seeded) samples
+  terrain error (belief vs truth), trees (collision trunks, visual canopy), rocks (small = free
+  bodies, large = anchored), logs, blocked trail, ground friction, hotspots and sensor noise.
+  Every parameter has `dist`, `basis` and `estimate_by`. The rover only sees the belief map.
+- Floor geom has `priority="1"` (ground friction wins in contacts) and `group="2"` (2D lidar
+  ignores the ground: assumed perfect ground segmentation).
+- Observations are sensor-only: odometry + gyro fused with a 1 Hz GNSS fix
+  (`rl/estimator.py`); without GNSS the baseline fell to 8/60, with it 31/60 (CI 0.39-0.64).
+- `rl/safety.py` filters every command (env, API, viewer); `rl/hybrid.py` = learned + classical.
+- `api/server.py` stdlib HTTP: /health /state /scene /terrain, POST /reset /mode /command /estop.
+- `montecarlo.py` (Wilson, McNemar, Newcombe) and `checks/rover_traces.py` produce evidence.
+- Upstream wheel loop is proportional-only: sags uphill, overspeeds downhill; weak turning.
+- Status of every V4 gate and R0-R7: `embr_harness/requirements/GOALS_STATUS.md`.
+  Next steps: `ROADMAP.md` at the repo root.

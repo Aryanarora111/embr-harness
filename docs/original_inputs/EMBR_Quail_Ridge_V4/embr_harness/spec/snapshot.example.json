@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "example_only": true,
+  "sequence": 0,
+  "sim_time_s": 0,
+  "frame_id": "local_enu",
+  "robot": {
+    "position_m": null,
+    "quaternion_wxyz": null,
+    "speed_m_s": null,
+    "roll_rad": null,
+    "pitch_rad": null,
+    "link_transforms": []
+  },
+  "mission": {
+    "state": "START",
+    "goal_local_m": null,
+    "hotspot_estimates": []
+  },
+  "sensors": {
+    "lidar_m": null,
+    "valid": false
+  },
+  "safety": {
+    "state": "UNKNOWN",
+    "reason": null
+  },
+  "command": {
+    "requested": null,
+    "applied": null
+  },
+  "calibration": "UNCALIBRATED",
+  "notes": "Null/unavailable example, not fake live values."
+}

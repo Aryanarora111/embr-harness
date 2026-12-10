@@ -95,3 +95,34 @@ def test_drivetrain_swap_reaches_simulator(qr_patch):
         ctr[:, 1].max() >= rc.drivetrain.wheel_torque_nm() / 4
     default = TerrainSim(qr_patch, settle_s=0)
     assert default.params.max_wheel_torque != t.params.max_wheel_torque
+
+
+def test_r5_climb_descent_cross_slope_and_traction():
+    from embr_twin.checks.rover_traces import collect
+    from embr_twin.rover.config import RoverConfig
+
+    runs = collect(RoverConfig.load("upstream_default"))["runs"]
+    assert runs["flat_forward"]["forward_m"] > 1.5 and runs["flat_reverse"]["forward_m"] < -1.5
+    assert runs["flat_turn_left"]["dyaw_rad"] > 0.3 and runs["flat_turn_right"]["dyaw_rad"] < -0.3
+    assert runs["flat_brake"]["trace"][-1]["vx_body"] == pytest.approx(0.0, abs=0.05)
+    assert runs["climb_10deg"]["forward_m"] > 1.0  # makes progress uphill
+    assert runs["descend_10deg"]["forward_m"] > runs["climb_10deg"]["forward_m"]
+    assert abs(runs["cross_slope_10deg"]["lateral_m"]) < 0.5 and runs["cross_slope_10deg"]["max_tilt_rad"] < 0.3
+    # ground friction 0.12 < tan(10 deg): the rover cannot hold the slope and slides back
+    assert runs["climb_10deg_low_traction"]["forward_m"] < 0.0
+    assert all(r["finite"] for r in runs.values())
+
+
+def test_r6_thermal_sensor_sees_sampled_hotspot_without_oracle():
+    from embr_twin.sim.terrain_sim import TerrainSim
+
+    flat = _ramp(0.0)
+    heat = [{"x": 2.5, "y": 0.0, "z": 0.05, "peak_c": 300.0, "sigma": 0.5, "kind": "smolder"}]
+    t = TerrainSim(flat, heat=heat)
+    t.reset(0, 0, 0.0)
+    t.sim.run_for(0.5)
+    facing = max(t.sim.snapshot()[1].thermal_c)
+    t.reset(0, 0, math.pi)
+    t.sim.run_for(0.5)
+    away = max(t.sim.snapshot()[1].thermal_c)
+    assert facing > away + 5.0

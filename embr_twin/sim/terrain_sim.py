@@ -13,6 +13,7 @@ import numpy as np
 
 from embr_local_sim.model import RobotParams, WorldSpec
 from embr_local_sim.physics import Simulator
+from embr_local_sim.types import ROOT_BODY
 
 from embr_twin.geo.dem import Patch
 from embr_twin.rover.config import RoverConfig
@@ -21,19 +22,26 @@ from embr_twin.sim.upstream_adapter import (ELEVATION_RANGE_M, HFIELD_NAME, TERR
 
 
 class TerrainSim:
-    def __init__(self, patch: Patch, rover: RoverConfig | None = None, seed: int = 0, settle_s: float = 0.6) -> None:
+    def __init__(self, patch: Patch, rover: RoverConfig | None = None, seed: int = 0, settle_s: float = 0.6,
+                 objects_xml: str = "", heat: list[dict] | None = None,
+                 extra_overrides: dict | None = None) -> None:
+        """objects_xml: MJCF for obstacles (embr_twin.scene.mjcf.scene_xml). Objects are compiled
+        into the model, so a new obstacle layout needs a new TerrainSim (about 0.1 s)."""
         self.rover = rover or RoverConfig()
         self.n = patch.heights_local.shape[0]
         self.half = patch.half_size
-        world = WorldSpec(kind="flat", seed=seed,
-                          extras={"hfield": {"n": self.n, "half_size": self.half}, "floor_half": self.half})
-        with param_overrides(self.rover.param_overrides()):
+        self.objects_xml = objects_xml
+        world = WorldSpec(kind="flat", seed=seed, heat=list(heat or []),
+                          extras={"hfield": {"n": self.n, "half_size": self.half}, "floor_half": self.half,
+                                  "objects_xml": objects_xml})
+        with param_overrides({**self.rover.param_overrides(), **(extra_overrides or {})}):
             self.sim = Simulator(RobotParams(morphology=self.rover.morphology), world, seed=seed)
         self.params = self.sim.params
         self.settle_s = settle_s
         self._hid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_HFIELD, HFIELD_NAME)
         self._gid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_GEOM, "floor")
         self._tid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_TEXTURE, TERRAIN_TEXTURE)
+        self._rover_bodies = _subtree(self.sim.model, int(self.sim.model.body(ROOT_BODY).id))
         self.patch: Patch | None = None
         self.on_patch_change = []  # callbacks (e.g. renderers re-uploading the heightfield)
         self.set_patch(patch)
@@ -85,3 +93,34 @@ class TerrainSim:
     @property
     def hfield_id(self) -> int:
         return self._hid
+
+    def is_free(self, geom_name: str) -> bool:
+        """True for obstacles on their own free body (movable rocks)."""
+        gid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_GEOM, geom_name)
+        return gid >= 0 and int(self.sim.model.geom_bodyid[gid]) != 0
+
+    def obstacle_contacts(self) -> list[str]:
+        """Names of obstacles the rover body is touching right now."""
+        m, d = self.sim.model, self.sim.data
+        hits = set()
+        for i in range(d.ncon):
+            c = d.contact[i]
+            n1 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom1)) or ""
+            n2 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom2)) or ""
+            b1, b2 = int(m.geom_bodyid[c.geom1]), int(m.geom_bodyid[c.geom2])
+            for name, other_body in ((n1, b2), (n2, b1)):
+                if name.startswith("obs_") and other_body in self._rover_bodies:
+                    hits.add(name)
+        return sorted(hits)
+
+
+def _subtree(model, root: int) -> set[int]:
+    out = {root}
+    for b in range(model.nbody):
+        p = b
+        while p > 0:
+            if p == root:
+                out.add(b)
+                break
+            p = int(model.body_parentid[p])
+    return out

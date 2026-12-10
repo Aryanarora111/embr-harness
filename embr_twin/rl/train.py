@@ -58,6 +58,8 @@ def main(argv=None) -> int:
     ap.add_argument("--motor-torque", type=float, help="override continuous motor torque (N*m)")
     ap.add_argument("--motor-speed", type=float, help="override motor speed at that torque (rad/s)")
     ap.add_argument("--chassis-mass", type=float, help="override chassis mass (kg)")
+    ap.add_argument("--prior", default="quail_ridge_v0",
+                    help="scene prior (embr_twin/scene/priors) or 'none' for the exact DEM with no objects")
     ap.add_argument("--eval-episodes", type=int, default=50)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--smoke", action="store_true", help="tiny run for CI: proves the pipeline, not the policy")
@@ -72,7 +74,7 @@ def main(argv=None) -> int:
     dt = {k: v for k, v in {"gear_ratio": a.gear_ratio, "motor_torque_nm": a.motor_torque,
                              "motor_speed_rad_s": a.motor_speed}.items() if v is not None}
     cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover, rover_overrides=dt or None,
-                    chassis_mass_kg=a.chassis_mass)
+                    chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior)
     if a.smoke:
         a.timesteps, a.n_envs, a.eval_episodes = 512, 1, 2
         cfg.max_episode_s, cfg.goal_min, cfg.goal_max = 10.0, 3.0, 6.0
@@ -94,7 +96,8 @@ def main(argv=None) -> int:
         "algo": a.algo, "timesteps": a.timesteps, "n_envs": a.n_envs, "seed": a.seed, "smoke": a.smoke,
         "env": asdict(cfg), "rover": _rover_summary(cfg), "git_sha": _git_sha(), "python": platform.python_version(),
         "machine": platform.machine(), "system": platform.system(),
-        "terrain": "Copernicus GLO-30 DSM (real, ~30 m) + synthetic roughness for training only",
+        "terrain": "belief: Copernicus GLO-30 DSM (~30 m); truth: belief + sampled error field, roughness, "
+                   "trees/rocks/logs from the scene prior (see env.scene_prior)",
     }
     (out / "config.json").write_text(json.dumps(config, indent=2) + "\n")
 

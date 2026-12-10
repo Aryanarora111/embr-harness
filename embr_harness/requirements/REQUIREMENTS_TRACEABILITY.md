@@ -35,3 +35,11 @@ Status: **DELIVERED** (artifact exists and its tests pass here) · **SPECIFIED**
 | H14 | loop limit detection, 02 doc | limit test | DELIVERED |
 | H15 | 00_OVERVIEW, FINAL review | — | DELIVERED |
 | H16 | installer refuses overwrite, dry-run default; no pushes made | installer test | DELIVERED |
+
+## Update 2026-12-10 (embr_twin)
+Built and CI-tested in the cloud, see `GOALS_STATUS.md` for the item-by-item table:
+P2 real terrain + any-region importer (PARTIAL: LiDAR/route BLOCKED), P3 reset-only pose writes,
+P4 shared terrain in physics/viewer/API, P5 sensor-only observations (GNSS+odometry, IMU, lidar),
+P6 classical/PPO/SAC/hybrid + safety supervisor (RL untrained), P8 seeded scene priors,
+P9 Monte Carlo with Wilson intervals and tercile sensitivity, P11 PARTIAL (Viser viewer),
+P12 local API with manual mode and e-stop, P14 paired comparison (McNemar).

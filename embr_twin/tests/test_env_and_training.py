@@ -28,7 +28,7 @@ def test_baseline_reaches_short_goal_on_quail_ridge():
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
     dem = DEM.load()
-    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=40.0), dem)
+    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=40.0, scene_prior=None), dem)
     obs, _ = env.reset(seed=0, options={"centre": dem.waypoint_EN("quail_ridge_est"), "goal": (6.0, 3.0),
                                         "yaw": 0.0, "roughness": 0.0})
     pol, done, info = HeadingController(), False, {}

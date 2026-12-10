@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "results": {
+    "repo_audit": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "research": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "robot_model": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "quail_patch": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "physics": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "sensors": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "safety": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "classical": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "geo_reuse": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "corridor_visual": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "imagery": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "scenario_lab": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "calibration_ready": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "api": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "god_view": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "manual_auto": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "mission_classical": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "duplicate": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "demo_release": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "ppo_flat": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "ppo_curriculum": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "sac": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "hybrid": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "corridor_drive": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "mission_learned": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    },
+    "full_release": {
+      "status": "UNVERIFIED",
+      "note": "Not yet independently registered in this kit; not evidence of broken code."
+    }
+  }
+}

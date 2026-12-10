@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "source": "SYNTHETIC_FIXTURE_ONLY",
+  "run_id": null,
+  "robot_spec_id": null,
+  "frame_id": "base_link",
+  "fields": {
+    "timestamp_s": "float",
+    "command_throttle": "float",
+    "command_steering": "float",
+    "encoder_rad": "array",
+    "imu_gyro_rad_s": "array",
+    "pose_reference_m": "array or null",
+    "heading_rad": "float or null",
+    "motor_current_A": "float or null",
+    "payload_kg": "float or null",
+    "terrain_grade_rad": "float or null"
+  },
+  "notes": "Real physical import must use measured source and timestamps, not this example."
+}

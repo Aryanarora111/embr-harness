@@ -84,6 +84,9 @@ jobs:
       - name: Baseline on Quail Ridge (20 held-out episodes)
         working-directory: rover
         run: python -m embr_twin.rl.evaluate --policy baseline --episodes 20 --out runs/ci/baseline_eval.json
+      - name: Physics traces (flat, slopes, low traction)
+        working-directory: rover
+        run: python -m embr_twin.checks.rover_traces --out runs/ci/rover_traces.json
       - name: Render visuals
         working-directory: rover
         env:

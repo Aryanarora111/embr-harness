@@ -134,7 +134,50 @@ def _steepest_patch_centre(dem: DEM, half: float) -> tuple[float, float]:
     return g.west_center_E + (c + m) * g.dx, g.north_center_N - (r + m) * g.dy
 
 
-def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_seconds: float = 90.0) -> list[Path]:
+def scene_figure(scene, out: Path) -> Path:
+    """Belief (what the rover is told) vs. one sampled truth, plus the sampled objects."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    b, t = scene.belief, scene.truth
+    ext = [-b.half_size, b.half_size, -b.half_size, b.half_size]
+    fig, ax = plt.subplots(1, 3, figsize=(17, 5.4), constrained_layout=True)
+    lo = min(b.heights_local.min(), t.heights_local.min())
+    hi = max(b.heights_local.max(), t.heights_local.max())
+    for a, h, title in [(ax[0], b.heights_local, "belief: Copernicus DEM (what the rover knows)"),
+                        (ax[1], t.heights_local, "one sampled TRUE terrain + objects")]:
+        im = a.imshow(h, extent=ext, cmap="terrain", vmin=lo, vmax=hi)
+        a.set_title(title)
+    fig.colorbar(im, ax=ax[:2], label="height relative to start (m)", shrink=0.85)
+    d = ax[2].imshow(t.heights_local - b.heights_local, extent=ext, cmap="RdBu_r")
+    fig.colorbar(d, ax=ax[2], label="truth - belief (m)")
+    ax[2].set_title("terrain error field (unknown to the rover)")
+    a = ax[1]
+    if scene.trees:
+        a.scatter([q.x for q in scene.trees], [q.y for q in scene.trees], s=[max(8, 60 * q.dbh) for q in scene.trees],
+                  c="darkgreen", label=f"trees ({len(scene.trees)})")
+    if scene.rocks:
+        a.scatter([q.x for q in scene.rocks], [q.y for q in scene.rocks], s=[max(2, 40 * q.rx) for q in scene.rocks],
+                  c=["orange" if q.free else "dimgray" for q in scene.rocks], label=f"rocks ({len(scene.rocks)}; orange = movable)")
+    for g in scene.logs:
+        dx, dy = 0.5 * g.length * math.cos(g.yaw), 0.5 * g.length * math.sin(g.yaw)
+        a.plot([g.x - dx, g.x + dx], [g.y - dy, g.y + dy], color="saddlebrown", lw=3)
+    a.legend(loc="lower left", fontsize=8)
+    for a in ax:
+        a.set_xlabel("east (m)")
+        a.set_ylabel("north (m)")
+    fig.suptitle("Probabilistic scene: " + ", ".join(f"{k} {v:.2f}" if isinstance(v, float) else f"{k} {v}"
+                                                       for k, v in scene.summary().items()), fontsize=8)
+    p = out / "scene_belief_vs_truth.png"
+    fig.savefig(p, dpi=120)
+    plt.close(fig)
+    return p
+
+
+def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_seconds: float = 90.0,
+                 scene_seed: int = 11) -> list[Path]:
     from PIL import Image
 
     from embr_twin.rl.baseline import HeadingController
@@ -142,27 +185,37 @@ def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_secon
 
     env = QuailRidgeNavEnv(EnvConfig(rover=rover), dem)
     E, N = dem.waypoint_EN("quail_ridge_est")
-    obs, info = env.reset(seed=3, options={"centre": (E, N), "goal": (18.0, 10.0), "yaw": 0.3, "roughness": 0.0})
-    cam = MjCamera(env._tsim)
-    cam.upload()
+    opts = {"centre": (E, N), "goal": (18.0, 10.0), "yaw": 0.3, "roughness": 0.0}
     paths = []
+
+    def camera():
+        cam = MjCamera(env._tsim)
+        cam.upload()
+        return cam
+
+    obs, info = env.reset(seed=scene_seed, options=opts)
+    if env.scene is not None:
+        paths.append(scene_figure(env.scene, out))
+    cam = camera()
     x, y, z = env._tsim.sim.snapshot()[0].root_pos
-    for name, (dist, az, el) in {"wide": (75, 135, -30), "rover": (5.5, 150, -18), "top": (110, 90, -89.9)}.items():
-        img = cam.frame((x, y, z), dist, az, el)
+    for name, (dist, az, el) in {"wide": (75, 135, -30), "rover": (6.5, 150, -16), "top": (110, 90, -89.9),
+                                 "forest": (22, 200, -14)}.items():
         p = out / f"mujoco_{name}.png"
-        Image.fromarray(img).save(p)
+        Image.fromarray(cam.frame((x, y, z + (3 if name == "forest" else 0)), dist, az, el)).save(p)
         paths.append(p)
+    cam.r.close()
     # A steeper hillside from the same AOI, to show real relief.
-    hill = _steepest_patch_centre(dem, env.cfg.patch_half)
-    env._tsim.set_patch(dem.patch(*hill, env.cfg.patch_half, env.cfg.patch_spacing))
-    env._tsim.reset(0.0, 0.0, 0.0)
+    obs, _ = env.reset(seed=scene_seed, options={**opts, "centre": _steepest_patch_centre(dem, env.cfg.patch_half)})
+    cam = camera()
     gt = env._tsim.sim.snapshot()[0]
     p = out / "mujoco_hillside.png"
     Image.fromarray(cam.frame(gt.root_pos, 60, 120, -22)).save(p)
     paths.append(p)
-    env._tsim.set_patch(env.patch)
-    obs, info = env.reset(seed=3, options={"centre": (E, N), "goal": (18.0, 10.0), "yaw": 0.3, "roughness": 0.0})
-    pol, frames, done, t = HeadingController(), [], False, 0.0
+    cam.r.close()
+
+    obs, info = env.reset(seed=scene_seed, options=opts)
+    cam = camera()
+    pol, frames, done, t, step_info = HeadingController(), [], False, 0.0, {"outcome": None}
     while not done and t < gif_seconds:
         act, _ = pol.predict(obs)
         obs, _, term, trunc, step_info = env.step(act)
@@ -174,7 +227,8 @@ def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_secon
     frames[0].save(gif, save_all=True, append_images=frames[1:], duration=120, loop=0)
     paths.append(gif)
     (out / "drive_outcome.json").write_text(json.dumps({"outcome": step_info["outcome"], "sim_time": t,
-                                                         "goal": info["goal"], "rover": rover}, indent=2))
+                                                         "goal": info["goal"], "rover": rover,
+                                                         "scene": info.get("scene")}, indent=2))
     return paths
 
 

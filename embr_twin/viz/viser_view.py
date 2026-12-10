@@ -76,13 +76,22 @@ def _geom_trimesh(model: mujoco.MjModel, g: int):
     return None
 
 
-class RoverMeshes:
-    """Every visible geom on non-world bodies, posed from MuJoCo each frame."""
+class ModelMeshes:
+    """Every visible geom of the rover, movable rocks and the sampled scene objects.
 
-    def __init__(self, server, model: mujoco.MjModel, root: str = "/rover") -> None:
-        self.handles = {}
+    Geoms on non-world bodies (rover, free rocks) are re-posed every frame; static scene
+    geoms (names obs_*/viz_*: trunks, canopies, anchored rocks, logs) are placed once.
+    """
+
+    def __init__(self, server, model: mujoco.MjModel, data: mujoco.MjData, root: str = "/model") -> None:
+        self.handles, self.root = {}, root
+        mujoco.mj_forward(model, data)
         for g in range(model.ngeom):
-            if int(model.geom_bodyid[g]) == 0 or model.geom_rgba[g][3] == 0 or int(model.geom_group[g]) > 2:
+            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) or ""
+            world = int(model.geom_bodyid[g]) == 0
+            if world and not name.startswith(("obs_", "viz_")):
+                continue
+            if model.geom_rgba[g][3] == 0 or (not world and int(model.geom_group[g]) > 2):
                 continue
             tm = _geom_trimesh(model, g)
             if tm is None:
@@ -91,14 +100,26 @@ class RoverMeshes:
             if int(model.geom_matid[g]) >= 0:
                 rgba = model.mat_rgba[int(model.geom_matid[g])].copy()
             tm.visual.face_colors = (np.clip(rgba, 0, 1) * 255).astype(np.uint8)
-            self.handles[g] = server.scene.add_mesh_trimesh(f"{root}/g{g}", tm)
+            h = server.scene.add_mesh_trimesh(f"{root}/g{g}", tm)
+            self._pose(h, data, g)
+            self.handles[g] = (h, world)
+
+    @staticmethod
+    def _pose(h, data, g) -> None:
+        q = np.zeros(4)
+        mujoco.mju_mat2Quat(q, data.geom_xmat[g])
+        h.position = tuple(data.geom_xpos[g])
+        h.wxyz = tuple(q)
 
     def update(self, data: mujoco.MjData) -> None:
-        q = np.zeros(4)
-        for g, h in self.handles.items():
-            mujoco.mju_mat2Quat(q, data.geom_xmat[g])
-            h.position = tuple(data.geom_xpos[g])
-            h.wxyz = tuple(q)
+        for g, (h, world) in self.handles.items():
+            if not world:
+                self._pose(h, data, g)
+
+    def remove(self) -> None:
+        for h, _ in self.handles.values():
+            h.remove()
+        self.handles.clear()
 
 
 def main(argv=None) -> int:
@@ -130,10 +151,11 @@ def main(argv=None) -> int:
     server.initial_camera.look_at = (0.0, 0.0, 0.0)
 
     obs, info = env.reset(seed=0, options={"centre": state["centre"]})
-    rover = RoverMeshes(server, env._tsim.sim.model)
+    meshes = {"m": ModelMeshes(server, env._tsim.sim.model, env._tsim.sim.data)}
     handles: dict = {}
 
-    def show_patch(patch: Patch) -> None:
+    def show_patch(belief: Patch) -> None:
+        patch = env.scene.truth if env.scene is not None else belief  # draw the ground the physics uses
         v, f, c = terrain_mesh(patch.heights_local, patch.spacing, stride=2)
         handles["terrain"] = server.scene.add_mesh_trimesh("/terrain", _trimesh(v, f, c))
         handles["goal"] = server.scene.add_icosphere("/goal", radius=0.4, color=(230, 60, 40),
@@ -171,6 +193,13 @@ def main(argv=None) -> int:
     btn_qr.on_click(lambda _: flags.update(reset="qr"))
 
     follow = server.gui.add_checkbox("Camera follows rover", initial_value=True)
+    with server.gui.add_folder("Control"):
+        mode = server.gui.add_dropdown("Mode", options=("auto", "manual"), initial_value="auto")
+        man_vx = server.gui.add_slider("Manual forward (-1..1)", min=-1.0, max=1.0, step=0.05, initial_value=0.0)
+        man_wz = server.gui.add_slider("Manual turn (-1..1)", min=-1.0, max=1.0, step=0.05, initial_value=0.0)
+        estop = server.gui.add_button("EMERGENCY STOP (toggle)", color="red")
+    flags["estop"] = False
+    estop.on_click(lambda _: flags.update(estop=not flags["estop"]))
 
     trail: list = []
     t_end = time.time() + a.seconds if a.seconds else math.inf
@@ -189,11 +218,18 @@ def main(argv=None) -> int:
             obs, info = env.reset(seed=state["episode"], options=opts)
             state["centre"] = (env.patch.centre_E, env.patch.centre_N)
             show_patch(env.patch)
+            meshes["m"].remove()
+            meshes["m"] = ModelMeshes(server, env._tsim.sim.model, env._tsim.sim.data)
             trail.clear()
-        act, _ = policy.predict(obs, deterministic=True)
+        if flags["estop"]:
+            act = np.zeros(2, dtype=np.float32)
+        elif mode.value == "manual":
+            act = np.array([man_vx.value, man_wz.value], dtype=np.float32)
+        else:
+            act, _ = policy.predict(obs, deterministic=True)
         obs, r, term, trunc, step_info = env.step(act)
         gt = env._tsim.sim.snapshot()[0]
-        rover.update(env._tsim.sim.data)
+        meshes["m"].update(env._tsim.sim.data)
         if follow.value:
             x, y, z = gt.root_pos
             for client in server.get_clients().values():
@@ -206,8 +242,13 @@ def main(argv=None) -> int:
         status.content = (f"**t** {step_info['sim_time']:.1f} s  **dist** {step_info['distance']:.1f} m  "
                           f"**roll/pitch** {math.degrees(gt.roll):.0f}/{math.degrees(gt.pitch):.0f} deg  \n"
                           f"patch E {env.patch.centre_E:.0f} N {env.patch.centre_N:.0f}, "
-                          f"max slope {env.patch.max_slope_deg():.0f} deg  \nlast outcome: {last_outcome}")
-        if term or trunc:
+                          f"max slope {env.patch.max_slope_deg():.0f} deg  \n"
+                          + (f"scene: {env.scene.summary()['n_trees']} trees, {env.scene.summary()['n_rocks']} rocks, "
+                             f"{env.scene.summary()['n_logs']} logs, terrain error "
+                             f"{env.scene.summary()['terrain_error_rms_m']:.2f} m RMS  \n" if env.scene else "")
+                          + f"touching: {', '.join(step_info.get('obstacle_contacts', [])) or 'nothing'}  \n"
+                          f"mode: {'E-STOP' if flags['estop'] else mode.value}  \nlast outcome: {last_outcome}")
+        if (term or trunc) and mode.value == "auto" and not flags["estop"]:
             last_outcome = step_info["outcome"]
             flags["reset"] = "goal"
         time.sleep(max(0.0, env.cfg.action_period_s / speed.value - (time.time() - tick)))

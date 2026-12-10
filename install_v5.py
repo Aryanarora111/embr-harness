@@ -23,8 +23,8 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
 SKIP_NAMES = {"install_v5.py", "README_START_HERE.md", "FINAL_INDEPENDENT_REVIEW.md",
-              "README.md", ".gitignore", ".gitattributes"}  # repo-only files
-SKIP_PARTS = {"__pycache__", ".pytest_cache", "runs", ".git", ".github", ".venv", "media"}
+              "README.md", ".gitignore", ".gitattributes", "ROADMAP.md"}  # repo-only files
+SKIP_PARTS = {"__pycache__", ".pytest_cache", "runs", ".git", ".github", ".venv", "media", "docs"}
 SIDE_BY_SIDE = {  # existing file in repo -> where the EMBR version goes instead
     "CLAUDE.md": "embr_harness/CLAUDE_EMBR.md",
     ".claude/settings.json": ".claude/settings.embr-proposed.json",

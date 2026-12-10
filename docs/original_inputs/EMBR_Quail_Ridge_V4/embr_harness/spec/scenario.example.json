@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "status": "TEMPLATE_NOT_RUNNABLE",
+  "scenario_id": "quail-baseline",
+  "terrain_id": null,
+  "robot_id": null,
+  "controller": "classical",
+  "seed": 0,
+  "start_local_m": null,
+  "goal_local_m": null,
+  "home_local_m": null,
+  "obstacles": [],
+  "uncertainty_parameter_ids": [],
+  "horizon_s": null,
+  "notes": "Populate validated bounds, actual source and provisional distributions. Do not treat nulls as zero."
+}

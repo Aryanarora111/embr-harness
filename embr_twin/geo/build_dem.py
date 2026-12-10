@@ -47,14 +47,27 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M) -> dict:
+def tile_for(lon: float, lat: float) -> str:
+    """Copernicus GLO-30 tile name covering a point (1 x 1 degree, named by its SW corner)."""
+    la, lo = int(np.floor(lat)), int(np.floor(lon))
+    return (f"Copernicus_DSM_COG_10_{'N' if la >= 0 else 'S'}{abs(la):02d}_00_"
+            f"{'E' if lo >= 0 else 'W'}{abs(lo):03d}_00_DEM")
+
+
+def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M, bbox=None, crs: str | None = None,
+          aoi_id: str | None = None, waypoints: dict | None = None, status: str | None = None) -> dict:
     import rasterio
     from pyproj import Transformer
     from rasterio.enums import Resampling
     from rasterio.warp import reproject
 
-    lon0, lat0, lon1, lat1 = aoi.BBOX_WGS84
-    tf = Transformer.from_crs("EPSG:4326", aoi.PROJECTED_CRS, always_xy=True)
+    bbox = tuple(bbox or aoi.BBOX_WGS84)
+    crs = crs or aoi.PROJECTED_CRS
+    waypoints = aoi.WAYPOINTS_WGS84 if waypoints is None else waypoints
+    lon0, lat0, lon1, lat1 = bbox
+    if tile_for(lon0, lat0) != tile_for(lon1, lat1):
+        raise ValueError("bbox spans more than one 1-degree tile; mosaic not implemented yet")
+    tf = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
     xs, ys = tf.transform([lon0, lon1, lon0, lon1], [lat0, lat0, lat1, lat1])
     e0 = np.floor(min(xs) / spacing) * spacing
     e1 = np.ceil(max(xs) / spacing) * spacing
@@ -70,7 +83,7 @@ def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M) -> d
             source=rasterio.band(src, 1),
             destination=dst,
             dst_transform=dst_transform,
-            dst_crs=aoi.PROJECTED_CRS,
+            dst_crs=crs,
             dst_nodata=np.nan,
             resampling=Resampling.bilinear,
         )
@@ -87,13 +100,13 @@ def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M) -> d
         dy=np.float64(spacing),
     )
     manifest = {
-        "aoi_id": aoi.AOI_ID,
-        "aoi_status": aoi.STATUS,
-        "bbox_wgs84": list(aoi.BBOX_WGS84),
+        "aoi_id": aoi_id or aoi.AOI_ID,
+        "aoi_status": status or aoi.STATUS,
+        "bbox_wgs84": list(bbox),
         "source": {
             "name": "Copernicus DEM GLO-30 (DSM)",
-            "url": TILE_URL,
-            "tile": TILE_NAME,
+            "url": f"https://copernicus-dem-30m.s3.amazonaws.com/{tile_for(lon0, lat0)}/{tile_for(lon0, lat0)}.tif",
+            "tile": tile_for(lon0, lat0),
             "tile_sha256": sha256(tile),
             "src_crs": src_crs,
             "vertical_datum": "EGM2008",
@@ -102,7 +115,7 @@ def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M) -> d
             "attribution": ATTRIBUTION,
         },
         "grid": {
-            "crs": aoi.PROJECTED_CRS,
+            "crs": crs,
             "spacing_m": spacing,
             "nrow": nrow,
             "ncol": ncol,
@@ -118,9 +131,9 @@ def build(tile: Path, out: Path = OUT_NPZ, spacing: float = GRID_SPACING_M) -> d
         },
         "waypoints": {
             name: {"lon": lon, "lat": lat, "E": float(tf.transform(lon, lat)[0]), "N": float(tf.transform(lon, lat)[1])}
-            for name, (lon, lat) in aoi.WAYPOINTS_WGS84.items()
+            for name, (lon, lat) in waypoints.items()
         },
-        "waypoint_status": aoi.STATUS,
+        "waypoint_status": status or aoi.STATUS,
         "npz_sha256": sha256(out),
         "built_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "status": "REAL_COARSE",
@@ -135,15 +148,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, default=Path("data/raw"), help="download folder (git-ignored)")
     ap.add_argument("--out", type=Path, default=OUT_NPZ)
     ap.add_argument("--spacing", type=float, default=GRID_SPACING_M)
+    ap.add_argument("--bbox", type=float, nargs=4, metavar=("LON0", "LAT0", "LON1", "LAT1"),
+                    help="any other region (default: the Quail Ridge AOI)")
+    ap.add_argument("--crs", help="projected CRS for the grid, e.g. EPSG:2955 (UTM 11N) for the BC interior")
+    ap.add_argument("--name", help="AOI id recorded in the manifest")
     a = ap.parse_args(argv)
+    bbox = a.bbox or aoi.BBOX_WGS84
+    name = tile_for(bbox[0], bbox[1])
     tile = a.tile
     if tile is None:
-        tile = a.cache / f"{TILE_NAME}.tif"
+        tile = a.cache / f"{name}.tif"
         if not tile.exists():
             tile.parent.mkdir(parents=True, exist_ok=True)
-            print(f"downloading {TILE_URL}")
-            urllib.request.urlretrieve(TILE_URL, tile)
-    m = build(tile, a.out, a.spacing)
+            url = f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
+            print(f"downloading {url}")
+            urllib.request.urlretrieve(url, tile)
+    custom = a.bbox is not None
+    m = build(tile, a.out, a.spacing, bbox=bbox, crs=a.crs, aoi_id=a.name if custom else None,
+              waypoints={} if custom else None, status="USER_BBOX" if custom else None)
     print(json.dumps({k: m[k] for k in ("grid", "stats_m", "npz_sha256")}, indent=2))
     return 0
 

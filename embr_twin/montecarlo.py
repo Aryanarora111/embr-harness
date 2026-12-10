@@ -1,0 +1,141 @@
+"""Monte Carlo over sampled worlds: how often does a policy reach the goal, and what hurts it?
+
+    python -m embr_twin.montecarlo --policy baseline --episodes 200 --workers 8
+    python -m embr_twin.montecarlo --policy runs/rl/ppo_seed0/model.zip --out runs/mc_ppo
+    python -m embr_twin.montecarlo compare runs/montecarlo runs/mc_ppo    # paired, same worlds
+
+Each episode draws a new world from the scene prior (terrain error, trees, rocks, logs) with
+a seed from a fixed held-out range, so two policies are compared on identical worlds.
+Writes episodes.jsonl (one row per episode with its sampled parameters) and summary.json
+(success with 95% Wilson interval, outcome counts, and success by tercile of each sampled
+parameter, which is a first sensitivity check).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import multiprocessing as mp
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from embr_harness.reference.stats import wilson
+
+SEED_BASE = 2_000_000
+
+
+def _run_chunk(args) -> list[dict]:
+    policy_spec, prior, rover, seeds = args
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.rl.evaluate import load_policy
+
+    env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior))
+    policy = load_policy(policy_spec)
+    rows = []
+    for seed in seeds:
+        obs, info = env.reset(seed=int(seed))
+        done, ret, contacts = False, 0.0, set()
+        while not done:
+            act, _ = policy.predict(obs, deterministic=True)
+            obs, r, term, trunc, step = env.step(act)
+            ret += r
+            contacts.update(step["obstacle_contacts"])
+            done = term or trunc
+        rows.append({"seed": int(seed), "outcome": step["outcome"], "sim_time_s": step["sim_time"],
+                     "final_distance_m": step["distance"], "return": ret,
+                     "goal_distance_m": float(np.hypot(*info["goal"])),
+                     "max_patch_slope_deg": info["max_patch_slope_deg"],
+                     "contact_steps": step["contact_steps"], "obstacles_touched": sorted(contacts),
+                     **(info["scene"] or {})})
+    return rows
+
+
+def summarise(rows: list[dict]) -> dict:
+    n = len(rows)
+    k = sum(r["outcome"] == "success" for r in rows)
+    out = {"episodes": n, "success": k, "success_rate": k / n if n else 0.0,
+           "success_ci95_wilson": list(wilson(k, n)) if n else None,
+           "outcomes": dict(Counter(r["outcome"] for r in rows)), "by_tercile": {}}
+    for key in ("tree_density_per_ha", "rock_density_per_100m2", "terrain_sigma_m", "max_patch_slope_deg",
+                "goal_distance_m", "n_trees", "n_rocks"):
+        vals = np.array([r.get(key, np.nan) for r in rows], dtype=float)
+        if n < 9 or np.all(np.isnan(vals)):
+            continue
+        q1, q2 = np.nanquantile(vals, [1 / 3, 2 / 3])
+        bands = {}
+        for name, mask in (("low", vals <= q1), ("mid", (vals > q1) & (vals <= q2)), ("high", vals > q2)):
+            sel = [r for r, m in zip(rows, mask) if m]
+            ks = sum(r["outcome"] == "success" for r in sel)
+            bands[name] = {"n": len(sel), "success_rate": ks / len(sel) if sel else None,
+                           "ci95": list(wilson(ks, len(sel))) if sel else None,
+                           "range": [float(np.nanmin(vals[mask])), float(np.nanmax(vals[mask]))] if sel else None}
+        out["by_tercile"][key] = bands
+    return out
+
+
+def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE) -> list[dict]:
+    seeds = list(range(seed_base, seed_base + episodes))
+    workers = max(1, min(workers, episodes))
+    chunks = [(policy, prior, rover, seeds[i::workers]) for i in range(workers)]
+    if workers == 1:
+        rows = _run_chunk(chunks[0])
+    else:
+        with mp.get_context("spawn").Pool(workers) as pool:
+            rows = [r for part in pool.map(_run_chunk, chunks) for r in part]
+    return sorted(rows, key=lambda r: r["seed"])
+
+
+def compare(run_a: Path, run_b: Path) -> dict:
+    """Paired comparison of two runs on the same seeds (requirement P14): exact McNemar test on
+    discordant pairs and a Newcombe interval for the difference in success rate."""
+    from embr_harness.reference.stats import mcnemar_exact, newcombe_diff
+
+    load = lambda d: {json.loads(l)["seed"]: json.loads(l) for l in open(Path(d) / "episodes.jsonl")}
+    a, b = load(run_a), load(run_b)
+    seeds = sorted(set(a) & set(b))
+    if not seeds:
+        raise ValueError("no common seeds; run both with the same --episodes and seed base")
+    sa = [a[s]["outcome"] == "success" for s in seeds]
+    sb = [b[s]["outcome"] == "success" for s in seeds]
+    only_a = sum(x and not y for x, y in zip(sa, sb))
+    only_b = sum(y and not x for x, y in zip(sa, sb))
+    diff, lo, hi = newcombe_diff(sum(sa), len(seeds), sum(sb), len(seeds))
+    return {"paired_episodes": len(seeds), "success_a": sum(sa), "success_b": sum(sb),
+            "only_a_succeeded": only_a, "only_b_succeeded": only_b,
+            "mcnemar_exact_p": mcnemar_exact(only_a, only_b),
+            "rate_diff_a_minus_b": diff, "rate_diff_ci95_newcombe_independent": [lo, hi],
+            "note": "McNemar is the paired test; the Newcombe interval treats runs as independent (conservative)"}
+
+
+def main(argv=None) -> int:
+    import sys
+
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "compare":
+        res = compare(Path(argv[1]), Path(argv[2]))
+        print(json.dumps(res, indent=2))
+        return 0
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--policy", default="baseline")
+    ap.add_argument("--episodes", type=int, default=100)
+    ap.add_argument("--prior", default="quail_ridge_v0")
+    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1))
+    ap.add_argument("--out", type=Path, default=Path("runs/montecarlo"))
+    a = ap.parse_args(argv)
+    rows = run(a.policy, a.episodes, a.prior, a.rover, a.workers)
+    a.out.mkdir(parents=True, exist_ok=True)
+    with open(a.out / "episodes.jsonl", "w") as f:
+        for r in rows:
+            f.write(json.dumps(r) + "\n")
+    summary = {"policy": a.policy, "prior": a.prior, "rover": a.rover, "seed_base": SEED_BASE, **summarise(rows)}
+    (a.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    lo, hi = summary["success_ci95_wilson"]
+    print(f"[embr-mc] {a.policy}: {summary['success']}/{summary['episodes']} success "
+          f"(95% CI {lo:.2f}-{hi:.2f}); outcomes {summary['outcomes']} -> {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

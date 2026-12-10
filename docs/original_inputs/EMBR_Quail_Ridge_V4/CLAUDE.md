@@ -1,0 +1,2 @@
+# EMBR project instructions
+Read `embr_harness/CONSTITUTION.md` before acting. Read `embr_harness/spec/gates.json`, `embr_harness/state/results.json` and `embr_harness/state/NEXT_PROMPT_CONTEXT.md` at startup. Use domain documents and skills on demand. Preserve prior project instructions if integrating into an existing repository. Never silently rewrite acceptance criteria, manufacture evidence, bypass safety or publish repository changes. The logical lead is `embr-lead`.

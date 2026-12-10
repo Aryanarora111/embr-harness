@@ -8,13 +8,33 @@ gate starts UNKNOWN.
 - Setup and first run: [README_START_HERE.md](README_START_HERE.md)
 - Open risks: [FINAL_INDEPENDENT_REVIEW.md](FINAL_INDEPENDENT_REVIEW.md), `embr_harness/audit/KNOWN_LIMITATIONS.md`
 - Knowledge base entry point: `embr_harness/knowledge/ROUTING_INDEX.md`
-- **Quail Ridge terrain, training and visuals:** [embr_twin/README.md](embr_twin/README.md)
+- **Quail Ridge terrain, world model, training and visuals:** [embr_twin/README.md](embr_twin/README.md)
+- **Status of every original goal (V4 gates, R0-R7):** [GOALS_STATUS.md](embr_harness/requirements/GOALS_STATUS.md)
+- **What's next, and what each step needs:** [ROADMAP.md](ROADMAP.md)
+- Original inputs (V4 kit, existing-rover PR recovery plan): [docs/original_inputs/](docs/original_inputs/)
 
 | Real Quail Ridge AOI (Copernicus 30 m) | Rover on a real patch in MuJoCo | Live 3D viewer (Viser) |
 |---|---|---|
 | ![AOI](media/aoi_map.png) | ![MuJoCo](media/mujoco_rover.png) | ![Viser](media/viser_viewer.png) |
+| **Sampled forest: trees, rocks, logs** | **Belief map vs true terrain** | **Terrain patch (3D)** |
+| ![Forest](media/mujoco_forest.png) | ![Belief vs truth](media/scene_belief_vs_truth.png) | ![Patch](media/patch_3d.png) |
 
 ![Baseline driving to a goal on Quail Ridge terrain](media/drive.gif)
+
+## What's in it
+- `embr_harness/`, `.claude/`, `CLAUDE.md`, `install_v5.py`: the V5 Claude Code harness kit
+  (constitution, gates, agents, skills, knowledge base, signed-evidence runner).
+- `embr_twin/`: the twin, built on the existing rover (upstream `embr_local_sim`, unchanged):
+  - `geo/` real terrain (Copernicus GLO-30, EPSG:2955, hashed), `rover/` swappable drivetrain presets,
+  - `sim/` rover on a heightfield, `scene/` probabilistic world (terrain error, trees, rocks, logs,
+    blocked trail, friction, hotspots, sensor noise; every parameter has a basis and an estimation plan),
+  - `rl/` Gymnasium env with sensor-only observations, GNSS + odometry estimator, safety
+    supervisor, classical baseline, hybrid, PPO/SAC trainer, `montecarlo.py` (Wilson CIs, paired McNemar),
+  - `api/` HTTP control (state, scene, manual/auto, e-stop), `viz/` matplotlib, MuJoCo and Viser views,
+  - `checks/rover_traces.py` physics evidence, `tests/` (45 tests).
+
+Measured in the cloud: classical baseline reaches 31/60 goals on sampled uncertain worlds
+(95% CI 0.39-0.64); 141 upstream rover tests pass. RL needs the long run on the Mac.
 
 ## Check the kit
 ```bash
@@ -28,7 +48,7 @@ embr_harness/ci_check.sh      # validate gates/agents/skills + 45 harness and re
 python3 install_v5.py --repo ~/code/EMBR-AutoBot           # dry run
 python3 install_v5.py --repo ~/code/EMBR-AutoBot --apply   # never overwrites
 ```
-Repo-only files (`README.md`, `.gitignore`, `.github/`, `media/`) are not copied.
+Repo-only files (`README.md`, `ROADMAP.md`, `.gitignore`, `.github/`, `media/`, `docs/`) are not copied.
 
 ## Train on Quail Ridge (Mac mini M2)
 ```bash
@@ -40,10 +60,11 @@ Drivetrain is swappable: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-
 
 ## CI
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
-- **Kit checks** on Ubuntu and the latest macOS (Apple silicon): `embr_harness/ci_check.sh`.
+- **Kit checks** on Ubuntu and the latest macOS (Apple silicon): `embr_harness/ci_check.sh` and the twin tests.
 - **Install into rover**: installs the kit into a fresh HEATRobotics/EMBR-AutoBot `main`
   checkout, fails if anything would be overwritten, then runs the harness checks and the
-  upstream MuJoCo test suite there, then the `embr_twin` tests (terrain, rover, env, PPO/SAC
-  smoke training) and renders the visuals, uploaded as a build artifact.
+  upstream MuJoCo test suite there, then the `embr_twin` tests (terrain, rover, scene, env, API, PPO/SAC
+  smoke training), a 20-episode baseline evaluation, physics traces, and renders the visuals,
+  uploaded as a build artifact.
 
 CI never runs Claude and never signs gates; gates are verified only by the loop on your Mac.

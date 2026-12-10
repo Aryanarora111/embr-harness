@@ -21,8 +21,13 @@ EVAL_SEED_BASE = 1_000_000  # never used for training resets
 
 
 def load_policy(spec: str):
+    """'baseline', a model.zip path, or 'hybrid:<model.zip>'."""
     if spec == "baseline":
         return HeadingController()
+    if spec.startswith("hybrid:"):
+        from embr_twin.rl.hybrid import HybridPolicy
+
+        return HybridPolicy(load_policy(spec.split(":", 1)[1]))
     from stable_baselines3 import PPO, SAC
 
     path = Path(spec)
@@ -65,9 +70,10 @@ def main(argv=None) -> int:
     ap.add_argument("--policy", default="baseline")
     ap.add_argument("--episodes", type=int, default=50)
     ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--prior", default="quail_ridge_v0", help="scene prior or 'none'")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
-    res = evaluate(load_policy(a.policy), a.episodes, EnvConfig(rover=a.rover))
+    res = evaluate(load_policy(a.policy), a.episodes, EnvConfig(rover=a.rover, scene_prior=None if a.prior == "none" else a.prior))
     res["policy"] = a.policy
     text = json.dumps(res, indent=2)
     print(text)
