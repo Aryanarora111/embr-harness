@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "tasks": [
+    {
+      "acceptance": [
+        "harness check R0_source_recovery passes"
+      ],
+      "allowed_paths": [
+        "embr_harness/knowledge/embr/"
+      ],
+      "attempts": 0,
+      "budget_minutes": 60,
+      "created": "2026-12-04T02:52:17Z",
+      "depends_on": [],
+      "forbidden_paths": [],
+      "gate": "R0_source_recovery",
+      "hypothesis": null,
+      "id": "R0-mac-source-audit-1",
+      "notes": [],
+      "objective": "Audit upstream main, PRs 84/88/90/92/13, fork branch and Cursor checkout on the Mac; write pr_source_audit.json with full SHAs and states",
+      "objective_key": "2c447369e2d7bfa4",
+      "role": "builder",
+      "session": null,
+      "state": "open",
+      "updated": "2026-12-04T02:52:17Z"
+    },
+    {
+      "acceptance": [
+        "tests fail on a mutated drive sign"
+      ],
+      "allowed_paths": [
+        "embr_autonomy/twin/tests/acceptance/"
+      ],
+      "attempts": 0,
+      "budget_minutes": 60,
+      "created": "2026-12-04T02:52:17Z",
+      "depends_on": [
+        "R0-mac-source-audit-1"
+      ],
+      "forbidden_paths": [],
+      "gate": "R1_rover_baseline",
+      "hypothesis": null,
+      "id": "R1-acceptance-tests-1",
+      "notes": [],
+      "objective": "Write R1 acceptance tests for cad morphology forward, reverse, turn and brake on flat ground using physics only",
+      "objective_key": "78dae014174d4efc",
+      "role": "tester",
+      "session": null,
+      "state": "open",
+      "updated": "2026-12-04T02:52:17Z"
+    },
+    {
+      "acceptance": [
+        "handoff lists sources with URLs, dates, CRS, resolution read from metadata"
+      ],
+      "allowed_paths": [
+        "embr_harness/research/SOURCES.md"
+      ],
+      "attempts": 0,
+      "budget_minutes": 45,
+      "created": "2026-12-04T02:52:17Z",
+      "depends_on": [],
+      "forbidden_paths": [],
+      "gate": "G_geo_aoi",
+      "hypothesis": null,
+      "id": "G_geo_aoi-sources-1",
+      "notes": [],
+      "objective": "Determine AOI waypoints and DEM coverage for Upper Cascades to Quail Ridge from licensed sources (STAC HRDEM query, LidarBC, City of Kelowna)",
+      "objective_key": "5fb109e9e63ff508",
+      "role": "researcher",
+      "session": null,
+      "state": "open",
+      "updated": "2026-12-04T02:52:17Z"
+    }
+  ]
+}

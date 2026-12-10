@@ -1,0 +1,9 @@
+__pycache__/
+.pytest_cache/
+.venv/
+*.zip
+embr_harness/runs/
+embr_harness/state/nominations.json
+embr_harness/state/STOP
+data/raw/
+.DS_Store

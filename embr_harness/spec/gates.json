@@ -1,0 +1,1571 @@
+{
+ "schema_version": 2,
+ "targets": {
+  "demo": "G_DEMO",
+  "full": "G_FULL"
+ },
+ "gates": [
+  {
+   "id": "R0_source_recovery",
+   "title": "Existing rover sources recovered and pinned",
+   "feature": "source_recovery",
+   "phase": "0",
+   "depends_on": [],
+   "priority": 0,
+   "inputs": [
+    "embr_harness/evidence/R0_source_recovery/*.json",
+    "embr_harness/knowledge/embr/PR_SOURCE_AUDIT.md"
+   ],
+   "checks": [
+    {
+     "id": "audit_json",
+     "type": "files",
+     "paths": [
+      "embr_harness/evidence/R0_source_recovery/pr_source_audit.json"
+     ],
+     "json_keys": [
+      "upstream_main_sha",
+      "pr_heads",
+      "local_checkout",
+      "selected_baseline",
+      "access_failures"
+     ]
+    },
+    {
+     "id": "full_shas_recorded",
+     "type": "require_regex",
+     "glob": "embr_harness/knowledge/embr/PR_SOURCE_AUDIT.md",
+     "pattern": "\\b[0-9a-f]{40}\\b",
+     "min_matches": 5
+    },
+    {
+     "id": "baseline_tests_logged",
+     "type": "files",
+     "paths": [
+      "embr_harness/evidence/R0_source_recovery/baseline_pytest.log"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": "Must record upstream main, PRs 13/60/84/88/90/92 heads, local Cursor checkout state, and the chosen baseline."
+  },
+  {
+   "id": "R1_rover_baseline",
+   "title": "Existing embr_local_sim baseline runs and drives physically",
+   "feature": "robot",
+   "phase": "0",
+   "depends_on": [
+    "R0_source_recovery"
+   ],
+   "priority": 1,
+   "inputs": [
+    "embr_autonomy/simulation/mujoco/src/**/*.py",
+    "embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/**/*",
+    "embr_autonomy/simulation/mujoco/tests/*.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_R1_rover_baseline.py"
+   ],
+   "checks": [
+    {
+     "id": "upstream_suite",
+     "type": "pytest",
+     "cmd": "cd embr_autonomy/simulation/mujoco && PYTHONPATH=\"$PWD/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider",
+     "min_passed": 141,
+     "timeout_s": 1800
+    },
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_R1_rover_baseline.py",
+     "min_passed": 5,
+     "timeout_s": 1800
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/R1_rover_baseline/metrics.json",
+     "metrics_file": "embr_harness/evidence/R1_rover_baseline/metrics.json",
+     "thresholds": {
+      "cad_forward_dx_m_4s": {
+       "min": 0.3
+      },
+      "cad_reverse_dx_m_4s": {
+       "max": -0.1
+      },
+      "cad_turn_abs_dyaw_rad_4s": {
+       "min": 0.5
+      },
+      "cad_brake_speed_after_2s_m_s": {
+       "max": 0.02
+      },
+      "nonfinite_count": {
+       "eq": 0
+      },
+      "root_pose_writes_while_driving": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": "141 = tests collected and passing on upstream main b5c751f (MuJoCo 3.17.0, Python 3.12, Linux) on 2026-12-04. Never lower; raise when tests are added."
+  },
+  {
+   "id": "R2_three_room_thermal",
+   "title": "PR 88 hot rooms reproduced as regression fixture",
+   "feature": "thermal",
+   "phase": "0",
+   "depends_on": [
+    "R1_rover_baseline"
+   ],
+   "priority": 2,
+   "inputs": [
+    "embr_autonomy/simulation/mujoco/src/**/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py",
+     "min_passed": 3,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/R2_three_room_thermal/metrics.json",
+     "metrics_file": "embr_harness/evidence/R2_three_room_thermal/metrics.json",
+     "thresholds": {
+      "rooms_reproduced": {
+       "eq": 3
+      },
+      "nonfinite_count": {
+       "eq": 0
+      },
+      "oracle_reads": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": "PR 88 head 96b38fe had 1 failing test on Linux (probe 69.89 C vs >= 70.0); investigate before integrating."
+  },
+  {
+   "id": "R3_teammate_changes",
+   "title": "PRs 84/88/90/92 reconciled without regression",
+   "feature": "source_recovery",
+   "phase": "0",
+   "depends_on": [
+    "R1_rover_baseline",
+    "R2_three_room_thermal"
+   ],
+   "priority": 3,
+   "inputs": [
+    "embr_harness/evidence/R3_teammate_changes/*.json",
+    "embr_autonomy/simulation/mujoco/src/**/*.py",
+    "embr_autonomy/simulation/mujoco/tests/*.py"
+   ],
+   "checks": [
+    {
+     "id": "decisions",
+     "type": "files",
+     "paths": [
+      "embr_harness/evidence/R3_teammate_changes/reconciliation.json"
+     ],
+     "json_keys": [
+      "pr84",
+      "pr88",
+      "pr90",
+      "pr92"
+     ]
+    },
+    {
+     "id": "no_regression",
+     "type": "pytest",
+     "cmd": "cd embr_autonomy/simulation/mujoco && PYTHONPATH=\"$PWD/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider",
+     "min_passed": 141,
+     "timeout_s": 1800
+    }
+   ],
+   "requires_verifier": true
+  },
+  {
+   "id": "G_registry",
+   "title": "Canonical mechanical parameter registry",
+   "feature": "mechanical",
+   "phase": "1",
+   "depends_on": [
+    "R0_source_recovery"
+   ],
+   "priority": 2,
+   "inputs": [
+    "embr_autonomy/twin/registry/*.json",
+    "embr_autonomy/twin/src/embr_twin/registry/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_registry.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_registry.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_registry.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_registry/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_registry/metrics.json",
+     "thresholds": {
+      "params_total": {
+       "min": 40
+      },
+      "params_missing_provenance": {
+       "eq": 0
+      },
+      "si_unit_violations": {
+       "eq": 0
+      },
+      "invalid_inertia": {
+       "eq": 0
+      },
+      "unknown_marked_as_known": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_robot_reusable",
+   "title": "One versioned robot definition in indoor and terrain worlds",
+   "feature": "robot",
+   "phase": "1",
+   "depends_on": [
+    "R1_rover_baseline",
+    "R3_teammate_changes",
+    "G_registry"
+   ],
+   "priority": 3,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/world/*.py",
+    "embr_autonomy/twin/registry/*.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_robot_reusable/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_robot_reusable/metrics.json",
+     "thresholds": {
+      "compiles_indoor_fixture": {
+       "eq": true
+      },
+      "compiles_terrain_world": {
+       "eq": true
+      },
+      "actuator_names_identical": {
+       "eq": true
+      },
+      "registry_mass_rel_err": {
+       "max": 0.01
+      },
+      "sensor_mount_max_err_m": {
+       "max": 0.001
+      }
+     }
+    },
+    {
+     "id": "no_runtime_pose_writes",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/**/*.py",
+     "pattern": "\\.(qpos|qvel|xpos|xquat)\\s*\\[[^\\]]*\\]\\s*(=|\\+=|-=)|\\.(qpos|qvel)\\s*=",
+     "allow_files": [
+      "embr_autonomy/twin/src/embr_twin/world/reset.py"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_geo_aoi",
+   "title": "AOI, route evidence and source manifest",
+   "feature": "terrain",
+   "phase": "1",
+   "depends_on": [
+    "R0_source_recovery"
+   ],
+   "priority": 2,
+   "inputs": [
+    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py",
+     "min_passed": 3,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_geo_aoi/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_geo_aoi/metrics.json",
+     "thresholds": {
+      "endpoints_inside_aoi": {
+       "eq": true
+      },
+      "sources_with_license": {
+       "min": 1
+      },
+      "unlicensed_sources_used": {
+       "eq": 0
+      },
+      "route_source_documented": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_terrain_patch",
+   "title": "Real bare-earth calibration patch in MuJoCo with verified scale and orientation",
+   "feature": "terrain",
+   "phase": "1",
+   "depends_on": [
+    "G_geo_aoi"
+   ],
+   "priority": 3,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py",
+     "min_passed": 6,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_terrain_patch/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_terrain_patch/metrics.json",
+     "thresholds": {
+      "valid_fraction": {
+       "min": 0.99
+      },
+      "hfield_vs_source_rmse_m": {
+       "max": 0.02
+      },
+      "extent_error_m": {
+       "max": 0.01
+      },
+      "orientation_landmark_err_m": {
+       "max": 0.5
+      },
+      "is_real_elevation": {
+       "eq": true
+      },
+      "is_bare_earth": {
+       "eq": true
+      }
+     }
+    },
+    {
+     "id": "no_aoi_hardcoded_in_core",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/embr_twin/geo/**/*.py",
+     "pattern": "(?i)(kelowna|quail|cascades|-119\\.\\d|49\\.9\\d)"
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_terrain_reuse",
+   "title": "Same pipeline imports another region",
+   "feature": "terrain",
+   "phase": "2",
+   "depends_on": [
+    "G_terrain_patch"
+   ],
+   "priority": 6,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_terrain_reuse/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_terrain_reuse/metrics.json",
+     "thresholds": {
+      "second_aoi_built": {
+       "eq": true
+      },
+      "roundtrip_err_m": {
+       "max": 0.01
+      },
+      "fixture_tests_passed": {
+       "eq": true
+      }
+     }
+    },
+    {
+     "id": "no_aoi_hardcoded_in_core",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/embr_twin/geo/**/*.py",
+     "pattern": "(?i)(kelowna|quail|cascades|-119\\.\\d|49\\.9\\d)"
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_physics_terrain",
+   "title": "Rover physically climbs, descends and crosses real terrain",
+   "feature": "physics",
+   "phase": "1",
+   "depends_on": [
+    "G_robot_reusable",
+    "G_terrain_patch"
+   ],
+   "priority": 4,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/world/*.py",
+    "embr_autonomy/twin/src/embr_twin/sim/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py",
+     "min_passed": 6,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_physics_terrain/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_physics_terrain/metrics.json",
+     "thresholds": {
+      "settle_penetration_m": {
+       "max": 0.01
+      },
+      "pitch_vs_slope_err_deg": {
+       "max": 1.5
+      },
+      "roll_vs_cross_slope_err_deg": {
+       "max": 1.5
+      },
+      "dt_halving_rel_diff": {
+       "max": 0.05
+      },
+      "nonfinite_count": {
+       "eq": 0
+      },
+      "friction_effect_detected": {
+       "eq": true
+      },
+      "obstacle_contact_stops": {
+       "eq": true
+      }
+     }
+    },
+    {
+     "id": "no_runtime_pose_writes",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/**/*.py",
+     "pattern": "\\.(qpos|qvel|xpos|xquat)\\s*\\[[^\\]]*\\]\\s*(=|\\+=|-=)|\\.(qpos|qvel)\\s*=",
+     "allow_files": [
+      "embr_autonomy/twin/src/embr_twin/world/reset.py"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_sensors",
+   "title": "Sensor models and MissionView without hidden truth",
+   "feature": "sensors",
+   "phase": "1",
+   "depends_on": [
+    "G_physics_terrain"
+   ],
+   "priority": 5,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/sensors/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_sensors.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_sensors.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_sensors.py",
+     "min_passed": 6,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_sensors/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_sensors/metrics.json",
+     "thresholds": {
+      "lidar_range_err_m": {
+       "max": 0.01
+      },
+      "thermal_occlusion_ok": {
+       "eq": true
+      },
+      "imu_gravity_err_m_s2": {
+       "max": 0.05
+      },
+      "odom_drift_reported": {
+       "eq": true
+      },
+      "dropout_flagged": {
+       "eq": true
+      }
+     }
+    },
+    {
+     "id": "no_oracle_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
+     "allow_files": [
+      "embr_autonomy/twin/src/embr_twin/world/*",
+      "embr_autonomy/twin/src/embr_twin/sim/*",
+      "embr_autonomy/twin/src/embr_twin/eval/*",
+      "embr_autonomy/twin/src/embr_twin/scenario/*",
+      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
+      "embr_autonomy/twin/src/embr_twin/api/*",
+      "embr_autonomy/twin/src/embr_twin/sensors/*",
+      "embr_autonomy/twin/src/embr_twin/calibration/*",
+      "embr_autonomy/twin/src/embr_twin/geo/*",
+      "embr_autonomy/twin/src/embr_twin/registry/*"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_safety",
+   "title": "All command paths pass the safety supervisor",
+   "feature": "safety",
+   "phase": "1",
+   "depends_on": [
+    "G_sensors"
+   ],
+   "priority": 5,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/control/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_safety.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_safety.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_safety.py",
+     "min_passed": 6,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_safety/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_safety/metrics.json",
+     "thresholds": {
+      "stale_sensor_stop_s": {
+       "max": 0.5
+      },
+      "tilt_trip_ok": {
+       "eq": true
+      },
+      "estop_latched": {
+       "eq": true
+      },
+      "manual_uses_supervisor": {
+       "eq": true
+      },
+      "auto_uses_supervisor": {
+       "eq": true
+      },
+      "deadman_stop_s": {
+       "max": 0.5
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_classical",
+   "title": "Classical local navigation baseline on real patch with obstacles",
+   "feature": "autonomy",
+   "phase": "1",
+   "depends_on": [
+    "G_safety"
+   ],
+   "priority": 6,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/control/*.py",
+    "embr_autonomy/twin/src/embr_twin/mission/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_classical.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_classical.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_classical.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_classical/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_classical/metrics.json",
+     "thresholds": {
+      "validation_episodes": {
+       "min": 50
+      },
+      "success_rate": {
+       "min": 0.8
+      },
+      "success_wilson_low": {
+       "min": 0.65
+      },
+      "oracle_reads": {
+       "eq": 0
+      },
+      "nonfinite_count": {
+       "eq": 0
+      }
+     }
+    },
+    {
+     "id": "no_oracle_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
+     "allow_files": [
+      "embr_autonomy/twin/src/embr_twin/world/*",
+      "embr_autonomy/twin/src/embr_twin/sim/*",
+      "embr_autonomy/twin/src/embr_twin/eval/*",
+      "embr_autonomy/twin/src/embr_twin/scenario/*",
+      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
+      "embr_autonomy/twin/src/embr_twin/api/*",
+      "embr_autonomy/twin/src/embr_twin/sensors/*",
+      "embr_autonomy/twin/src/embr_twin/calibration/*",
+      "embr_autonomy/twin/src/embr_twin/geo/*",
+      "embr_autonomy/twin/src/embr_twin/registry/*"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_mission",
+   "title": "Hotspot search, sample, duplicate rejection, return home",
+   "feature": "mission",
+   "phase": "1",
+   "depends_on": [
+    "G_classical"
+   ],
+   "priority": 7,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/mission/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_mission.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_mission.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_mission.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_mission/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_mission/metrics.json",
+     "thresholds": {
+      "unique_hotspots": {
+       "min": 3
+      },
+      "duplicate_rejections": {
+       "min": 1
+      },
+      "home_reached": {
+       "eq": true
+      },
+      "seed_success_rate": {
+       "min": 0.7
+      },
+      "seeds": {
+       "min": 10
+      }
+     }
+    },
+    {
+     "id": "no_oracle_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
+     "allow_files": [
+      "embr_autonomy/twin/src/embr_twin/world/*",
+      "embr_autonomy/twin/src/embr_twin/sim/*",
+      "embr_autonomy/twin/src/embr_twin/eval/*",
+      "embr_autonomy/twin/src/embr_twin/scenario/*",
+      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
+      "embr_autonomy/twin/src/embr_twin/api/*",
+      "embr_autonomy/twin/src/embr_twin/sensors/*",
+      "embr_autonomy/twin/src/embr_twin/calibration/*",
+      "embr_autonomy/twin/src/embr_twin/geo/*",
+      "embr_autonomy/twin/src/embr_twin/registry/*"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_scenarios",
+   "title": "Versioned seeded scenarios (rockfall, log, low traction, blocked, hotspot, custom)",
+   "feature": "scenarios",
+   "phase": "1",
+   "depends_on": [
+    "G_physics_terrain"
+   ],
+   "priority": 6,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/scenario/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_scenarios.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_scenarios.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_scenarios.py",
+     "min_passed": 5,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_scenarios/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_scenarios/metrics.json",
+     "thresholds": {
+      "scenario_types": {
+       "min": 6
+      },
+      "invalid_spawn_rejected": {
+       "eq": true
+      },
+      "seed_reproducible": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_montecarlo",
+   "title": "Monte Carlo engine with honest intervals",
+   "feature": "probability",
+   "phase": "1",
+   "depends_on": [
+    "G_scenarios",
+    "G_classical"
+   ],
+   "priority": 7,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/montecarlo/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py",
+     "min_passed": 7,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_montecarlo/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_montecarlo/metrics.json",
+     "thresholds": {
+      "completed_runs": {
+       "min": 100
+      },
+      "deterministic_rerun": {
+       "eq": true
+      },
+      "wilson_abs_err_vs_reference": {
+       "max": 1e-09
+      },
+      "infrastructure_failures_reported": {
+       "eq": true
+      },
+      "cancel_ok": {
+       "eq": true
+      },
+      "fake_metric_count": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_calibration_ready",
+   "title": "Calibration pipeline ready (synthetic test), not calibrated",
+   "feature": "calibration",
+   "phase": "1",
+   "depends_on": [
+    "G_physics_terrain",
+    "G_registry"
+   ],
+   "priority": 8,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/calibration/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_calibration_ready/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_calibration_ready/metrics.json",
+     "thresholds": {
+      "synthetic_recovery_rel_err": {
+       "max": 0.1
+      },
+      "holdout_split_enforced": {
+       "eq": true
+      },
+      "real_data_claimed": {
+       "eq": false
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_api",
+   "title": "Local FastAPI + WebSocket backend contract",
+   "feature": "backend",
+   "phase": "1",
+   "depends_on": [
+    "G_scenarios",
+    "G_safety"
+   ],
+   "priority": 7,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/api/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_api.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_api.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_api.py",
+     "min_passed": 8,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_api/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_api/metrics.json",
+     "thresholds": {
+      "ws_snapshot_hz": {
+       "min": 10
+      },
+      "nan_in_json": {
+       "eq": 0
+      },
+      "schema_version_present": {
+       "eq": true
+      },
+      "bind_localhost_only": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_frame_parity",
+   "title": "Frontend terrain/robot share the physics frame",
+   "feature": "frontend",
+   "phase": "1",
+   "depends_on": [
+    "G_api",
+    "G_terrain_patch"
+   ],
+   "priority": 8,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_autonomy/twin/web/src/**/*.ts*",
+    "embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py",
+     "min_passed": 3,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_frame_parity/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_frame_parity/metrics.json",
+     "thresholds": {
+      "visual_vs_physics_height_rmse_m": {
+       "max": 0.02
+      },
+      "pose_transform_err_m": {
+       "max": 1e-06
+      },
+      "heading_err_deg": {
+       "max": 0.1
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_frontend",
+   "title": "Mission-control dashboard with live state, scenario lab, forecast, replay",
+   "feature": "frontend",
+   "phase": "1",
+   "depends_on": [
+    "G_frame_parity"
+   ],
+   "priority": 9,
+   "inputs": [
+    "embr_autonomy/twin/web/src/**/*",
+    "embr_autonomy/twin/web/package.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_frontend.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_frontend.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_frontend.py",
+     "min_passed": 6,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_frontend/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_frontend/metrics.json",
+     "thresholds": {
+      "e2e_passed": {
+       "min": 8
+      },
+      "displayed_values_from_backend": {
+       "eq": true
+      },
+      "fixture_mode_labelled": {
+       "eq": true
+      },
+      "fps_p50": {
+       "min": 30
+      }
+     }
+    },
+    {
+     "id": "screenshots",
+     "type": "files",
+     "paths": [
+      "embr_harness/evidence/G_frontend/screens/*.png"
+     ]
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_manual_override",
+   "title": "Manual drive and override through backend",
+   "feature": "control",
+   "phase": "1",
+   "depends_on": [
+    "G_api",
+    "G_safety"
+   ],
+   "priority": 8,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/control/*.py",
+    "embr_autonomy/twin/src/embr_twin/api/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_manual_override.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_manual_override.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_manual_override.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_manual_override/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_manual_override/metrics.json",
+     "thresholds": {
+      "manual_pose_change_m": {
+       "min": 0.2
+      },
+      "override_latency_s": {
+       "max": 0.2
+      },
+      "estop_from_ui_ok": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_replay_compare",
+   "title": "Exact replay and paired controller comparison",
+   "feature": "probability",
+   "phase": "1",
+   "depends_on": [
+    "G_montecarlo",
+    "G_api"
+   ],
+   "priority": 9,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/montecarlo/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_replay_compare/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_replay_compare/metrics.json",
+     "thresholds": {
+      "replay_pose_max_err_m": {
+       "max": 1e-09
+      },
+      "paired_comparison_ok": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_e2e_launch",
+   "title": "Clean-checkout one-command launch smoke test",
+   "feature": "release",
+   "phase": "1",
+   "depends_on": [
+    "G_frontend",
+    "G_manual_override",
+    "G_mission",
+    "G_replay_compare",
+    "G_calibration_ready"
+   ],
+   "priority": 10,
+   "inputs": [
+    "run_demo.sh",
+    "embr_autonomy/twin/pyproject.toml",
+    "embr_autonomy/twin/web/package-lock.json"
+   ],
+   "checks": [
+    {
+     "id": "smoke",
+     "type": "command",
+     "cmd": "./run_demo.sh --smoke",
+     "timeout_s": 1800
+    }
+   ],
+   "requires_verifier": true
+  },
+  {
+   "id": "G_DEMO",
+   "title": "Demo release (learned controllers may be honestly disabled)",
+   "depends_on": [
+    "G_e2e_launch"
+   ],
+   "priority": 11,
+   "checks": [],
+   "target_only": true
+  },
+  {
+   "id": "G_ppo_flat",
+   "title": "PPO stable on flat goal-reaching",
+   "feature": "rl",
+   "phase": "2",
+   "depends_on": [
+    "G_classical"
+   ],
+   "priority": 8,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_ppo_flat/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_ppo_flat/metrics.json",
+     "thresholds": {
+      "training_seeds": {
+       "min": 3
+      },
+      "min_seed_success": {
+       "min": 0.9
+      },
+      "validation_episodes_per_seed": {
+       "min": 20
+      },
+      "nonfinite_count": {
+       "eq": 0
+      },
+      "oracle_obs_fields": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_sac",
+   "title": "SAC fair comparison",
+   "feature": "rl",
+   "phase": "2",
+   "depends_on": [
+    "G_ppo_flat"
+   ],
+   "priority": 9,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_sac.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_sac.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_sac.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_sac/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_sac/metrics.json",
+     "thresholds": {
+      "training_seeds": {
+       "min": 3
+      },
+      "min_seed_success": {
+       "min": 0.8
+      },
+      "validation_episodes_per_seed": {
+       "min": 20
+      },
+      "same_env_version_as_ppo": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_rl_curriculum",
+   "title": "Curriculum through slopes, obstacles and real patch",
+   "feature": "rl",
+   "phase": "2",
+   "depends_on": [
+    "G_ppo_flat",
+    "G_terrain_reuse"
+   ],
+   "priority": 10,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_rl_curriculum/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_rl_curriculum/metrics.json",
+     "thresholds": {
+      "min_level_success": {
+       "min": 0.8
+      },
+      "real_patch_level_passed": {
+       "eq": true
+      },
+      "regression_on_easier_levels": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_hybrid",
+   "title": "Hybrid planner + learned local policy",
+   "feature": "rl",
+   "phase": "2",
+   "depends_on": [
+    "G_rl_curriculum",
+    "G_sac",
+    "G_mission"
+   ],
+   "priority": 11,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/control/*.py",
+    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_hybrid.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_hybrid.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_hybrid.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_hybrid/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_hybrid/metrics.json",
+     "thresholds": {
+      "hybrid_success_minus_classical": {
+       "min": 0.0
+      },
+      "fallback_events_logged": {
+       "eq": true
+      },
+      "safety_outside_policy": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_corridor_visual",
+   "title": "Full Upper Cascades to Quail Ridge corridor terrain",
+   "feature": "terrain",
+   "phase": "2",
+   "depends_on": [
+    "G_terrain_reuse",
+    "G_frame_parity"
+   ],
+   "priority": 10,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py",
+     "min_passed": 4,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_corridor_visual/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_corridor_visual/metrics.json",
+     "thresholds": {
+      "route_length_m": {
+       "min": 100
+      },
+      "coverage_fraction": {
+       "min": 0.99
+      },
+      "tile_seam_max_step_m": {
+       "max": 0.05
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_imagery",
+   "title": "Aligned licensed orthophoto",
+   "feature": "terrain",
+   "phase": "2",
+   "depends_on": [
+    "G_corridor_visual"
+   ],
+   "priority": 11,
+   "inputs": [
+    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_autonomy/twin/tests/acceptance/test_G_imagery.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_imagery.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_imagery.py",
+     "min_passed": 3,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_imagery/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_imagery/metrics.json",
+     "thresholds": {
+      "ortho_landmark_err_m": {
+       "max": 1.0
+      },
+      "license_recorded": {
+       "eq": true
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_corridor_drive",
+   "title": "Physical driving across corridor segments",
+   "feature": "terrain",
+   "phase": "2",
+   "depends_on": [
+    "G_corridor_visual",
+    "G_classical"
+   ],
+   "priority": 11,
+   "inputs": [
+    "embr_autonomy/twin/src/embr_twin/world/*.py",
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py"
+   ],
+   "frozen_tests": [
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py"
+   ],
+   "checks": [
+    {
+     "id": "acceptance_tests",
+     "type": "pytest",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src:$EMBR_CHECK_ROOT/embr_autonomy/twin/src\" ${EMBR_PYTHON:-python3} -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py",
+     "min_passed": 3,
+     "timeout_s": 3600
+    },
+    {
+     "id": "metrics",
+     "type": "metrics",
+     "cmd": "test -f embr_harness/evidence/G_corridor_drive/metrics.json",
+     "metrics_file": "embr_harness/evidence/G_corridor_drive/metrics.json",
+     "thresholds": {
+      "segments_driven": {
+       "min": 3
+      },
+      "continuous_or_segmented_declared": {
+       "eq": true
+      },
+      "teleport_count": {
+       "eq": 0
+      }
+     }
+    }
+   ],
+   "requires_verifier": true,
+   "notes": ""
+  },
+  {
+   "id": "G_FULL",
+   "title": "Full target release",
+   "depends_on": [
+    "G_DEMO",
+    "G_hybrid",
+    "G_imagery",
+    "G_corridor_drive"
+   ],
+   "priority": 12,
+   "checks": [],
+   "target_only": true
+  }
+ ]
+}

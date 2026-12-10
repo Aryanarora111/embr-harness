@@ -1,0 +1,1313 @@
+{
+ "schema_version": 1,
+ "registry_id": "embr-mk3-v5-seed",
+ "generated": "2026-12-04",
+ "calibration_state": "UNCALIBRATED",
+ "units_policy": "SI internally; value_original keeps the source unit",
+ "source_kinds": [
+  "CAD_DERIVED",
+  "MANUFACTURER_SPEC",
+  "TEAM_DOCUMENTATION",
+  "PHYSICAL_MEASUREMENT",
+  "INFERRED",
+  "PROVISIONAL_ASSUMPTION",
+  "UNKNOWN"
+ ],
+ "parameters": [
+  {
+   "id": "geom.track.idler_radius",
+   "value_si": 0.08899787650217117,
+   "unit_si": "m",
+   "value_original": 0.08899787650217117,
+   "unit_original": "m",
+   "frame": "part",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": "half median tessellated AABB diameter",
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot.collision",
+    "drive.kinematics"
+   ]
+  },
+  {
+   "id": "geom.track.separation",
+   "value_si": 0.8760460913181305,
+   "unit_si": "m",
+   "value_original": 0.8760460913181305,
+   "unit_original": "m",
+   "frame": "base_link",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.kinematics",
+    "stability"
+   ]
+  },
+  {
+   "id": "geom.track.wheelbase",
+   "value_si": 1.1921862363815308,
+   "unit_si": "m",
+   "value_original": 1.1921862363815308,
+   "unit_original": "m",
+   "frame": "base_link",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "stability",
+    "world.robot.collision"
+   ]
+  },
+  {
+   "id": "geom.track.idler_width",
+   "value_si": 0.05999999865889549,
+   "unit_si": "m",
+   "value_original": 0.05999999865889549,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates. Span of tessellated fragments, not a drawing width.",
+   "confidence": "low",
+   "uncertainty_si": {
+    "plusminus": 0.01
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot.collision"
+   ]
+  },
+  {
+   "id": "geom.base_plate.length",
+   "value_si": 0.7061200290918375,
+   "unit_si": "m",
+   "value_original": 0.7061200290918375,
+   "unit_original": "m",
+   "frame": "base_link",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates. CAD +Z = forward.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot.collision"
+   ]
+  },
+  {
+   "id": "geom.base_plate.width",
+   "value_si": 0.5080000106245314,
+   "unit_si": "m",
+   "value_original": 0.5080000106245314,
+   "unit_original": "m",
+   "frame": "base_link",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot.collision"
+   ]
+  },
+  {
+   "id": "geom.base_plate.thickness",
+   "value_si": 0.006349999923259052,
+   "unit_si": "m",
+   "value_original": 0.25,
+   "unit_original": "in",
+   "frame": null,
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": "0.25 in * 0.0254 = 0.00635 m (inferred imperial plate stock)",
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot.collision"
+   ]
+  },
+  {
+   "id": "geom.idler_center.rear_left_maxon",
+   "value_si": [
+    -0.5960930064320555,
+    0.44657075540341573,
+    2.7755575615628914e-17
+   ],
+   "unit_si": "m",
+   "value_original": [
+    -0.5960930064320555,
+    0.44657075540341573,
+    2.7755575615628914e-17
+   ],
+   "unit_original": "m",
+   "frame": "base_link (+X fwd, +Y left, +Z up; left chosen by convention, STEP has no label)",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot"
+   ]
+  },
+  {
+   "id": "geom.idler_center.rear_right_maxon",
+   "value_si": [
+    -0.5960930064320555,
+    -0.42947536571703715,
+    -2.7755575615628914e-17
+   ],
+   "unit_si": "m",
+   "value_original": [
+    -0.5960930064320555,
+    -0.42947536571703715,
+    -2.7755575615628914e-17
+   ],
+   "unit_original": "m",
+   "frame": "base_link (+X fwd, +Y left, +Z up; left chosen by convention, STEP has no label)",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot"
+   ]
+  },
+  {
+   "id": "geom.idler_center.front_left_maxon",
+   "value_si": [
+    0.5960932299494752,
+    0.42947543090961426,
+    -2.7755575615628914e-17
+   ],
+   "unit_si": "m",
+   "value_original": [
+    0.5960932299494752,
+    0.42947543090961426,
+    -2.7755575615628914e-17
+   ],
+   "unit_original": "m",
+   "frame": "base_link (+X fwd, +Y left, +Z up; left chosen by convention, STEP has no label)",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot"
+   ]
+  },
+  {
+   "id": "geom.idler_center.front_right_maxon",
+   "value_si": [
+    0.5960932299494752,
+    -0.44657063060619384,
+    2.7755575615628914e-17
+   ],
+   "unit_si": "m",
+   "value_original": [
+    0.5960932299494752,
+    -0.44657063060619384,
+    2.7755575615628914e-17
+   ],
+   "unit_original": "m",
+   "frame": "base_link (+X fwd, +Y left, +Z up; left chosen by convention, STEP has no label)",
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot"
+   ]
+  },
+  {
+   "id": "drive.topology",
+   "value_si": "UNKNOWN: which wheels are driven (sprocket vs idler) and track routing",
+   "unit_si": "1",
+   "value_original": "UNKNOWN: which wheels are driven (sprocket vs idler) and track routing",
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Sim assumes each corner idler is a driven Maxon joint; CAD filenames mention sprockets and dtTrack.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot",
+    "drive.kinematics"
+   ]
+  },
+  {
+   "id": "drive.sprocket_pitch_radius",
+   "value_si": null,
+   "unit_si": "m",
+   "value_original": null,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Track speed and force use idler radius as a stand-in (INFERRED) until measured.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.kinematics",
+    "drive.force"
+   ]
+  },
+  {
+   "id": "drive.track.pitch_and_grouser",
+   "value_si": null,
+   "unit_si": "m",
+   "value_original": null,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Belt pitch, grouser height, pretension unknown.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "contact"
+   ]
+  },
+  {
+   "id": "motor.count",
+   "value_si": 4,
+   "unit_si": "1",
+   "value_original": 4,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "TEAM_DOCUMENTATION",
+   "source_ref": "HEATRobotics/EMBR-AutoBot PR #90 head cd55cbf90a0d5e104c97255979c80426a388bd3b: bundled/config/maxon_drivetrain.yaml + docs/drivetrain-twin.md",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Bench mapping; three of four polarities marked provisional by the author. Four ESCON2-driven Maxon motors (CANopen IDs 1-4).",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive"
+   ]
+  },
+  {
+   "id": "motor.nominal_voltage",
+   "value_si": 24.0,
+   "unit_si": "V",
+   "value_original": 24.0,
+   "unit_original": "V",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.electrical"
+   ]
+  },
+  {
+   "id": "motor.no_load_speed",
+   "value_si": 508.93800988154646,
+   "unit_si": "rad/s",
+   "value_original": 4860,
+   "unit_original": "rpm",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "rpm*2*pi/60",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.nominal_speed",
+   "value_si": 397.93506945470716,
+   "unit_si": "rad/s",
+   "value_original": 3800,
+   "unit_original": "rpm",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "rpm*2*pi/60",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.nominal_torque",
+   "value_si": 0.972,
+   "unit_si": "N*m",
+   "value_original": 972,
+   "unit_original": "mN*m",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "mN*m*1e-3",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model",
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "motor.stall_torque",
+   "value_si": 4.56,
+   "unit_si": "N*m",
+   "value_original": 4560,
+   "unit_original": "mN*m",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "mN*m*1e-3",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.torque_constant",
+   "value_si": 0.0467,
+   "unit_si": "N*m/A",
+   "value_original": 46.7,
+   "unit_original": "mN*m/A",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "*1e-3",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.speed_constant",
+   "value_si": 21.362830044410593,
+   "unit_si": "rad/s/V",
+   "value_original": 204,
+   "unit_original": "rpm/V",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "rpm/V*2*pi/60",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.rotor_inertia",
+   "value_si": 1.7e-05,
+   "unit_si": "kg*m^2",
+   "value_original": 170,
+   "unit_original": "g*cm^2",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "g*cm^2*1e-7",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.armature"
+   ]
+  },
+  {
+   "id": "motor.terminal_resistance",
+   "value_si": 0.0863,
+   "unit_si": "ohm",
+   "value_original": 0.0863,
+   "unit_original": "ohm",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.motor_model"
+   ]
+  },
+  {
+   "id": "motor.mass",
+   "value_si": 0.752,
+   "unit_si": "kg",
+   "value_original": 752,
+   "unit_original": "g",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "g*1e-3",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "mass_budget"
+   ]
+  },
+  {
+   "id": "motor.max_speed",
+   "value_si": 628.3185307179587,
+   "unit_si": "rad/s",
+   "value_original": 6000,
+   "unit_original": "rpm",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/667065 (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "rpm*2*pi/60",
+   "provenance_note": "EC-i 52, 420 W, 24 V, Hall sensors, ventilated. Part number taken from bundled maxon_ec_i52.yaml comment on PR #88/#90/#92 branches; confirm on hardware label. PR #90 keyboard map also caps commands at 6000 rpm.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "gear.ratio",
+   "value_si": 20.951417004048583,
+   "unit_si": "1",
+   "value_original": "20700/988",
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "20700/988 = 20.951417",
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive"
+   ]
+  },
+  {
+   "id": "gear.max_efficiency",
+   "value_si": 0.92,
+   "unit_si": "1",
+   "value_original": 0.92,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware. Max value; real efficiency is load/speed/temperature dependent.",
+   "confidence": "medium",
+   "uncertainty_si": {
+    "range": [
+     0.8,
+     0.92
+    ]
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.force"
+   ]
+  },
+  {
+   "id": "gear.cont_torque_limit",
+   "value_si": 22.5,
+   "unit_si": "N*m",
+   "value_original": 22.5,
+   "unit_original": "N*m",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "gear.int_torque_limit",
+   "value_si": 34.5,
+   "unit_si": "N*m",
+   "value_original": 34.5,
+   "unit_original": "N*m",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "gear.cont_power_limit",
+   "value_si": 300.0,
+   "unit_si": "W",
+   "value_original": 300.0,
+   "unit_original": "W",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware. Below the motor's 420 W rating: gearhead limits continuous power.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "gear.backlash",
+   "value_si": 0.006981317007977318,
+   "unit_si": "rad",
+   "value_original": 0.4,
+   "unit_original": "deg",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "deg*pi/180",
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.deadband"
+   ]
+  },
+  {
+   "id": "gear.mass",
+   "value_si": 0.698,
+   "unit_si": "kg",
+   "value_original": 698,
+   "unit_original": "g",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://www.maxongroup.com/maxon/view/product/gear/planetary/GPX/GPX52/GPX52-2-Stufig-UP/GPX52UPKLSL21D0SQSC (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "g*1e-3",
+   "provenance_note": "GPX 52 UP 2-stage 21:1 (absolute 20700/988). Variant cited in PR #90 docs/drivetrain-twin.md; confirm on hardware.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "mass_budget"
+   ]
+  },
+  {
+   "id": "drive.polarity",
+   "value_si": [
+    -1,
+    -1,
+    1,
+    1
+   ],
+   "unit_si": "1",
+   "value_original": [
+    -1,
+    -1,
+    1,
+    1
+   ],
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "TEAM_DOCUMENTATION",
+   "source_ref": "HEATRobotics/EMBR-AutoBot PR #90 head cd55cbf90a0d5e104c97255979c80426a388bd3b: bundled/config/maxon_drivetrain.yaml + docs/drivetrain-twin.md",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Bench mapping; three of four polarities marked provisional by the author. Order FL, RL, FR, RR; only front-left bench-observed.",
+   "confidence": "low",
+   "uncertainty_si": null,
+   "calibration_status": "PARTIAL",
+   "used_by": [
+    "actuator.mapping"
+   ]
+  },
+  {
+   "id": "drive.can_node_ids",
+   "value_si": [
+    1,
+    3,
+    2,
+    4
+   ],
+   "unit_si": "1",
+   "value_original": [
+    1,
+    3,
+    2,
+    4
+   ],
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "TEAM_DOCUMENTATION",
+   "source_ref": "HEATRobotics/EMBR-AutoBot PR #90 head cd55cbf90a0d5e104c97255979c80426a388bd3b: bundled/config/maxon_drivetrain.yaml + docs/drivetrain-twin.md",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Bench mapping; three of four polarities marked provisional by the author. Order FL, RL, FR, RR.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "hardware_adapter"
+   ]
+  },
+  {
+   "id": "controller.escon2_current_limit",
+   "value_si": null,
+   "unit_si": "A",
+   "value_original": null,
+   "unit_original": "A",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. ESCON2 Compact 60/30 named in CAD filenames; configured current limit unknown. Do not assume 30 A.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "actuator.limits"
+   ]
+  },
+  {
+   "id": "mass.total",
+   "value_si": null,
+   "unit_si": "kg",
+   "value_original": null,
+   "unit_original": "kg",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Upstream CAD sim uses 4.0 kg ASSUMED; four motors+gearheads alone are ~5.8 kg, so 4.0 kg is physically implausible.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "physics",
+    "stability",
+    "drive.force"
+   ]
+  },
+  {
+   "id": "mass.sim_placeholder_chassis",
+   "value_si": 4.0,
+   "unit_si": "kg",
+   "value_original": 4.0,
+   "unit_original": "kg",
+   "frame": null,
+   "source_kind": "PROVISIONAL_ASSUMPTION",
+   "source_ref": "embr_local_sim cad_geometry.json mass_kg / max_wheel_torque_nm entries",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Explicitly labelled ASSUMED in the upstream package. Keep only to reproduce upstream regression tests.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "REJECTED_FOR_TWIN",
+   "used_by": [
+    "legacy_sim_only"
+   ]
+  },
+  {
+   "id": "mass.com_position",
+   "value_si": null,
+   "unit_si": "m",
+   "value_original": null,
+   "unit_original": "m",
+   "frame": "base_link",
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "stability",
+    "physics"
+   ]
+  },
+  {
+   "id": "mass.com_height",
+   "value_si": null,
+   "unit_si": "m",
+   "value_original": null,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Static tip angle is highly sensitive; see worked examples for 0.2-0.4 m.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "stability"
+   ]
+  },
+  {
+   "id": "mass.inertia_tensor",
+   "value_si": null,
+   "unit_si": "kg*m^2",
+   "value_original": null,
+   "unit_original": "kg*m^2",
+   "frame": "COM, base_link axes",
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "physics"
+   ]
+  },
+  {
+   "id": "contact.track_ground_mu",
+   "value_si": null,
+   "unit_si": "1",
+   "value_original": null,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Literature ranges for rubber/steel tracks on soil vary widely; treat as calibrated parameter with prior, not a fact.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "physics",
+    "montecarlo"
+   ]
+  },
+  {
+   "id": "contact.rolling_resistance_coeff",
+   "value_si": null,
+   "unit_si": "1",
+   "value_original": null,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "drive.force",
+    "montecarlo"
+   ]
+  },
+  {
+   "id": "sensor.thermal.model",
+   "value_si": "FLIR Lepton 3.1R on PureThermal 3",
+   "unit_si": "1",
+   "value_original": "FLIR Lepton 3.1R on PureThermal 3",
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.resolution",
+   "value_si": [
+    160,
+    120
+   ],
+   "unit_si": "px",
+   "value_original": [
+    160,
+    120
+   ],
+   "unit_original": "px",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.hfov",
+   "value_si": 1.6580627893946132,
+   "unit_si": "rad",
+   "value_original": 95,
+   "unit_original": "deg",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "deg*pi/180",
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.frame_rate",
+   "value_si": 8.7,
+   "unit_si": "Hz",
+   "value_original": 8.7,
+   "unit_original": "Hz",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.accuracy_high_gain",
+   "value_si": {
+    "abs_K": 5.0,
+    "rel": 0.05
+   },
+   "unit_si": "K",
+   "value_original": {
+    "abs_K": 5.0,
+    "rel": 0.05
+   },
+   "unit_original": "K",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown. Greater of +/-5 C or 5 % (typical).",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal.noise"
+   ]
+  },
+  {
+   "id": "sensor.thermal.range_high_gain",
+   "value_si": [
+    263.15,
+    413.15
+   ],
+   "unit_si": "K",
+   "value_original": [
+    -10,
+    140
+   ],
+   "unit_original": "degC",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "C+273.15",
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.range_low_gain",
+   "value_si": [
+    263.15,
+    673.15
+   ],
+   "unit_si": "K",
+   "value_original": [
+    -10,
+    400
+   ],
+   "unit_original": "degC",
+   "frame": null,
+   "source_kind": "MANUFACTURER_SPEC",
+   "source_ref": "https://groupgets.com/products/flir-lepton-31r and https://oem.flir.com/about/news/teledyne-flir-introduces-lepton-3.1r-radiometric-thermal-camera-module-for-integrators (retrieved 2026-12-04)",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": "C+273.15",
+   "provenance_note": "Part used by PR #92 lepton.py (PureThermal 3 + Lepton 3.1R). Mounting on rover unknown.",
+   "confidence": "high",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.thermal.mount_pose",
+   "value_si": null,
+   "unit_si": "m,rad",
+   "value_original": null,
+   "unit_original": "m,rad",
+   "frame": "base_link",
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.thermal"
+   ]
+  },
+  {
+   "id": "sensor.lidar.model",
+   "value_si": null,
+   "unit_si": "1",
+   "value_original": null,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Upstream sim uses an assumed 21-ray 120 deg 2 m (proxy) or 8 m (cad) 2-D fan; real LiDAR model unknown.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.lidar"
+   ]
+  },
+  {
+   "id": "sensor.lidar.mount_pose",
+   "value_si": null,
+   "unit_si": "m,rad",
+   "value_original": null,
+   "unit_original": "m,rad",
+   "frame": "base_link",
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.lidar"
+   ]
+  },
+  {
+   "id": "sensor.imu.model",
+   "value_si": null,
+   "unit_si": "1",
+   "value_original": null,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.imu"
+   ]
+  },
+  {
+   "id": "sensor.encoder.counts_per_rev",
+   "value_si": 4096,
+   "unit_si": "1",
+   "value_original": 4096,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "TEAM_DOCUMENTATION",
+   "source_ref": "HEATRobotics/EMBR-AutoBot PR #90 head cd55cbf90a0d5e104c97255979c80426a388bd3b: bundled/config/maxon_drivetrain.yaml + docs/drivetrain-twin.md",
+   "source_revision": "retrieved 2026-12-04",
+   "conversion": null,
+   "provenance_note": "Bench mapping; three of four polarities marked provisional by the author. 1024 pulses/rev quadrature (motor shaft), per PR #90 defaults; reader checks configured value.",
+   "confidence": "medium",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "sensors.odometry"
+   ]
+  },
+  {
+   "id": "probe.mechanism",
+   "value_si": "rail + leadscrew + thermoprobe (CAD filenames); sim uses a 1-DOF hinge boom",
+   "unit_si": "1",
+   "value_original": "rail + leadscrew + thermoprobe (CAD filenames); sim uses a 1-DOF hinge boom",
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "low",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "probe"
+   ]
+  },
+  {
+   "id": "probe.leadscrew_length",
+   "value_si": 0.13481250536278824,
+   "unit_si": "m",
+   "value_original": 0.13481250536278824,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates. Tessellated extent, not stroke.",
+   "confidence": "low",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "probe"
+   ]
+  },
+  {
+   "id": "probe.thermoprobe_length",
+   "value_si": 0.07299999892711641,
+   "unit_si": "m",
+   "value_original": 0.07299999892711641,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "CAD_DERIVED",
+   "source_ref": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "source_revision": "HEATRobotics/EMBR-AutoBot@b5c751fd94420957d58d67257eaeb34b9c277340:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/cad_geometry.json",
+   "conversion": null,
+   "provenance_note": "Tessellated Onshape STEP export (AP242, SHA-256 ef7311f2...0a6e per docs/modeling-decisions.md); placements/extents only, no masses or mates.",
+   "confidence": "low",
+   "uncertainty_si": {
+    "plusminus": 0.008
+   },
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "probe"
+   ]
+  },
+  {
+   "id": "probe.stroke",
+   "value_si": null,
+   "unit_si": "m",
+   "value_original": null,
+   "unit_original": "m",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "probe",
+    "mission.sample"
+   ]
+  },
+  {
+   "id": "capstan.spec",
+   "value_si": null,
+   "unit_si": "1",
+   "value_original": null,
+   "unit_original": "1",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. ODrive capstan code exists in embr_phys (embr_capstan); geometry/ratio not in sim.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "articulation"
+   ]
+  },
+  {
+   "id": "articulation.pitch_pods",
+   "value_si": null,
+   "unit_si": "rad",
+   "value_original": null,
+   "unit_original": "rad",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Four pitch pods are an upstream SIM PROPOSAL (modeling-decisions.md), not in CAD.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "world.robot"
+   ]
+  },
+  {
+   "id": "battery.capacity",
+   "value_si": null,
+   "unit_si": "Wh",
+   "value_original": null,
+   "unit_original": "Wh",
+   "frame": null,
+   "source_kind": "UNKNOWN",
+   "source_ref": null,
+   "source_revision": null,
+   "conversion": null,
+   "provenance_note": "No source located. Must be measured or obtained from team CAD/BOM. Not modelled: UI shows 'unavailable'.",
+   "confidence": "none",
+   "uncertainty_si": null,
+   "calibration_status": "UNMEASURED",
+   "used_by": [
+    "ui.battery"
+   ]
+  }
+ ]
+}

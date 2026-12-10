@@ -1,0 +1,13 @@
+{
+  "gate": "G_terrain_patch",
+  "commit": "0123456789abcdef0123456789abcdef01234567",
+  "verdict": "PASS",
+  "verifier_task": "G_terrain_patch-verify-1",
+  "session": "verifier-2026-12-05T10:12Z",
+  "commands_run": [
+    {"cmd": "python3 embr_harness/harness.py check G_terrain_patch --commit 0123456", "exit": 0, "summary": "4/4 checks pass"},
+    {"cmd": "grep -rn 'qpos\\[' embr_twin --include=*.py", "exit": 1, "summary": "no matches"}
+  ],
+  "findings": ["Example only. Replace every field; this file is not read by the harness."],
+  "date": "2026-12-05T10:20:00Z"
+}

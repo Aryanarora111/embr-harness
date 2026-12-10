@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Verifier record (state/verifications/<GATE>.json)",
+ "type": "object",
+ "required": [
+  "gate",
+  "commit",
+  "verdict",
+  "verifier_task",
+  "session",
+  "commands_run",
+  "date"
+ ],
+ "properties": {
+  "gate": {
+   "type": "string"
+  },
+  "commit": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{40}$"
+  },
+  "verdict": {
+   "enum": [
+    "PASS",
+    "FAIL"
+   ]
+  },
+  "verifier_task": {
+   "type": "string"
+  },
+  "session": {
+   "type": "string",
+   "minLength": 1
+  },
+  "commands_run": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "cmd",
+     "exit"
+    ],
+    "properties": {
+     "cmd": {
+      "type": "string"
+     },
+     "exit": {
+      "type": "integer"
+     },
+     "summary": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "findings": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "date": {
+   "type": "string"
+  }
+ }
+}

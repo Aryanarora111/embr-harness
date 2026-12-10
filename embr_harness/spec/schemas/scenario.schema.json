@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Versioned scenario",
+ "type": "object",
+ "required": [
+  "id",
+  "version",
+  "terrain_id",
+  "start",
+  "goal",
+  "random_parameters"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "version": {
+   "type": "integer"
+  },
+  "terrain_id": {
+   "type": "string"
+  },
+  "start": {
+   "type": "object"
+  },
+  "goal": {
+   "type": "object"
+  },
+  "hotspots": {
+   "type": "array"
+  },
+  "obstacles": {
+   "type": "array"
+  },
+  "friction_zones": {
+   "type": "array"
+  },
+  "sensor_degradation": {
+   "type": "object"
+  },
+  "random_parameters": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "distribution",
+     "source"
+    ],
+    "properties": {
+     "distribution": {
+      "enum": [
+       "uniform",
+       "normal",
+       "truncated_normal",
+       "choice",
+       "fixed"
+      ]
+     },
+     "source": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

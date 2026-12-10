@@ -1,0 +1,6 @@
+# Python packages the EMBR harness checks and reference tests need.
+# harness.py itself is stdlib only.
+pytest>=8
+jsonschema>=4
+numpy>=1.26
+scipy>=1.11

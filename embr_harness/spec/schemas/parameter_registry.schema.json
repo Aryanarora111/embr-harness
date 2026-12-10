@@ -1,0 +1,114 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Manufacturing parameter registry",
+ "type": "object",
+ "required": [
+  "schema_version",
+  "parameters"
+ ],
+ "properties": {
+  "schema_version": {
+   "type": "integer"
+  },
+  "parameters": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "value_si",
+     "unit_si",
+     "source_kind",
+     "source_ref",
+     "confidence",
+     "calibration_status",
+     "used_by"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.]+$"
+     },
+     "value_si": {},
+     "unit_si": {
+      "type": "string"
+     },
+     "value_original": {},
+     "unit_original": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "frame": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source_kind": {
+      "enum": [
+       "MEASURED",
+       "MANUFACTURER_SPEC",
+       "CAD_DERIVED",
+       "TEAM_DOCUMENTATION",
+       "PROVISIONAL_ASSUMPTION",
+       "UNKNOWN"
+      ]
+     },
+     "source_ref": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source_revision": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "conversion": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "provenance_note": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "confidence": {
+      "enum": [
+       "high",
+       "medium",
+       "low",
+       "none"
+      ]
+     },
+     "uncertainty_si": {},
+     "calibration_status": {
+      "enum": [
+       "UNMEASURED",
+       "PARTIAL",
+       "MEASURED",
+       "CALIBRATED",
+       "REJECTED_FOR_TWIN"
+      ]
+     },
+     "used_by": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "history": {
+      "type": "array"
+     }
+    }
+   }
+  }
+ }
+}

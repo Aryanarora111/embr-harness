@@ -1,0 +1,5 @@
+PR 88 96b38fe4913d18dd22230235c2d23bda9758ed5d
+/usr/lib/python3.12/subprocess.py:571: CalledProcessError
+=========================== short test summary info ============================
+FAILED tests/test_heat_track.py::test_the_histogram_finds_the_hidden_spot - A...
+FAILED tests/test_motor.py::test_headless_does_not_import_viser_or_browser_viewer

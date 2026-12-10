@@ -1,0 +1,63 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "R0 source audit",
+ "type": "object",
+ "required": [
+  "upstream_main_sha",
+  "pr_heads",
+  "local_checkout",
+  "selected_baseline",
+  "access_failures"
+ ],
+ "properties": {
+  "upstream_main_sha": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{40}$"
+  },
+  "pr_heads": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "object",
+    "required": [
+     "sha",
+     "state"
+    ],
+    "properties": {
+     "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+     },
+     "state": {
+      "type": "string"
+     },
+     "state_evidence": {
+      "type": "string"
+     },
+     "tests": {
+      "type": "object"
+     }
+    }
+   }
+  },
+  "local_checkout": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "selected_baseline": {
+   "type": "object",
+   "required": [
+    "sha",
+    "path",
+    "reason"
+   ]
+  },
+  "access_failures": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}

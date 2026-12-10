@@ -1,0 +1,126 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Terrain artifact manifest (shared by physics and frontend)",
+ "type": "object",
+ "required": [
+  "id",
+  "version",
+  "frame",
+  "grid",
+  "heights_file",
+  "heights_sha256",
+  "sources"
+ ],
+ "properties": {
+  "id": {
+   "type": "string"
+  },
+  "version": {
+   "type": "integer"
+  },
+  "frame": {
+   "type": "object",
+   "required": [
+    "crs",
+    "vertical_datum",
+    "E0",
+    "N0",
+    "H0"
+   ],
+   "properties": {
+    "crs": {
+     "type": "string"
+    },
+    "vertical_datum": {
+     "type": "string"
+    },
+    "E0": {
+     "type": "number"
+    },
+    "N0": {
+     "type": "number"
+    },
+    "H0": {
+     "type": "number"
+    }
+   }
+  },
+  "grid": {
+   "type": "object",
+   "required": [
+    "west_center_E",
+    "north_center_N",
+    "dx",
+    "dy",
+    "nrow",
+    "ncol",
+    "row_order"
+   ],
+   "properties": {
+    "row_order": {
+     "const": "north_up"
+    },
+    "dx": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "dy": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "nrow": {
+     "type": "integer",
+     "minimum": 2
+    },
+    "ncol": {
+     "type": "integer",
+     "minimum": 2
+    }
+   }
+  },
+  "heights_file": {
+   "type": "string"
+  },
+  "heights_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "nodata_mask_file": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "sources": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "required": [
+     "name",
+     "url",
+     "licence",
+     "sha256",
+     "acquired"
+    ],
+    "properties": {
+     "resolution_m": {
+      "type": "number"
+     },
+     "acquisition_date": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "processing": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}

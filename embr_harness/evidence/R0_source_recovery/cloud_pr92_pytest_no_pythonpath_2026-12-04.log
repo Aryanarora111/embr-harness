@@ -1,0 +1,5 @@
+PR 92 e7d7c112b35aed297303c5e13a694de522f2f9ac
+
+/usr/lib/python3.12/subprocess.py:571: CalledProcessError
+=========================== short test summary info ============================
+FAILED tests/test_motor.py::test_headless_does_not_import_viser_or_browser_viewer

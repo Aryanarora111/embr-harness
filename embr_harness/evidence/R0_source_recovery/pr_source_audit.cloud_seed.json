@@ -1,0 +1,18 @@
+{
+  "_note": "Seed from the V5 build container (Linux x86_64, Python 3.12.3, MuJoCo 3.17.0) on 2026-12-04. Deliberately NOT named pr_source_audit.json: gate R0 requires the Mac audit to write that file, including local_checkout.",
+  "generated": "2026-12-04T03:30:00Z",
+  "upstream_main_sha": "b5c751fd94420957d58d67257eaeb34b9c277340",
+  "upstream_main_tests": {"passed": 141, "failed": 0, "log": "cloud_baseline_pytest_2026-12-04.log"},
+  "pr_heads": {
+    "13": {"sha": "0c8e78a5de9e1f7d1076626e6c37647675e74c6b", "state": "closed", "state_evidence": "recovery doc + no merge ref; content merged via #60"},
+    "60": {"sha": "937d23f891635420b4d92e122d964f1f3bac3244", "state": "merged", "state_evidence": "squash commit on main"},
+    "84": {"sha": "9a4d884abed0c181618c3fb4d888ce461da8845d", "state": "open (inferred)", "state_evidence": "refs/pull/84/merge exists"},
+    "88": {"sha": "96b38fe4913d18dd22230235c2d23bda9758ed5d", "state": "open (inferred)", "state_evidence": "refs/pull/88/merge exists", "tests": {"failed": ["tests/test_heat_track.py::test_the_histogram_finds_the_hidden_spot"]}},
+    "90": {"sha": "cd55cbf90a0d5e104c97255979c80426a388bd3b", "state": "open (inferred)", "state_evidence": "refs/pull/90/merge exists", "tests": {"passed": 201, "failed": 0}},
+    "92": {"sha": "e7d7c112b35aed297303c5e13a694de522f2f9ac", "state": "open (inferred)", "state_evidence": "refs/pull/92/merge exists", "tests": {"passed": 210, "failed": 0, "skipped": 2}}
+  },
+  "fork_branch": {"repo": "Thanmay30/EMBR-AutoBot", "branch": "autonomy/mujoco-baseline", "sha": "0c8e78a5de9e1f7d1076626e6c37647675e74c6b"},
+  "local_checkout": null,
+  "selected_baseline": {"ref": "main", "sha": "b5c751fd94420957d58d67257eaeb34b9c277340", "path": "embr_autonomy/simulation/mujoco", "reason": "contains the merged MuJoCo baseline; PR 13 superseded"},
+  "access_failures": ["GitHub REST API (PR state, reviews) unreachable from build container", "Cursor checkout not available to build container"]
+}

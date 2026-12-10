@@ -1,0 +1,65 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "API value envelope (every number the UI may show)",
+ "type": "object",
+ "required": [
+  "value",
+  "unit",
+  "provenance",
+  "source"
+ ],
+ "properties": {
+  "value": {
+   "type": [
+    "number",
+    "null",
+    "array"
+   ]
+  },
+  "unit": {
+   "type": "string"
+  },
+  "provenance": {
+   "enum": [
+    "SIM_STATE",
+    "SENSOR",
+    "MEASURED",
+    "SOURCE",
+    "COMPUTED",
+    "ILLUSTRATIVE",
+    "UNKNOWN",
+    "UNAVAILABLE"
+   ]
+  },
+  "source": {
+   "type": "string"
+  },
+  "t": {
+   "type": [
+    "number",
+    "null"
+   ]
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "provenance": {
+      "enum": [
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ]
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "value": {
+      "const": null
+     }
+    }
+   }
+  }
+ ]
+}
