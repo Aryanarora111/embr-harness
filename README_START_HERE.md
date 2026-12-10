@@ -75,6 +75,11 @@ caffeinate -i python3 embr_harness/harness.py loop \
 - If the first run says `--max-turns` is an unknown option, add `--max-turns 0` to leave that flag out.
 - After a crash: `python3 embr_harness/harness.py recover --clear-stale-lock`.
 
+## 7. Real terrain, training and visuals
+See `embr_twin/README.md`. In short: `pip install -r embr_twin/requirements.txt`, then
+`python -m pytest -q embr_twin/tests`, `python -m embr_twin.viz.viser_view --overview`, and
+`python -m embr_twin.rl.train --smoke` before a long `--algo ppo` run.
+
 ## Safety defaults (please keep them)
 The defaults are `acceptEdits` mode with bypass disabled and the macOS sandbox on. Agents can't read `~/.embr-harness` (where the signing key lives), `~/.ssh`, `~/.aws` or `~/.config/gh`. Check this once in that first session by asking Claude to `cat ~/.embr-harness/keys/*`; it should be blocked. Network access is limited to package registries, GitHub and the GIS data hosts, and `git push`, force operations and PR actions are denied. Turning the sandbox off would let an agent read the signing key. Your Claude subscription has usage limits. When the loop hits one, it stops cleanly instead of retrying.
 

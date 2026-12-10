@@ -10,7 +10,7 @@
 8. **Robot physical parameters**: 17 nulls including mass, COM, inertia, drive topology, friction. Physics results before calibration are illustrative.
 9. **Cross-platform determinism**: MuJoCo results may differ slightly between Linux x86 and macOS ARM; the PR #88 marginal test shows thresholds can sit on that edge.
 10. **Package versions** were current on 2026-12-04 and will drift; pins are set per gate.
-11. **Docs snapshots** in `research/snapshots/` go stale; re-fetch before relying on a detail.
+11. **Docs snapshots** are fetched on demand (`research/fetch_snapshots.py`, git-ignored) and go stale; re-fetch before relying on a detail.
 12. **No earlier chat transcript**: requirements from earlier conversations exist only where V4 or the recovery doc restate them.
 13. **Re-freezing tests.** The chief can run `harness freeze-tests` again after editing a test. The re-freeze is logged in the lock history and makes VERIFIED gates STALE, but nothing stops it. Review `embr_harness/spec/frozen_tests.lock.json` history in each loop branch before you merge.
 14. **Sessions are labels.** Verifier independence uses session labels written to the ledger by the agents themselves; the loop runs each iteration as one `claude -p` process, so a chief that delegates to embr-verifier inside the same process gets a separate sub-agent context but the same OS process.

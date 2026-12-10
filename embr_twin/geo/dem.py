@@ -1,0 +1,136 @@
+"""Load the committed Quail Ridge grid and cut local terrain patches for the simulator.
+
+Local frame (knowledge/05_TERRAIN_NORMALIZATION.md): x east, y north, z up, metres, with the
+origin at the patch centre and z = 0 at the DEM height there.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slope_aspect
+
+DATA = Path(__file__).resolve().parents[1] / "data" / "quail_ridge_cop30.npz"
+
+
+@dataclass
+class DEM:
+    heights: np.ndarray  # (nrow, ncol), row 0 north, metres
+    grid: GridSpec
+    manifest: dict
+
+    @classmethod
+    def load(cls, path: Path = DATA, verify_hash: bool = True) -> "DEM":
+        manifest = json.loads(path.with_suffix(".manifest.json").read_text())
+        if verify_hash:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if digest != manifest["npz_sha256"]:
+                raise ValueError(f"{path.name} hash {digest} != manifest {manifest['npz_sha256']}")
+        z = np.load(path)
+        h = np.asarray(z["heights"], dtype=np.float64)
+        grid = GridSpec(
+            west_center_E=float(z["west_center_E"]),
+            north_center_N=float(z["north_center_N"]),
+            dx=float(z["dx"]),
+            dy=float(z["dy"]),
+            nrow=h.shape[0],
+            ncol=h.shape[1],
+        )
+        return cls(h, grid, manifest)
+
+    # --- queries -----------------------------------------------------------------------
+    def height(self, E: float, N: float) -> float:
+        return sample_bilinear(self.heights, self.grid, E, N)
+
+    def bounds_EN(self) -> tuple[float, float, float, float]:
+        g = self.grid
+        return g.west_center_E, g.north_center_N - g.length, g.west_center_E + g.width, g.north_center_N
+
+    def slope_deg(self) -> np.ndarray:
+        s, _ = slope_aspect(self.heights, self.grid.dx, self.grid.dy)
+        return np.degrees(s)
+
+    def waypoint_EN(self, name: str) -> tuple[float, float]:
+        w = self.manifest["waypoints"][name]
+        return float(w["E"]), float(w["N"])
+
+    # --- patches -----------------------------------------------------------------------
+    def patch(
+        self,
+        centre_E: float,
+        centre_N: float,
+        half_size: float = 40.0,
+        spacing: float = 0.5,
+        roughness_m: float = 0.0,
+        rng: np.random.Generator | None = None,
+    ) -> "Patch":
+        """Bilinear resample of the DEM around a centre. `roughness_m` adds SYNTHETIC
+        band-limited bumps for domain randomisation; it is not measured terrain."""
+        n = int(round(2 * half_size / spacing)) + 1
+        offs = np.linspace(-half_size, half_size, n)
+        E = centre_E + offs[None, :]
+        N = centre_N - offs[:, None]  # row 0 north
+        g = self.grid
+        c = (E - g.west_center_E) / g.dx
+        r = (g.north_center_N - N) / g.dy
+        if c.min() < 0 or r.min() < 0 or c.max() > g.ncol - 1 or r.max() > g.nrow - 1:
+            raise ValueError("patch extends outside the DEM")
+        c0 = np.clip(np.floor(c).astype(int), 0, g.ncol - 2)
+        r0 = np.clip(np.floor(r).astype(int), 0, g.nrow - 2)
+        fc, fr = c - c0, r - r0
+        h = self.heights
+        top = h[r0, c0] * (1 - fc) + h[r0, c0 + 1] * fc
+        bot = h[r0 + 1, c0] * (1 - fc) + h[r0 + 1, c0 + 1] * fc
+        z = top * (1 - fr) + bot * fr
+        if roughness_m > 0:
+            z = z + synthetic_roughness(z.shape, spacing, roughness_m, rng or np.random.default_rng(0))
+        H0 = self.height(centre_E, centre_N)
+        return Patch(heights_local=z - H0, spacing=spacing, half_size=half_size,
+                     centre_E=centre_E, centre_N=centre_N, H0=H0, roughness_m=roughness_m)
+
+
+@dataclass
+class Patch:
+    heights_local: np.ndarray  # (n, n), row 0 north, z relative to H0
+    spacing: float
+    half_size: float
+    centre_E: float
+    centre_N: float
+    H0: float
+    roughness_m: float = 0.0
+
+    def height_local(self, x: float, y: float) -> float:
+        """Bilinear height at local (x east, y north)."""
+        n = self.heights_local.shape[0]
+        c = (x + self.half_size) / self.spacing
+        r = (self.half_size - y) / self.spacing
+        c = min(max(c, 0.0), n - 1.0)
+        r = min(max(r, 0.0), n - 1.0)
+        c0, r0 = min(int(c), n - 2), min(int(r), n - 2)
+        fc, fr = c - c0, r - r0
+        h = self.heights_local
+        top = h[r0, c0] * (1 - fc) + h[r0, c0 + 1] * fc
+        bot = h[r0 + 1, c0] * (1 - fc) + h[r0 + 1, c0 + 1] * fc
+        return float(top * (1 - fr) + bot * fr)
+
+    def max_slope_deg(self) -> float:
+        s, _ = slope_aspect(self.heights_local, self.spacing, self.spacing)
+        return float(np.degrees(s.max()))
+
+
+def synthetic_roughness(shape, spacing: float, amplitude: float, rng: np.random.Generator) -> np.ndarray:
+    """Sum of random-phase plane waves with wavelengths 0.5-6 m, scaled to `amplitude` RMS."""
+    n_r, n_c = shape
+    yy, xx = np.mgrid[0:n_r, 0:n_c] * spacing
+    out = np.zeros(shape)
+    for _ in range(24):
+        lam = rng.uniform(0.5, 6.0)
+        th = rng.uniform(0, 2 * np.pi)
+        k = 2 * np.pi / lam
+        out += lam * np.sin(k * (np.cos(th) * xx + np.sin(th) * yy) + rng.uniform(0, 2 * np.pi))
+    out *= amplitude / max(out.std(), 1e-9)
+    return out

@@ -1,0 +1,15 @@
+{
+  "name": "maxon_ec_i52_gpx52_21",
+  "morphology": "cad",
+  "drivetrain": {
+    "motor_torque_nm": 0.972,
+    "motor_speed_rad_s": 397.93506945470716,
+    "gear_ratio": 20.951417004048583,
+    "gear_efficiency": 0.92,
+    "gear_torque_limit_nm": 22.5,
+    "source": "embr_harness/spec/parameter_registry.seed.json: motor.nominal_torque, motor.nominal_speed (maxon EC-i 52 667065), gear.ratio 20700/988, gear.max_efficiency, gear.cont_torque_limit (GPX52 21:1). MANUFACTURER_SPEC, retrieved 2026-12-04."
+  },
+  "chassis_mass_kg": null,
+  "max_speed_cap_m_s": 1.0,
+  "notes": "Datasheet drivetrain on the CAD body. Chassis mass is still the 4 kg provisional value, which is implausible with this much torque; set chassis_mass_kg once the rover is weighed. Drive topology (which wheels are driven) is UNKNOWN. 1.0 m/s cap is an operational ASSUMPTION."
+}

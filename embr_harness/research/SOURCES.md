@@ -1,6 +1,6 @@
 # Source registry (V5, accessed 2026-12-04 unless noted)
 
-Status: **READ** = fetched and read in this build; **BLOCKED** = fetch refused from the build container (proxy 403 or JS-only portal), needs re-check on the Mac; **SEARCH** = seen only as a search result, not relied on for any number. Snapshots of the Claude Code docs and MuJoCo XML reference fetched on 2026-12-04 are in `snapshots/` for offline lookup (they will go stale; re-fetch before relying on a detail).
+Status: **READ** = fetched and read in this build; **BLOCKED** = fetch refused from the build container (proxy 403 or JS-only portal), needs re-check on the Mac; **SEARCH** = seen only as a search result, not relied on for any number. Offline copies of the Claude Code docs and MuJoCo XML reference are not committed (third-party text); run `python3 embr_harness/research/fetch_snapshots.py` to download them into `snapshots/` (git-ignored; re-fetch before relying on a detail).
 
 ## Claude Code and agent-harness design
 | Source | Status | Used for |

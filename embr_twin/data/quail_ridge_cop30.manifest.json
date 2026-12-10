@@ -1,0 +1,60 @@
+{
+  "aoi_id": "upper_cascades_quail_ridge",
+  "aoi_status": "ESTIMATED",
+  "bbox_wgs84": [
+    -119.41,
+    49.928,
+    -119.355,
+    49.957
+  ],
+  "source": {
+    "name": "Copernicus DEM GLO-30 (DSM)",
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N49_00_W120_00_DEM/Copernicus_DSM_COG_10_N49_00_W120_00_DEM.tif",
+    "tile": "Copernicus_DSM_COG_10_N49_00_W120_00_DEM",
+    "tile_sha256": "68af9fb2b6a2842c1410ed4b891d3758238e2c201b29d80aefcc3ed1aa05fbf5",
+    "src_crs": "EPSG:4326",
+    "vertical_datum": "EGM2008",
+    "surface": "DSM (includes buildings and canopy)",
+    "licence": "Copernicus DEM licence (free, attribution required)",
+    "attribution": "Contains Copernicus DEM GLO-30 data. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved."
+  },
+  "grid": {
+    "crs": "EPSG:2955",
+    "spacing_m": 10.0,
+    "nrow": 337,
+    "ncol": 407,
+    "west_center_E": 327030.0,
+    "north_center_N": 5536640.0,
+    "resampling": "bilinear",
+    "pixel_convention": "row 0 north, values at pixel centres = grid vertices"
+  },
+  "stats_m": {
+    "min": 402.5846862792969,
+    "max": 565.9078369140625,
+    "mean": 444.770751953125
+  },
+  "waypoints": {
+    "ubco_campus_centre": {
+      "lon": -119.3956,
+      "lat": 49.9398,
+      "E": 328109.6668548975,
+      "N": 5534687.786716683
+    },
+    "upper_cascades_residence_est": {
+      "lon": -119.3925,
+      "lat": 49.9408,
+      "E": 328335.6338187778,
+      "N": 5534791.836632226
+    },
+    "quail_ridge_est": {
+      "lon": -119.372,
+      "lat": 49.946,
+      "E": 329824.7226943633,
+      "N": 5535323.074840772
+    }
+  },
+  "waypoint_status": "ESTIMATED",
+  "npz_sha256": "d252e89ec74bb48f48b06cc3c8066fecac1272a29d50208b71d0e05a1fcd472d",
+  "built_utc": "2026-12-10T21:52:12+00:00",
+  "status": "REAL_COARSE"
+}

@@ -1,0 +1,81 @@
+"""Evaluate a policy on fixed seeds and report success with a 95% Wilson interval.
+
+    python -m embr_twin.rl.evaluate --policy baseline --episodes 50
+    python -m embr_twin.rl.evaluate --policy runs/rl/ppo_seed0/model.zip --episodes 50
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+
+from embr_harness.reference.stats import wilson
+
+from embr_twin.rl.baseline import HeadingController
+from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+
+EVAL_SEED_BASE = 1_000_000  # never used for training resets
+
+
+def load_policy(spec: str):
+    if spec == "baseline":
+        return HeadingController()
+    from stable_baselines3 import PPO, SAC
+
+    path = Path(spec)
+    algo = json.loads((path.parent / "config.json").read_text()).get("algo", "ppo") if (path.parent / "config.json").exists() else "ppo"
+    return (SAC if algo == "sac" else PPO).load(path, device="cpu")
+
+
+def evaluate(policy, episodes: int, config: EnvConfig | None = None, seed_base: int = EVAL_SEED_BASE) -> dict:
+    env = QuailRidgeNavEnv(config)
+    outcomes, times, returns = Counter(), [], []
+    for i in range(episodes):
+        obs, info = env.reset(seed=seed_base + i)
+        done, ret = False, 0.0
+        while not done:
+            act, _ = policy.predict(obs, deterministic=True)
+            obs, r, term, trunc, info = env.step(act)
+            ret += r
+            done = term or trunc
+        outcomes[info["outcome"]] += 1
+        returns.append(ret)
+        if info["outcome"] == "success":
+            times.append(info["sim_time"])
+    k = outcomes["success"]
+    lo, hi = wilson(k, episodes)
+    return {
+        "episodes": episodes,
+        "seed_base": seed_base,
+        "success": k,
+        "success_rate": k / episodes,
+        "success_ci95_wilson": [lo, hi],
+        "outcomes": dict(outcomes),
+        "mean_return": float(np.mean(returns)),
+        "mean_time_to_goal_s": float(np.mean(times)) if times else None,
+        "env": env.config_dict(),
+    }
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--policy", default="baseline")
+    ap.add_argument("--episodes", type=int, default=50)
+    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--out", type=Path)
+    a = ap.parse_args(argv)
+    res = evaluate(load_policy(a.policy), a.episodes, EnvConfig(rover=a.rover))
+    res["policy"] = a.policy
+    text = json.dumps(res, indent=2)
+    print(text)
+    if a.out:
+        a.out.parent.mkdir(parents=True, exist_ok=True)
+        a.out.write_text(text + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

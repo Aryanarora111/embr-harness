@@ -1,0 +1,5 @@
+{
+  "name": "upstream_default",
+  "morphology": "cad",
+  "notes": "Exactly what embr_local_sim uses today: CAD geometry, 4 kg provisional chassis, 0.5 N*m ASSUMED wheel torque, 0.35 m/s cap. No overrides."
+}

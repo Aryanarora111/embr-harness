@@ -1,6 +1,6 @@
 # Knowledge routing index — load only what the task needs
 
-Layer 0 (always, via CLAUDE.md): constitution. Layer 1 (session start): `state/NEXT_PROMPT_CONTEXT.md`, `harness status --brief`, this index. Layer 2: the documents below for the gate in hand. Layer 3: `research/SOURCES.md` and `research/snapshots/` only when a detail must be checked.
+Layer 0 (always, via CLAUDE.md): constitution. Layer 1 (session start): `state/NEXT_PROMPT_CONTEXT.md`, `harness status --brief`, this index. Layer 2: the documents below for the gate in hand. Layer 3: `research/SOURCES.md` and `research/snapshots/` (download with `research/fetch_snapshots.py`) only when a detail must be checked.
 
 | Working on | Load | Skill |
 |---|---|---|
@@ -20,6 +20,7 @@ Layer 0 (always, via CLAUDE.md): constitution. Layer 1 (session start): `state/N
 | G_frontend, G_manual_override | 14_FRONTEND_DESIGN, 13_BACKEND_API | embr-frontend-review |
 | Gate definitions, adding/changing criteria | 15_VERIFICATION_GATES | embr-evidence |
 | Install, run, performance on the Mac | 16_MAC_M2_OPERATIONS | — |
+| Real terrain sim, RL training, visuals (`embr_twin/`) | embr/TWIN_PIPELINE, 05_TERRAIN_NORMALIZATION, 10_RL | embr-terrain-import, embr-rl-diagnose |
 | History and open questions | requirements/PREVIOUS_DECISIONS, KNOWN_FAILURES, UNRESOLVED_QUESTIONS | — |
 
 Persistent knowledge lives in these files and in git. The model does not learn between sessions; nothing here retrains it. Improving the system means improving these files, the tests and the gates.

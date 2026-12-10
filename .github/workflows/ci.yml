@@ -28,14 +28,22 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: embr_harness/python-requirements.txt
-      - run: pip install -r embr_harness/python-requirements.txt
-      - name: Validate gates, agents, skills and run kit tests
+          cache-dependency-path: |
+            embr_harness/python-requirements.txt
+            embr_twin/requirements.txt
+      - name: Install CPU-only torch (Linux)
+        if: runner.os == 'Linux'
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
+      - name: Validate gates, agents, skills and run harness tests
         run: embr_harness/ci_check.sh
+      - name: Twin tests that need no rover sim (terrain data, drivetrain config, figures)
+        run: python -m pytest -q -p no:cacheprovider embr_twin/tests
 
   install-into-rover:
-    name: Install into EMBR-AutoBot and run its suite
+    name: Install into EMBR-AutoBot, test, train smoke, render
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     env:
       ROVER_REF: main
     steps:
@@ -50,11 +58,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install rover sim and harness requirements
+      - name: System OpenGL for offscreen MuJoCo renders
+        run: sudo apt-get update -q && sudo apt-get install -y -q libosmesa6
+      - name: Install rover sim, harness and twin requirements
         working-directory: rover
         run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -e embr_autonomy/simulation/mujoco -r embr_autonomy/simulation/mujoco/requirements-dev.txt
-          pip install -r ../kit/embr_harness/python-requirements.txt
+          pip install -r ../kit/embr_harness/python-requirements.txt -r ../kit/embr_twin/requirements.txt
       - name: Install V5 into the rover checkout (must not overwrite anything)
         working-directory: rover
         run: |
@@ -67,3 +78,18 @@ jobs:
       - name: Upstream rover test suite
         working-directory: rover/embr_autonomy/simulation/mujoco
         run: PYTHONPATH=$PWD/src python -m pytest -q
+      - name: Twin tests (real terrain, rover on terrain, env, PPO/SAC smoke training)
+        working-directory: rover
+        run: python -m pytest -q -p no:cacheprovider embr_twin/tests
+      - name: Baseline on Quail Ridge (20 held-out episodes)
+        working-directory: rover
+        run: python -m embr_twin.rl.evaluate --policy baseline --episodes 20 --out runs/ci/baseline_eval.json
+      - name: Render visuals
+        working-directory: rover
+        env:
+          MUJOCO_GL: osmesa
+        run: python -m embr_twin.viz.render --out runs/ci/visuals
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quail-ridge-visuals-and-eval
+          path: rover/runs/ci/

@@ -7,3 +7,6 @@ embr_harness/state/nominations.json
 embr_harness/state/STOP
 data/raw/
 .DS_Store
+runs/
+media/*.tmp
+embr_harness/research/snapshots/

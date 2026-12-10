@@ -1,0 +1,3 @@
+# Only needed to rebuild embr_twin/data from the source DEM (python -m embr_twin.geo.build_dem).
+rasterio>=1.3
+pyproj>=3.6
