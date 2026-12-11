@@ -20,7 +20,7 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | physics | BUILT | Rover on heightfield: flat, 10 deg climb/descent/cross-slope, low traction, collisions (`checks/rover_traces.py`, tests). |
 | sensors | BUILT | Upstream IMU, encoders, 2D lidar, thermal; GNSS model + odometry fusion (`rl/estimator.py`); obs are sensor-only (test). |
 | safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer. |
-| classical | BUILT | Lidar-aware heading controller; Monte Carlo 22/60 on sampled worlds incl. motor/mass uncertainty (95% CI 0.26-0.49). |
+| classical | BUILT | Lidar-aware heading controller; Monte Carlo 23/60 on sampled worlds incl. motor/mass uncertainty (95% CI 0.27-0.51). |
 | geo_reuse | BUILT | `build_dem --bbox --crs --name` imports any single-tile region (mosaics not yet). |
 | corridor_visual | PARTIAL | AOI map + 1:50 overview in the viewer. Route line not digitised (waypoints ESTIMATED) = BLOCKED on route source. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |

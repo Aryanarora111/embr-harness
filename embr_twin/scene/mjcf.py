@@ -17,6 +17,11 @@ CANOPY_RGBA = "0.16 0.33 0.14 0.92"
 ROCK_RGBA = "0.52 0.50 0.47 1"
 FREE_ROCK_RGBA = "0.62 0.58 0.52 1"
 LOG_RGBA = "0.42 0.32 0.22 1"
+# ASSUMED effective rolling resistance (rolling-friction length / radius) of a loose stone.
+# Real stones are angular, not smooth ellipsoids; they start to move at roughly 25-30 deg on soil,
+# so the smooth ellipsoid gets coeff ~ tan(27 deg) ~ 0.5 so that it stays put below that slope
+# (static condition: coeff * r >= r * tan(slope)). Estimate by tilting a board of soil with stones on it.
+ROCK_ROLLING_COEFF = 0.5
 COLLIDE_TRUNK_M = 3.0  # collision cylinder height; the rest of the tree is visual
 
 
@@ -48,15 +53,24 @@ def scene_xml(scene: SceneSample, goal: tuple[float, float] = (0.0, 0.0), free_c
         geom = (f'type="ellipsoid" size="{k.rx:.3f} {k.ry:.3f} {k.rz:.3f}" '
                 f'friction="{k.friction:.2f} 0.005 0.0001"')
         if free:
-            out.append(f'<body name="obs_rock{i}" pos="{k.x:.3f} {k.y:.3f} {k.z:.3f}" euler="0 0 {k.yaw:.3f}">'
-                       f'<freejoint/><geom name="obs_rock{i}" {geom} mass="{k.mass:.3f}" rgba="{FREE_ROCK_RGBA}" '
+            zd = k.z_drop if k.z_drop is not None else k.z
+            # Rolling resistance (condim 6), see ROCK_ROLLING_COEFF. Without it a smooth ellipsoid
+            # rolls downhill on its edge like a wheel even on gentle slopes.
+            roll = ROCK_ROLLING_COEFF * min(k.rx, k.ry)
+            # priority 2 > the ground's 1, so this rock's friction and condim decide its ground contacts
+            fgeom = (f'type="ellipsoid" size="{k.rx:.3f} {k.ry:.3f} {k.rz:.3f}" condim="6" priority="2" '
+                     f'friction="{k.friction:.2f} {roll:.4f} {roll:.4f}"')
+            out.append(f'<body name="obs_rock{i}" pos="{k.x:.3f} {k.y:.3f} {zd:.3f}" euler="0 0 {k.yaw:.3f}">'
+                       f'<freejoint/><geom name="obs_rock{i}" {fgeom} mass="{k.mass:.3f}" rgba="{FREE_ROCK_RGBA}" '
                        'contype="3" conaffinity="3" group="0"/></body>')
         else:
             out.append(f'<geom name="obs_rock{i}" {geom} pos="{k.x:.3f} {k.y:.3f} {k.z:.3f}" '
                        f'euler="0 0 {k.yaw:.3f}" rgba="{ROCK_RGBA}" contype="1" conaffinity="2" group="0"/>')
     for i, g in enumerate(scene.logs):
         dx, dy = 0.5 * g.length * math.cos(g.yaw), 0.5 * g.length * math.sin(g.yaw)
+        z0 = g.z if g.z0 is None else g.z0
+        z1 = g.z if g.z1 is None else g.z1
         out.append(f'<geom name="obs_log{i}" type="capsule" size="{g.radius:.3f}" '
-                   f'fromto="{g.x - dx:.3f} {g.y - dy:.3f} {g.z:.3f} {g.x + dx:.3f} {g.y + dy:.3f} {g.z:.3f}" '
+                   f'fromto="{g.x - dx:.3f} {g.y - dy:.3f} {z0:.3f} {g.x + dx:.3f} {g.y + dy:.3f} {z1:.3f}" '
                    f'rgba="{LOG_RGBA}" friction="0.7 0.005 0.0001" contype="1" conaffinity="2" group="0"/>')
     return "\n    ".join(out)

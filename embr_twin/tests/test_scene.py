@@ -142,3 +142,15 @@ def test_env_runs_on_sampled_world_with_lidar_in_obs():
     assert np.all((lid > 0) & (lid <= 1.0 + 1e-6))
     # the heightmap comes from the belief DEM, not the true ground
     assert env.belief is not env._tsim.patch
+
+
+@needs_sim
+def test_visuals_match_physics_on_sampled_worlds():
+    """Terrain mesh = heightfield, viewer geoms at MuJoCo poses, trees/logs/rocks resting on the
+    true ground (none floating or sunk), movable rocks settle, rover sits on the terrain."""
+    from embr_twin.checks.visual_physics import check_world
+
+    for seed in (0, 3, 8):
+        res = check_world(seed)
+        bad = [k for k, v in res["checks"].items() if not v]
+        assert not bad, (seed, bad, res)
