@@ -27,10 +27,15 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
   ignores the ground: assumed perfect ground segmentation).
 - Observations are sensor-only: odometry + gyro fused with a 1 Hz GNSS fix
   (`rl/estimator.py`); without GNSS the baseline fell to 8/60, with it 31/60 (CI 0.39-0.64);
-  adding motor torque (0.8-1.1x) and mass (0.9-1.25x) uncertainty: 22/60 (CI 0.26-0.49).
+  adding motor torque (0.8-1.1x) and mass (0.9-1.25x) uncertainty: 23/60 (CI 0.27-0.51).
 - `rl/safety.py` filters every command (env, API, viewer); `rl/hybrid.py` = learned + classical.
 - `api/server.py` stdlib HTTP: /health /state /scene /terrain, POST /reset /mode /command /estop.
 - `montecarlo.py` (Wilson, McNemar, Newcombe) and `checks/rover_traces.py` produce evidence.
 - Upstream wheel loop is proportional-only: sags uphill, overspeeds downhill; weak turning.
 - Status of every V4 gate and R0-R7: `embr_harness/requirements/GOALS_STATUS.md`.
   Next steps: `ROADMAP.md` at the repo root.
+- Visual = physics check (`python -m embr_twin.checks.visual_physics`, also a test and a CI step):
+  terrain mesh vs heightfield <1 cm, viewer geoms at MuJoCo poses, trunks buried on the downhill
+  side, logs rest on their two highest supports (`_rest_line`), anchored rocks sunk by embedment +
+  slope drop, loose rocks only below 10 deg true slope with rolling resistance 0.5 r and
+  priority 2 (else smooth ellipsoids roll away). A parked rover slides where slope > atan(friction).

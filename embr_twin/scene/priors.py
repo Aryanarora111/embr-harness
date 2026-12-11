@@ -61,16 +61,19 @@ class Rock:
     free: bool
     mass: float
     friction: float
+    z_drop: float | None = None  # centre height when simulated as a free body (dropped onto the ground)
 
 
 @dataclass
 class Log:
     x: float
     y: float
-    z: float
+    z: float  # centre height
     length: float
     radius: float
     yaw: float
+    z0: float | None = None  # centre height at each end (the log follows the slope)
+    z1: float | None = None
 
 
 @dataclass
@@ -183,9 +186,9 @@ class ScenePrior:
         x, y = f * gx, f * gy
         across = math.atan2(gy, gx) + math.pi / 2 + rng.normal(0, 0.2)
         d = draw(self.spec["logs"]["diameter_m"], rng) if "logs" in self.spec else 0.3
-        z = _bilinear(scene.truth.heights_local, scene.truth, x, y) + 0.6 * d / 2
-        scene.logs.append(Log(float(x), float(y), float(z), float(draw(sc["blocked_log_length_m"], rng)),
-                              float(d / 2), float(across)))
+        length = float(draw(sc["blocked_log_length_m"], rng))
+        z0, z1 = _rest_line(scene.truth, x, y, across, length, 0.6 * d / 2)
+        scene.logs.append(Log(float(x), float(y), 0.5 * (z0 + z1), length, float(d / 2), float(across), z0, z1))
         scene.blocked_trail = True
 
     def _hotspots(self, scene, clear, rng) -> None:
@@ -246,12 +249,17 @@ class ScenePrior:
                 continue
             flat, emb = draw(r["flatness"], rng), draw(r["embedment"], rng)
             rx, ry, rz = d / 2, d / 2 * rng.uniform(0.6, 1.0), d / 2 * flat
-            free = d < free_below
+            # Loose stones only stay put on gentle ground; on steeper slopes they have long since
+            # rolled away or are bedded in, so those are anchored (DESIGN choice, see FREE_MAX_SLOPE_DEG).
+            free = d < free_below and _true_slope_deg(scene.truth, x, y) < FREE_MAX_SLOPE_DEG
             ground = _bilinear(scene.truth.heights_local, scene.truth, x, y)
-            z = ground + rz * (1.0 if free else (1 - 2 * emb)) + (0.01 if free else 0.0)
+            # Anchored: sink by the embedment fraction plus the slope drop over the rock's
+            # half-width (downhill side never floats) plus 3 cm for heightfield interpolation.
+            z = ground + rz * (1 - 2 * emb) - max(rx, ry) * math.tan(math.radians(sdeg)) - 0.03
+            z_drop = ground + rz + 0.01 if free else None
             mass = rho * 4 / 3 * math.pi * rx * ry * rz
             out.append(Rock(float(x), float(y), float(z), rx, ry, rz, float(rng.uniform(0, math.pi)), free,
-                            float(mass), float(draw(r["friction"], rng))))
+                            float(mass), float(draw(r["friction"], rng)), z_drop))
         scene.rocks = out
 
     def _logs(self, scene, area_ha, clear, rng) -> None:
@@ -265,9 +273,41 @@ class ScenePrior:
             length, d = draw(lg["length_m"], rng), draw(lg["diameter_m"], rng)
             if _near(x, y, clear, 1.5 + length / 2):
                 continue
-            z = _bilinear(scene.truth.heights_local, scene.truth, x, y) + 0.6 * d / 2
-            out.append(Log(float(x), float(y), float(z), float(length), float(d / 2), float(rng.uniform(0, math.pi))))
+            yaw = float(rng.uniform(0, math.pi))
+            z0, z1 = _rest_line(scene.truth, x, y, yaw, length, 0.6 * d / 2)
+            out.append(Log(float(x), float(y), float(0.5 * (z0 + z1)), float(length), float(d / 2), yaw,
+                           float(z0), float(z1)))
         scene.logs = out
+
+
+FREE_MAX_SLOPE_DEG = 10.0  # DESIGN: loose rocks only on gentle ground; above this the contact jitter of a
+# smooth ellipsoid on the heightfield makes it creep downhill (checks/visual_physics.py), so steeper ones are anchored
+
+
+def _true_slope_deg(truth, x, y, e: float = 0.5) -> float:
+    """Local slope of the true ground (with terrain error and micro-roughness) over +-e metres."""
+    h = lambda a, b: _bilinear(truth.heights_local, truth, a, b)  # noqa: E731
+    gx, gy = (h(x + e, y) - h(x - e, y)) / (2 * e), (h(x, y + e) - h(x, y - e)) / (2 * e)
+    return math.degrees(math.atan(math.hypot(gx, gy)))
+
+
+def _rest_line(truth, x, y, yaw, length, lift, k: int = 9) -> tuple[float, float]:
+    """Centre heights at both ends of a straight log resting on the ground: the lowest line that
+    stays on or above the support heights (ground + lift) at k points along it, i.e. the log
+    lies on its two highest supports and bridges hollows instead of passing through ridges."""
+    s = np.linspace(-0.5, 0.5, k)
+    sup = np.array([_bilinear(truth.heights_local, truth, x + t * length * math.cos(yaw),
+                              y + t * length * math.sin(yaw)) for t in s]) + lift
+    best = None
+    for i in range(k):
+        for j in range(i + 1, k):
+            slope = (sup[j] - sup[i]) / (s[j] - s[i])
+            line = sup[i] + slope * (s - s[i])
+            if np.all(line >= sup - 1e-9) and (best is None or line.mean() < best.mean()):
+                best = line
+    if best is None:  # cannot happen (the hull always has an edge); keep a safe fallback
+        best = np.full(k, sup.max())
+    return float(best[0]), float(best[-1])
 
 
 def _near(x, y, pts, r) -> bool:

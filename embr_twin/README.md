@@ -35,7 +35,7 @@ the belief heightmap and a 21-ray lidar (ground segmented out). Never the truth.
 source .venv/bin/activate
 pip install -e embr_autonomy/simulation/mujoco
 pip install -r embr_twin/requirements.txt
-python -m pytest -q embr_twin/tests          # 45 tests, ~1-2 min
+python -m pytest -q embr_twin/tests          # 47 tests, ~1-2 min
 ```
 
 ## Use it
@@ -56,9 +56,9 @@ Options: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-torque 1.2 --cha
 
 ## Measured in the cloud (2026-12-10, Linux, upstream_default rover)
 - Baseline on 60 sampled worlds (terrain, objects, friction, sensor noise, motor torque and mass):
-  22/60 success (95% CI 0.26-0.49). Conditional event rates (95% Wilson): collision 19/60
-  (0.21-0.44), stuck at some point 42/60 (0.57-0.80), unsafe tilt 1/60 (0.00-0.09), tipped 0/60.
-  Successful runs: travel time median 56 s (p10-p90 33-120 s), path length median 17 m.
+  23/60 success (95% CI 0.27-0.51). Conditional event rates (95% Wilson): collision 19/60
+  (0.21-0.44), stuck at some point 41/60 (0.56-0.79), unsafe tilt 2/60 (0.01-0.11), tipped 0/60.
+  Successful runs: travel time median 59 s (p10-p90 32-101 s), path length median 16 m.
   These are conditional on the uncalibrated model and controller, not real-world odds.
 - Without motor/mass uncertainty the same baseline reached 31/60 (0.39-0.64); steeper patches, longer goals
   and rocky ground lower success; 0/11 on blocked-trail worlds in an earlier run.

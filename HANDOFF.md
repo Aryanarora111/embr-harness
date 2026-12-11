@@ -45,7 +45,7 @@ python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e embr_autonomy/simulation/mujoco -r embr_autonomy/simulation/mujoco/requirements-dev.txt
 pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
 embr_harness/ci_check.sh                                  # harness: validate + tests
-python -m pytest -q embr_twin/tests                       # twin: 46 tests, ~1-2 min
+python -m pytest -q embr_twin/tests                       # twin: 47 tests, ~1-2 min
 ```
 Then follow [README_START_HERE.md](README_START_HERE.md) from step 5 (first supervised session).
 

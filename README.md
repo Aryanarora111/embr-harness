@@ -32,10 +32,10 @@ gate starts UNKNOWN.
   - `rl/` Gymnasium env with sensor-only observations, GNSS + odometry estimator, safety
     supervisor, classical baseline, hybrid, PPO/SAC trainer, `montecarlo.py` (Wilson CIs, paired McNemar),
   - `api/` HTTP control (state, scene, manual/auto, e-stop), `viz/` matplotlib, MuJoCo and Viser views,
-  - `checks/rover_traces.py` physics evidence, `tests/` (45 tests).
+  - `checks/rover_traces.py` physics evidence, `checks/visual_physics.py` (visuals = physics), `tests/` (47 tests).
 
-Measured in the cloud: classical baseline reaches 22/60 goals on sampled uncertain worlds
-(95% CI 0.26-0.49; collision 0.21-0.44, stuck 0.57-0.80, unsafe tilt 0.00-0.09); 141 upstream rover tests pass. RL needs the long run on the Mac.
+Measured in the cloud: classical baseline reaches 23/60 goals on sampled uncertain worlds
+(95% CI 0.27-0.51; collision 0.21-0.44, stuck 0.56-0.79, unsafe tilt 0.01-0.11); 141 upstream rover tests pass. RL needs the long run on the Mac.
 
 ## Check the kit
 ```bash

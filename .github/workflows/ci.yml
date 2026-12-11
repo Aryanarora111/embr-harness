@@ -87,6 +87,9 @@ jobs:
       - name: Physics traces (flat, slopes, low traction)
         working-directory: rover
         run: python -m embr_twin.checks.rover_traces --out runs/ci/rover_traces.json
+      - name: Visuals match physics (terrain, objects, viewer poses) on 10 sampled worlds
+        working-directory: rover
+        run: python -m embr_twin.checks.visual_physics --seeds 10 --out runs/ci/visual_physics.json
       - name: Render visuals
         working-directory: rover
         env:

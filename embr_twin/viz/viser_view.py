@@ -156,7 +156,7 @@ def main(argv=None) -> int:
 
     def show_patch(belief: Patch) -> None:
         patch = env.scene.truth if env.scene is not None else belief  # draw the ground the physics uses
-        v, f, c = terrain_mesh(patch.heights_local, patch.spacing, stride=2)
+        v, f, c = terrain_mesh(patch.heights_local, patch.spacing, stride=1)  # same 0.5 m grid as the physics
         handles["terrain"] = server.scene.add_mesh_trimesh("/terrain", _trimesh(v, f, c))
         handles["goal"] = server.scene.add_icosphere("/goal", radius=0.4, color=(230, 60, 40),
                                                      position=(env.goal[0], env.goal[1],
