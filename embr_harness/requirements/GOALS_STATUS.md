@@ -1,4 +1,4 @@
-# Goal-by-goal status against the original uploads (2026-12-10)
+# Goal-by-goal status against the original uploads (2026-12-10, rows touched by the audit fixes updated 2026-12-22)
 
 Checked item by item against Aryan's original files: the V4 kit (`EMBR_Quail_Ridge_V4/`, 26 gates in
 `spec/gates.json`, CONSTITUTION, MASTER prompt, knowledge 00-18) and
@@ -16,11 +16,11 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | repo_audit | PARTIAL | Cloud audit of upstream main and PRs 88/90/92 (evidence/R0_source_recovery). Cursor checkout = MAC. |
 | research | BUILT | research/SOURCES.md, knowledge base, scene-prior sources. |
 | robot_model | BUILT | Existing CAD rover from upstream `embr_local_sim` reused unchanged (P1). Mass/COM provisional. |
-| quail_patch | PARTIAL | Real Copernicus GLO-30 terrain patches at Quail Ridge (`embr_twin/geo`). 1 m LiDAR DTM BLOCKED (LidarBC host unreachable). |
+| quail_patch | BUILT | 1 m NRCan lidar DTM (`hrdem1m`) and Copernicus GLO-30 at Quail Ridge (`embr_twin/geo`). Vertical datum source-reported. |
 | physics | BUILT | Rover on heightfield: flat, 10 deg climb/descent/cross-slope, low traction, collisions (`checks/rover_traces.py`, tests). |
 | sensors | BUILT | Upstream IMU, encoders, 2D lidar, thermal; GNSS model + odometry fusion (`rl/estimator.py`); obs are sensor-only (test). |
-| safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer. |
-| classical | BUILT | Lidar-aware heading controller; Monte Carlo 22/60 on sampled worlds incl. motor/mass uncertainty (95% CI 0.26-0.49). |
+| safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer; sensor faults and e-stop latch (test_authority). |
+| classical | BUILT | Local planner on lidar and odometry: 38/50 held-out drives (95% CI 0.63-0.86), was 27/50. |
 | geo_reuse | BUILT | `build_dem --bbox --crs --name` imports any single-tile region (mosaics not yet). |
 | corridor_visual | PARTIAL | AOI map + 1:50 overview in the viewer. Route line not digitised (waypoints ESTIMATED) = BLOCKED on route source. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |
@@ -29,8 +29,8 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | api | BUILT | `embr_twin/api/server.py`: /state /scene /terrain /reset /mode /command /estop (test). |
 | god_view | PARTIAL | Viser 3D viewer from real MuJoCo state + terrain + objects. Full mission-control dashboard (14_FRONTEND_DESIGN) not built. |
 | manual_auto | BUILT | Manual/auto switch and latched e-stop in API and viewer. |
-| mission_classical | PARTIAL | Hotspots are sampled and sensed by the upstream thermal model (test). Three-hotspot search/sample/return mission on terrain not wired. |
-| duplicate | NOT BUILT | Upstream mission code has its own logic; terrain mission integration pending. |
+| mission_classical | PARTIAL | Built and blind (`mission/`, `eval/mission.py`). Held-out: 8/12 and 7/12 full successes, below the 70% gate. |
+| duplicate | BUILT | `mission/targets.py`; repeats rejected by distance, checked against the hidden spots in `eval/mission.py`. |
 | demo_release | PARTIAL | Everything runs from the README; no packaged release tag. |
 | ppo_flat | PARTIAL | PPO trainer runs (smoke in CI). Competence needs the long run on the Mac. |
 | ppo_curriculum | PARTIAL | Domain randomisation via scene priors; no staged curriculum schedule yet. |
@@ -57,7 +57,7 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 | Goal (B1 s.2) | Status | Where / what is missing |
 |---|---|---|
-| Reconstruct real terrain | PARTIAL | Copernicus 30 m DSM at Quail Ridge (`embr_twin/geo`). DSM includes canopy; 1 m LiDAR bare-earth DTM needs LidarBC (blocked here). |
+| Reconstruct real terrain | BUILT | 1 m bare-earth lidar DTM and Copernicus 30 m DSM at Quail Ridge (`embr_twin/geo`). |
 | Import other mountains/regions via a reusable pipeline | BUILT (single tile) | `build_dem --bbox --crs --name`; multi-tile mosaics not yet. |
 | Simulate the actual EMBR rover in MuJoCo | BUILT | Upstream CAD rover unchanged; mass/COM provisional. |
 | Manually drive uphill, downhill, uneven terrain | BUILT | Manual mode + e-stop in the viewer and API; slope traces in `checks/rover_traces.py`. |
@@ -77,7 +77,7 @@ Other explicit asks in B1/B2:
 | Investigate the existing rover and PRs 13/84/88/90/92 (B1 s.8, B2 s.9) | DONE read-only in the cloud: sim is on main (PR 60), 141 tests pass. Cursor comparison = MAC. |
 | Manufacturing parameter registry with provenance (B1 s.9) | SEEDED (`spec/parameter_registry.seed.json`); real CAD/BOM not available. |
 | Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. Soil type beyond friction, COM shift, actuator delay, battery: NOT BUILT (no data; listed in ROADMAP). |
-| Sensor dropout and latency (B1 s.12) | NOT BUILT in the twin (noise only). |
+| Sensor dropout and latency (B1 s.12) | Lidar dropout, stale scans and GNSS outage stop or degrade the rover (tested). Latency: NOT BUILT. |
 | Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: success by tercile of each sampled parameter; spatial risk heatmap not built. |
 | Sim-to-real calibration workflow (B1 s.15) | DESIGNED in the knowledge base; needs the robot. |
 | Backend API, no frontend coupled to stepping (B1 s.17) | BUILT (stdlib HTTP, runner thread); FastAPI/WebSocket upgrade optional. |
@@ -88,7 +88,7 @@ P1, P3, P5, P8, P9, P12, P13 (seed), P14 (paired compare) BUILT; P2, P4, P6 (nee
 
 ## What cannot be finished from the cloud, and why
 1. ~~Make the repo public~~ done by Aryan (2026-12-10).
-2. **1 m LiDAR terrain, orthophoto, route digitising:** LidarBC, NRCan, OpenStreetMap and City GIS hosts are blocked here.
+2. **Orthophoto, route digitising:** OpenStreetMap and City GIS hosts are blocked here. (1 m lidar terrain: done 2026-12-22.)
 3. **Cursor checkout audit, three-room thermal run, teammate PR decisions (R0/R2/R3):** need the Mac (local files) and Aryan's decisions on which PRs merge.
 4. **Real mass, COM, drive topology, friction, sensor noise:** need the physical rover (weigh it, drag test, IMU log).
 5. **Long RL training and signed gate verification:** hours of compute and the harness signing key live on the Mac.

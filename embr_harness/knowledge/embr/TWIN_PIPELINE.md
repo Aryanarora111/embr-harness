@@ -32,5 +32,19 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
 - `api/server.py` stdlib HTTP: /health /state /scene /terrain, POST /reset /mode /command /estop.
 - `montecarlo.py` (Wilson, McNemar, Newcombe) and `checks/rover_traces.py` produce evidence.
 - Upstream wheel loop is proportional-only: sags uphill, overspeeds downhill; weak turning.
+
+## Additions (2026-12-22, audit fixes)
+- Terrain `hrdem1m`: NRCan HRDEM 2018 lidar DTM, 1 m, cropped to the AOI (`geo/build_hrdem.py`). Against it
+  the Copernicus surface is off by 0.55 m RMS (median patch, plane removed) and hides steepness: the median
+  steepest slope of a patch is 18.6 deg in the lidar and 7.4 deg in Copernicus (`checks/dem_compare.py`).
+- Priors are versioned: v0 unchanged; `quail_ridge_v1` fixes object support; `quail_ridge_dtm_v1` = v1 on `hrdem1m`.
+- One command path (`autonomy/`, `rl/safety.py`): sensor faults latch, probe out means no driving, e-stop latches.
+- Starts: `sim/reset.py` sets the rover on its wheels, then lets it settle, or reports `invalid_start`
+  (counted as a failure in Monte Carlo, never hidden).
+- Wheel slip is mostly invisible to these sensors. The estimator trusts GNSS more and turning less; a remembered
+  spot can still be about 2 m off, so the mission acts on a recent thermal look.
+- Turn rate on flat ground is about 0.2 rad/s whatever the torque (`checks/turning.py`): lateral scrub, not motor power.
+- Dev seeds: 3,000,000+ (drives), 3,100,000+ (missions). Held-out: 5,000,000+ and 6,000,000+, used on 2026-12-22;
+  take a new range for the next claim.
 - Status of every V4 gate and R0-R7: `embr_harness/requirements/GOALS_STATUS.md`.
   Next steps: `ROADMAP.md` at the repo root.

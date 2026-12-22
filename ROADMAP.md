@@ -28,7 +28,7 @@ Then: `python -m embr_twin.checks.rover_traces` on sim vs the real log, and upda
 ## Phase 3: real Quail Ridge data
 | Step | Needs | Closes |
 |---|---|---|
-| Download 1 m LiDAR DTM (LidarBC) and rebuild with `python -m embr_twin.geo.build_dem` | LidarBC access from the Mac (blocked from the cloud) | quail_patch |
+| ~~1 m lidar DTM~~ done 2026-12-22 (NRCan HRDEM, `geo/build_hrdem.py`). Left: check the vertical datum against a benchmark | one surveyed point | quail_patch |
 | Digitise the Upper Cascades → Pine Trail → Quail Ridge route (GPX walk or OSM) | a GPS track or OSM export | corridor_visual, waypoints no longer ESTIMATED |
 | Licensed orthophoto for textures | City of Kelowna / BC imagery licence | imagery |
 | Field notes or photos for tree/rock density (tighten `scene/priors/quail_ridge_v0.json`) | one site walk | scenario_lab realism |
@@ -37,7 +37,7 @@ Then: `python -m embr_twin.checks.rover_traces` on sim vs the real log, and upda
 | Step | Builds on | Closes |
 |---|---|---|
 | Three-room thermal recovery (PR 88) and teammate PR decisions (84/90/92) | Phase 1 step 3, team decisions on what merges | R2, R3 |
-| Three-hotspot search / sample / return mission on terrain | thermal sensor already sampled on terrain | mission_classical, duplicate |
+| Improve the three-hotspot mission (built 2026-12-22, `mission/`): GNSS model, wider lidar or a slip sensor | real receiver data (Q14) | mission_classical, duplicate |
 | Long-horizon planner along the digitised corridor | Phase 3 route | corridor_drive |
 | Mission-control dashboard (14_FRONTEND_DESIGN) on top of `embr_twin/api` | API exists | god_view, R7 replay |
 | Learned mission with the hybrid policy | trained policy + classical mission | mission_learned |
@@ -50,6 +50,6 @@ Kept in [embr_harness/requirements/UNRESOLVED_QUESTIONS.md](embr_harness/require
 real mass/COM/drive topology, route source, Cursor checkout path, and which PRs merge.
 
 ## Not yet modelled (from the original brief, sections 12 and 14)
-Sensor dropout and latency, actuator delay, COM shift, soil types beyond a friction coefficient,
+Sensor latency, actuator delay, COM shift, soil types beyond a friction coefficient,
 battery, and a spatial risk heatmap. Each needs a measured basis before it goes into
 `embr_twin/scene/priors/` (add it with `dist`, `basis` and `estimate_by` like the others).

@@ -45,7 +45,7 @@ python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e embr_autonomy/simulation/mujoco -r embr_autonomy/simulation/mujoco/requirements-dev.txt
 pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
 embr_harness/ci_check.sh                                  # harness: validate + tests
-python -m pytest -q embr_twin/tests                       # twin: 46 tests, ~1-2 min
+python -m pytest -q embr_twin/tests                       # twin tests, ~4 min
 ```
 Then follow [README_START_HERE.md](README_START_HERE.md) from step 5 (first supervised session).
 
@@ -80,14 +80,14 @@ For the autonomous loop: `claude --agent embr-chief` (supervised first, see READ
 | Open questions for the team | `embr_harness/requirements/UNRESOLVED_QUESTIONS.md` |
 | Twin design notes and measured results | `embr_harness/knowledge/embr/TWIN_PIPELINE.md`, `embr_twin/README.md` |
 | Rover parameters and provenance | `embr_harness/spec/parameter_registry.seed.json`, `embr_twin/rover/presets/` |
-| Uncertainty model (every parameter has a basis and an estimation plan) | `embr_twin/scene/priors/quail_ridge_v0.json` |
+| Uncertainty model (every parameter has a basis and an estimation plan) | `embr_twin/scene/priors/` (v0 = first version, dtm_v1 = current) |
 
 ## 5. Ground rules carried over
 - Reuse the existing rover; never swap in a generic robot. Unknown values stay UNKNOWN/ASSUMED.
 - Target machine is a Mac mini M2 without unrestricted permissions: keep the sandboxed settings.
 - Don't push to HEATRobotics/EMBR-AutoBot or teammates' forks; work on your own branch or fork.
-- Terrain data: Copernicus GLO-30 (public S3) is committed with a hashed manifest. 1 m LiDAR
-  (LidarBC), orthophotos and the route line still need fetching (see ROADMAP Phase 3).
+- Terrain data: Copernicus GLO-30 (public S3) and a 1 m NRCan lidar bare-earth crop are committed with
+  manifests. Orthophotos and the route line still need fetching (see ROADMAP Phase 3).
 - Linux only: don't load OSMesa rendering and torch in one process (segfault); render separately.
 
 ## 6. CI

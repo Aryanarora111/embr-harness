@@ -81,6 +81,9 @@ jobs:
       - name: Twin tests (real terrain, rover on terrain, env, PPO/SAC smoke training)
         working-directory: rover
         run: python -m pytest -q -p no:cacheprovider embr_twin/tests
+      - name: R1 rover baseline acceptance tests
+        working-directory: rover
+        run: PYTHONPATH=$PWD/embr_autonomy/simulation/mujoco/src python -m pytest -q -p no:cacheprovider embr_autonomy/twin/tests/acceptance
       - name: Baseline on Quail Ridge (20 held-out episodes)
         working-directory: rover
         run: python -m embr_twin.rl.evaluate --policy baseline --episodes 20 --out runs/ci/baseline_eval.json
