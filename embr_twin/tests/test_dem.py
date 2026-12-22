@@ -4,7 +4,10 @@ import pytest
 
 from embr_harness.reference.terrain_hfield import sample_bilinear
 from embr_twin.geo import aoi
-from embr_twin.geo.dem import DATA, DEM
+from embr_twin.geo.dem import DATA, DEM, decode_cm, encode_cm
+
+# easting, northing (EPSG:2955), height: nearest source cell, read with rasterio on 2026-12-22
+SOURCE_POINTS = [(327800.0, 5534300.0, 477.36), (328900.0, 5535800.0, 413.57), (330100.0, 5534100.0, 429.88), (330600.0, 5536200.0, 437.21)]
 
 
 @pytest.fixture(scope="module")
@@ -72,3 +75,41 @@ def test_synthetic_roughness_is_opt_in_and_scaled(dem):
     diff = rough.heights_local - smooth.heights_local
     assert abs(diff.std() - 0.03) < 0.003
     assert smooth.roughness_m == 0.0
+
+
+# --- 1 m bare-earth grid (NRCan HRDEM) ---------------------------------------------------------
+@pytest.fixture(scope="module")
+def lidar():
+    return DEM.load(name="hrdem1m")
+
+
+def test_lidar_manifest_says_what_is_known_and_what_is_not(lidar):
+    s, g = lidar.manifest["source"], lidar.manifest["grid"]
+    assert s["surface"].startswith("DTM") and s["file"]["crs"] == "EPSG:3979" and g["crs"] == aoi.PROJECTED_CRS
+    assert "Open Government Licence" in s["licence"] and s["http"]["ETag"]
+    assert "UNVERIFIED" in s["vertical_transform"] and s["whole_file_sha256"] is None  # never a made-up hash
+    assert lidar.manifest["waypoint_status"] == "ESTIMATED"
+
+
+def test_lidar_grid_is_registered_on_the_copernicus_grid(lidar, dem):
+    """Same corners, and the two surfaces agree best at zero shift: no swapped axes, no flipped rows."""
+    assert np.allclose(lidar.bounds_EN(), dem.bounds_EN()) and np.isfinite(lidar.heights).all()
+    fine, coarse = lidar.heights[::10, ::10], dem.heights
+    assert fine.shape == coarse.shape
+    core = np.s_[20:-20, 20:-20]
+    spread = {(i, j): np.std(np.roll(fine, (i, j), (0, 1))[core] - coarse[core])
+              for i in (-6, -3, 0, 3, 6) for j in (-6, -3, 0, 3, 6)}
+    assert min(spread, key=spread.get) == (0, 0)
+    for wrong in (fine[::-1], fine[:, ::-1]):
+        assert np.std(wrong[core] - coarse[core]) > 5 * spread[(0, 0)]
+
+
+def test_lidar_heights_against_points_read_from_the_source_file(lidar):
+    """Independent check: values read straight from the 30 GB source (EPSG:3979) at four places."""
+    for E, N, z in SOURCE_POINTS:
+        assert lidar.height(E, N) == pytest.approx(z, abs=0.15)
+
+
+def test_centimetre_coding_is_lossless_to_half_a_centimetre():
+    h = np.random.default_rng(0).uniform(400, 600, (40, 30))
+    assert np.abs(decode_cm(encode_cm(h)) - h).max() <= 0.005 + 1e-9

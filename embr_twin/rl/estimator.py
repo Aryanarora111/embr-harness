@@ -19,12 +19,15 @@ from embr_twin.sensors.gnss import GnssFix
 
 
 class PoseEstimator:
-    def __init__(self, odom_frac: float = 0.15, start_sigma_m: float = 0.1, gate_sigma: float = 4.0) -> None:
+    def __init__(self, odom_frac: float = 0.3, start_sigma_m: float = 0.1, gate_sigma: float = 4.0,
+                 turn_frac: float = 0.5, slip_test: float = 5.0) -> None:
         self.odom_frac, self.start_sigma, self.gate = odom_frac, start_sigma_m, gate_sigma
+        self.turn_frac, self.slip_test = turn_frac, slip_test
         self.reset((0.0, 0.0, 0.0))
 
     def reset(self, start: tuple[float, float, float], t: float = 0.0) -> None:
         self.x, self.y, self.yaw = start
+        self.odom_x, self.odom_y = start[:2]
         self.var = self.start_sigma ** 2
         self.t, self.v = t, 0.0
         self._odo = (0.0, 0.0)
@@ -53,10 +56,14 @@ class PoseEstimator:
         mid, h = self.yaw + 0.5 * dyaw, ds * math.cos(pitch)
         self.x += h * math.cos(mid)
         self.y += h * math.sin(mid)
+        self.odom_x += h * math.cos(mid)
+        self.odom_y += h * math.sin(mid)
         self.yaw = math.remainder(self.yaw + dyaw, 2 * math.pi)
         self.v += min(1.0, dt / 0.1) * (ds / dt - self.v)
-        # Odometry error behaves like a drift, so variance grows with distance, not per tick.
-        self.var += self.odom_frac ** 2 * abs(ds) * 1.0 + 1e-4 * dt
+        # Odometry error behaves like a drift, so variance grows with distance and with turning (a
+        # skid-steered rover slides while it turns), not per tick. Fitted on recorded development
+        # runs in simulation so that sigma matches the actual error; not measured on the rover.
+        self.var += self.odom_frac ** 2 * abs(ds) + self.turn_frac ** 2 * abs(dyaw) + 1e-4 * dt
 
     def correct(self, fix: GnssFix | None) -> None:
         if fix is None:
@@ -77,7 +84,7 @@ class PoseEstimator:
         n = len(self._innov)
         if n >= 5:
             m2 = (sum(i[0] for i in self._innov) ** 2 + sum(i[1] for i in self._innov) ** 2) / n ** 2
-            if m2 > 5.0 * s2 / n:
+            if m2 > self.slip_test * s2 / n:
                 self.var = max(self.var, 0.5 * m2)
                 s2 = self.var + fix.sigma_m ** 2
                 self._innov.clear()

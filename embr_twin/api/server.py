@@ -17,12 +17,14 @@ Endpoints (JSON):
   POST /estop   {"on": true}               latches; {"on": false} releases into hold, never into motion
   POST /rearm   {}                         clear a latched safety fault if the sensors are valid again
 All commands go through control/authority.py and rl/safety.py, the same path the viewer uses.
+Bad input is refused with 400 before it reaches the simulation. Numbers that are not finite are null.
 Every value comes from the running MuJoCo simulation; nothing is invented by the API.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import threading
 import time
 from dataclasses import asdict
@@ -32,6 +34,9 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 
 from embr_twin.control.authority import CommandRefused
+
+
+SCHEMA_VERSION = 1
 
 
 class SimRunner:
@@ -184,13 +189,33 @@ class SimRunner:
             return {"ok": True, **self.control.snapshot(), "goal": self.env.goal.tolist(), "scene": self.reset_info.get("scene")}
 
 
+def clean(o):
+    """JSON has no NaN or infinity: an unknown number is null."""
+    if isinstance(o, dict):
+        return {k: clean(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [clean(v) for v in o]
+    if isinstance(o, (float, np.floating)):
+        return float(o) if math.isfinite(o) else None
+    return o
+
+
+def _xy(v, name: str, limit: float) -> tuple[float, float] | None:
+    if v is None:
+        return None
+    if not isinstance(v, (list, tuple)) or len(v) != 2 or any(isinstance(q, bool) or not isinstance(q, (int, float))
+                                                              or not math.isfinite(q) or abs(q) > limit for q in v):
+        raise ValueError(f"{name} must be two finite numbers within {limit:g}")
+    return float(v[0]), float(v[1])
+
+
 def make_handler(runner: SimRunner):
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):  # quiet
             pass
 
         def _send(self, code: int, body: dict) -> None:
-            data = json.dumps(body, default=float).encode()
+            data = json.dumps(clean({"schema_version": SCHEMA_VERSION, **body}), default=float, allow_nan=False).encode()
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -207,7 +232,10 @@ def make_handler(runner: SimRunner):
             if u.path == "/scene":
                 return self._send(200, runner.scene())
             if u.path == "/terrain":
-                return self._send(200, runner.terrain(int(q.get("stride", ["4"])[0])))
+                s = q.get("stride", ["4"])[0]
+                if not s.isdigit() or not 1 <= int(s) <= 40:
+                    return self._send(400, {"error": "stride must be a whole number from 1 to 40"})
+                return self._send(200, runner.terrain(int(s)))
             return self._send(404, {"error": "not found"})
 
         def do_POST(self):  # noqa: N802
@@ -221,8 +249,13 @@ def make_handler(runner: SimRunner):
             p = urlparse(self.path).path
             try:
                 if p == "/reset":
-                    return self._send(200, runner.reset(body.get("seed", 0), body.get("centre"), body.get("goal"),
-                                                        body.get("mode", "hold")))
+                    seed, mode = body.get("seed", 0), body.get("mode", "hold")
+                    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2 ** 63:
+                        return self._send(400, {"error": "seed must be a whole number, 0 or more"})
+                    if mode not in ("hold", "auto", "manual"):
+                        return self._send(400, {"error": "mode must be hold, auto or manual"})
+                    goal = _xy(body.get("goal"), "goal", runner.env.cfg.patch_half - 2.0)
+                    return self._send(200, runner.reset(seed, _xy(body.get("centre"), "centre", 1e8), goal, mode))
                 if p == "/mode":
                     g = runner.set_mode(body.get("mode"))
                     return self._send(200, {"ok": True, "mode": runner.control.mode, "generation": g})

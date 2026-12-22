@@ -2,9 +2,11 @@
 
     python -m embr_twin.checks.turning --out runs/evidence/turning.json
 
-A four-contact skid-steer body turning about its centre drags every contact sideways. Coulomb
-friction then needs a yaw moment of about mu*m*g*L/2, and the wheels can supply 4*tau/r*B/2, so
-turning needs tau >= mu*m*g*L*r/(4*B) per wheel. Below that the simulated rover only creeps.
+Result on flat ground (MuJoCo 3.17.0, 4.2 kg proxy): about 0.19 rad/s when 0.8 rad/s is asked, for
+friction 0.3 to 0.7 and for wheel torque limits of 0.5 and 2 N*m alike. Neither friction nor torque
+explains it; the wheel-spin limit of the drive loop and the four sliding point contacts do. Only at
+friction 0.9 does the 0.5 N*m limit cost more (0.14 rad/s). The real rover's yaw rate is UNKNOWN.
+`scrub_torque_nm` is the rigid-body estimate mu*m*g*L*r/(4*B) per wheel, kept for reference.
 """
 from __future__ import annotations
 
@@ -30,7 +32,7 @@ def turn_rate(preset: str, mu: float, seconds: float = 4.0, ask: float = 0.8) ->
     need = mu * mass * 9.81 * p.wheelbase * p.wheel_radius / (4 * p.wheel_separation)
     return {"rover": preset, "friction": mu, "asked_rad_s": ask,
             "mean_yaw_rate_rad_s": (sim.snapshot()[1].wheel_odom_yaw - y0) / seconds,
-            "wheel_torque_limit_nm": p.max_wheel_torque, "torque_needed_nm": need, "mass_kg": mass}
+            "wheel_torque_limit_nm": p.max_wheel_torque, "scrub_torque_nm": need, "mass_kg": mass}
 
 
 def main(argv=None) -> int:

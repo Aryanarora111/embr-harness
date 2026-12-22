@@ -43,7 +43,17 @@ def test_api_end_to_end():
         assert "summary" in sc and "trees" in sc
         tr = _req(port, "/terrain?stride=8")[1]
         assert len(tr["heights"]) == 21
+        for q in ("abc", "0", "-3", "1e9"):
+            assert _req(port, f"/terrain?stride={q}")[0] == 400
+        for bad in ({"seed": 1.5}, {"seed": -1}, {"goal": [1]}, {"goal": [500, 0]}, {"centre": ["a", 1]}, {"mode": "fly"}):
+            assert _req(port, "/reset", bad)[0] == 400, bad
         assert _req(port, "/reset", {"seed": 4})[1]["ok"]
     finally:
         srv.shutdown()
         runner.stop()
+
+
+def test_unknown_numbers_are_null_not_nan():
+    from embr_twin.api.server import clean
+
+    assert clean({"a": float("nan"), "b": [float("inf"), 1.0]}) == {"a": None, "b": [None, 1.0]}

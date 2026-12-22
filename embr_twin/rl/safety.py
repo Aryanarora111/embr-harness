@@ -9,6 +9,7 @@ that finds valid sensors again.
     than `max_scan_age_s` -> `lidar_*` fault. A missing scan is unknown space, never clear space.
   * non-finite attitude -> `imu_invalid`; tilt above `stop_tilt_rad` -> `tilt`
 Without a fault:
+  * the probe sits under the chassis; while it is not stowed, every motion request becomes zero
   * tilt above `slow_tilt_rad` scales speed down in both directions
   * an obstacle in the forward corridor (body width plus margin) closer than `stop_range_m`
     blocks forward drive; turning and backing away stay possible
@@ -41,6 +42,7 @@ class SafetyInput:
     lidar_max_range: float = 8.0
     odom_forward_m: float = 0.0  # signed distance along the body axis since the last tick
     odom_yaw: float = 0.0
+    probe_state: str = "STOWED"
 
     @classmethod
     def from_sensors(cls, sens, forward_m: float = 0.0) -> "SafetyInput":
@@ -48,7 +50,8 @@ class SafetyInput:
 
         roll, pitch = roll_pitch(sens.imu_quat_wxyz)
         return cls(sens.sim_time, roll, pitch, tuple(sens.lidar_ranges), tuple(sens.lidar_angles),
-                   sens.lidar_stamp_sim, bool(sens.lidar_valid), sens.lidar_max_range, forward_m, sens.wheel_odom_yaw)
+                   sens.lidar_stamp_sim, bool(sens.lidar_valid), sens.lidar_max_range, forward_m, sens.wheel_odom_yaw,
+                   sens.probe_state)
 
 
 def scan_fault(ranges, angles, stamp: float, t: float, valid: bool, max_range: float, n_rays: int,
@@ -135,6 +138,9 @@ class SafetySupervisor:
             return 0.0, 0.0
         if not (math.isfinite(vx) and math.isfinite(wz)):
             self.reason = "nonfinite_request"
+            return 0.0, 0.0
+        if s.probe_state != "STOWED":
+            self.reason = "probe_out"
             return 0.0, 0.0
         out = vx
         if max(abs(s.roll), abs(s.pitch)) > self.slow_tilt_rad:

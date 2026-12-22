@@ -1,0 +1,139 @@
+diff --git a/embr_harness/harnesslib/checker.py b/embr_harness/harnesslib/checker.py
+index ea879f8..35e938d 100644
+--- a/embr_harness/harnesslib/checker.py
++++ b/embr_harness/harnesslib/checker.py
+@@ -84,6 +84,36 @@ def _junit_counts(path: Path) -> dict | None:
+             "skipped": tot["skipped"], "source": "junit"}
+ 
+ 
++JSON_TYPES = {"object": dict, "array": list, "string": str, "number": (int, float), "boolean": bool, "null": type(None)}
++
++
++def _bad_json_keys(obj: Any, c: dict) -> list[str]:
++    """Why keys of a JSON evidence file are unacceptable. An absent key and an empty string are always
++    bad. An empty list is a statement ("none"), so it is accepted unless the key is in `nonempty_keys`.
++    null is accepted only for keys in `nullable_keys`. `json_types` and `json_patterns` are optional."""
++    if not isinstance(obj, dict):
++        return ["<not an object>"]
++    bad = []
++    for k in c["json_keys"]:
++        if k not in obj:
++            bad.append(f"{k} missing")
++            continue
++        v = obj[k]
++        if v is None:
++            if k not in c.get("nullable_keys", []):
++                bad.append(f"{k} is null")
++            continue
++        if v == "" or (v in ([], {}) and k in c.get("nonempty_keys", [])):
++            bad.append(f"{k} is empty")
++        want = c.get("json_types", {}).get(k)
++        if want and (not isinstance(v, JSON_TYPES[want]) or (want == "number" and isinstance(v, bool))):
++            bad.append(f"{k} is not a {want}")
++        pat = c.get("json_patterns", {}).get(k)
++        if pat and not (isinstance(v, str) and re.fullmatch(pat, v)):
++            bad.append(f"{k} does not match {pat}")
++    return bad
++
++
+ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
+     t = c["type"]
+     cid = c.get("id", t)
+@@ -97,6 +127,9 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
+             # Counts come from JUnit XML: repositories may set addopts=-q, and "-q -q" hides the summary line.
+             junit.unlink(missing_ok=True)
+             cmd = f"{cmd} --junitxml={shlex.quote(str(junit.resolve()))}"
++        if t == "metrics" and not c.get("allow_committed"):
++            # The command has to produce the numbers now; a file that was already there proves nothing.
++            safe_rel(work, c["metrics_file"]).unlink(missing_ok=True)
+         r = _run_shell(cmd, cwd, timeout, log_dir, cid, c.get("env"))
+         text = r.pop("_text")
+         res.update(r)
+@@ -147,9 +180,7 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
+                 if c.get("json_keys"):
+                     try:
+                         obj = json.loads(p.read_text())
+-                        for k in c["json_keys"]:
+-                            if not isinstance(obj, dict) or obj.get(k) in (None, "", []):
+-                                badkeys.append(f"{p.relative_to(work)}:{k}")
++                        badkeys += [f"{p.relative_to(work)}:{b}" for b in _bad_json_keys(obj, c)]
+                     except (OSError, json.JSONDecodeError):
+                         badkeys.append(f"{p.relative_to(work)}:<invalid json>")
+         res["ok"] = not missing and not badkeys
+@@ -158,7 +189,11 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
+     if t in {"forbid_regex", "require_regex"}:
+         pat = re.compile(c["pattern"])
+         hits = []
+-        for p in expand_globs(work, [c["glob"]]):
++        files = expand_globs(work, [c["glob"]])
++        if t == "forbid_regex" and not files and not c.get("allow_no_files"):
++            res["detail"] = f"glob {c['glob']} matches no file, so nothing was checked"
++            return res
++        for p in files:
+             rel = str(p.relative_to(work))
+             if match_any(rel, c.get("allow_files", [])):
+                 continue
+@@ -167,7 +202,7 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
+                     hits.append(f"{rel}:{i}")
+         if t == "forbid_regex":
+             res["ok"] = not hits
+-            res["detail"] = "no forbidden matches" if not hits else f"forbidden pattern at {hits[:20]}"
++            res["detail"] = f"no forbidden matches in {len(files)} files" if not hits else f"forbidden pattern at {hits[:20]}"
+         else:
+             need = int(c.get("min_matches", 1))
+             res["ok"] = len(hits) >= need
+diff --git a/embr_harness/tests/test_checker_proposal.py b/embr_harness/tests/test_checker_proposal.py
+new file mode 100644
+index 0000000..c267e19
+--- /dev/null
++++ b/embr_harness/tests/test_checker_proposal.py
+@@ -0,0 +1,49 @@
++"""Regressions for the proposed checker changes. All but the marked ones fail on the current checker."""
++import json
++
++import pytest
++
++from embr_harness.harnesslib.checker import run_check
++
++SHA = "b5c751fd94420957d58d67257eaeb34b9c277340"
++KEYS = {"id": "audit", "type": "files", "paths": ["a.json"], "nullable_keys": ["local_checkout"],
++        "json_keys": ["upstream_main_sha", "local_checkout", "access_failures"],
++        "json_types": {"access_failures": "array"}, "json_patterns": {"upstream_main_sha": "[0-9a-f]{40}"}}
++GOOD = {"upstream_main_sha": SHA, "local_checkout": None, "access_failures": []}
++
++
++def _check(tmp_path, c, obj):
++    (tmp_path / "a.json").write_text(json.dumps(obj))
++    return run_check(c, tmp_path, tmp_path)
++
++
++def test_empty_list_and_allowed_null_are_valid(tmp_path):
++    assert _check(tmp_path, KEYS, GOOD)["ok"]
++
++
++@pytest.mark.parametrize("change,why", [
++    ({"access_failures": "none"}, "not a array"), ({"access_failures": None}, "is null"),
++    ({"upstream_main_sha": "b5c751f"}, "does not match"), ({"upstream_main_sha": ""}, "is empty")])
++def test_wrong_values_are_rejected(tmp_path, change, why):
++    r = _check(tmp_path, KEYS, {**GOOD, **change})
++    assert not r["ok"] and why in r["detail"]
++
++
++def test_missing_key_is_rejected(tmp_path):  # already holds today
++    d = dict(GOOD)
++    del d["access_failures"]
++    assert not _check(tmp_path, KEYS, d)["ok"]
++
++
++def test_forbid_regex_on_no_files_is_not_a_pass(tmp_path):
++    c = {"id": "x", "type": "forbid_regex", "glob": "src/**/*.py", "pattern": "qpos"}
++    r = run_check(c, tmp_path, tmp_path)
++    assert not r["ok"] and "matches no file" in r["detail"]
++    assert run_check({**c, "allow_no_files": True}, tmp_path, tmp_path)["ok"]
++
++
++def test_metrics_must_be_produced_by_the_command(tmp_path):
++    (tmp_path / "m.json").write_text('{"v": 1}')
++    c = {"id": "m", "type": "metrics", "metrics_file": "m.json", "thresholds": {"v": {"min": 1}}}
++    assert not run_check({**c, "cmd": "test -f m.json"}, tmp_path, tmp_path)["ok"]
++    assert run_check({**c, "cmd": "echo '{\"v\": 2}' > m.json"}, tmp_path, tmp_path)["ok"]

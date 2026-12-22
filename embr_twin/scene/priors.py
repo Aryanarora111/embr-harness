@@ -61,6 +61,8 @@ class Rock:
     free: bool
     mass: float
     friction: float
+    z_drop: float | None = None  # support model: centre height when compiled as a loose body (z is the anchored height)
+    rolling: float = 0.0  # effective rolling resistance (length / radius), support model only
 
 
 @dataclass
@@ -71,6 +73,8 @@ class Log:
     length: float
     radius: float
     yaw: float
+    z0: float | None = None  # centre height at each end when the log follows the ground
+    z1: float | None = None
 
 
 @dataclass
@@ -98,10 +102,12 @@ class SceneSample:
     rover_scale: dict[str, float] = field(default_factory=dict)  # torque_scale, mass_scale
     blocked_trail: bool = False
     params: dict[str, float] = field(default_factory=dict)  # the per-scene draws, for analysis
+    hotspot_spec: dict = field(default_factory=dict)  # the prior's hot spot distributions, for mission worlds
+    reclassified: list[dict] = field(default_factory=list)  # small rocks anchored because of the local slope
 
     def summary(self) -> dict[str, Any]:
         return {**self.params, "n_trees": len(self.trees), "n_rocks": len(self.rocks),
-                "n_free_rocks": sum(r.free for r in self.rocks), "n_logs": len(self.logs),
+                "n_free_rocks": sum(r.free for r in self.rocks), "n_reclassified_rocks": len(self.reclassified), "n_logs": len(self.logs),
                 "n_hotspots": len(self.hotspots), "blocked_trail": self.blocked_trail,
                 "terrain_error_rms_m": float(np.std(self.truth.heights_local - self.belief.heights_local))}
 
@@ -151,7 +157,7 @@ class ScenePrior:
             h = h - _bilinear(h, belief, 0.0, 0.0)  # keep z = 0 under the start
         truth = Patch(h, belief.spacing, belief.half_size, belief.centre_E, belief.centre_N, belief.H0,
                       belief.roughness_m)
-        scene = SceneSample(belief=belief, truth=truth, params=params)
+        scene = SceneSample(belief=belief, truth=truth, params=params, hotspot_spec=s.get("hotspots", {}))
         if objects:
             slope, aspect = _slope_aspect(belief)
             area_ha = (2 * belief.half_size) ** 2 / 1e4
@@ -183,10 +189,16 @@ class ScenePrior:
         x, y = f * gx, f * gy
         across = math.atan2(gy, gx) + math.pi / 2 + rng.normal(0, 0.2)
         d = draw(self.spec["logs"]["diameter_m"], rng) if "logs" in self.spec else 0.3
-        z = _bilinear(scene.truth.heights_local, scene.truth, x, y) + 0.6 * d / 2
-        scene.logs.append(Log(float(x), float(y), float(z), float(draw(sc["blocked_log_length_m"], rng)),
-                              float(d / 2), float(across)))
+        length = float(draw(sc["blocked_log_length_m"], rng))
+        scene.logs.append(self._log(scene.truth, float(x), float(y), length, float(d / 2), float(across)))
         scene.blocked_trail = True
+
+    def _log(self, truth, x, y, length, radius, yaw) -> Log:
+        lift = 0.6 * radius
+        if "support" not in self.spec:  # v0: horizontal at the height under its centre
+            return Log(x, y, _bilinear(truth.heights_local, truth, x, y) + lift, length, radius, yaw)
+        z0, z1 = _rest_line(truth, x, y, yaw, length, lift)
+        return Log(x, y, 0.5 * (z0 + z1), length, radius, yaw, z0, z1)
 
     def _hotspots(self, scene, clear, rng) -> None:
         h = self.spec.get("hotspots")
@@ -236,7 +248,7 @@ class ScenePrior:
         lam_max = dens * (area_ha * 100) * math.exp(gain * smax / 10)
         lam_max = min(lam_max, 3000)
         free_below, rho = draw(r["free_below_m"], rng), draw(r["density_kg_m3"], rng)
-        out = []
+        out, sup = [], self.spec.get("support")
         for x, y in self._candidates(lam_max, scene.belief, rng):
             sdeg = math.degrees(_sample_grid(slope, scene.belief, x, y))
             if rng.uniform() > math.exp(gain * (sdeg - smax) / 10):
@@ -246,12 +258,22 @@ class ScenePrior:
                 continue
             flat, emb = draw(r["flatness"], rng), draw(r["embedment"], rng)
             rx, ry, rz = d / 2, d / 2 * rng.uniform(0.6, 1.0), d / 2 * flat
-            free = d < free_below
+            free, roll = d < free_below, 0.0
             ground = _bilinear(scene.truth.heights_local, scene.truth, x, y)
+            if sup:
+                roll = sup["rolling_coeff"]["value"]
+                true_deg = _true_slope_deg(scene.truth, x, y)
+                if free and true_deg >= sup["free_max_slope_deg"]["value"]:
+                    free = False
+                    scene.reclassified.append({"rock": len(out), "slope_deg": true_deg, "diameter_m": float(d)})
             z = ground + rz * (1.0 if free else (1 - 2 * emb)) + (0.01 if free else 0.0)
+            z_drop = None
+            if sup:  # anchored height: sunk by the slope drop across the rock, so the downhill side never floats
+                z_drop = ground + rz + 0.01 if free else None
+                z = ground + rz * (1 - 2 * emb) - max(rx, ry) * math.tan(math.radians(sdeg)) - sup["anchor_sink_m"]["value"]
             mass = rho * 4 / 3 * math.pi * rx * ry * rz
             out.append(Rock(float(x), float(y), float(z), rx, ry, rz, float(rng.uniform(0, math.pi)), free,
-                            float(mass), float(draw(r["friction"], rng))))
+                            float(mass), float(draw(r["friction"], rng)), z_drop, roll if free else 0.0))
         scene.rocks = out
 
     def _logs(self, scene, area_ha, clear, rng) -> None:
@@ -265,9 +287,25 @@ class ScenePrior:
             length, d = draw(lg["length_m"], rng), draw(lg["diameter_m"], rng)
             if _near(x, y, clear, 1.5 + length / 2):
                 continue
-            z = _bilinear(scene.truth.heights_local, scene.truth, x, y) + 0.6 * d / 2
-            out.append(Log(float(x), float(y), float(z), float(length), float(d / 2), float(rng.uniform(0, math.pi))))
+            out.append(self._log(scene.truth, float(x), float(y), float(length), float(d / 2),
+                                 float(rng.uniform(0, math.pi))))
         scene.logs = out
+
+
+def _true_slope_deg(truth: Patch, x: float, y: float, e: float = 0.5) -> float:
+    """Local slope of the true ground over +-e metres."""
+    h = truth.height_local
+    return math.degrees(math.atan(math.hypot((h(x + e, y) - h(x - e, y)) / (2 * e), (h(x, y + e) - h(x, y - e)) / (2 * e))))
+
+
+def _rest_line(truth: Patch, x, y, yaw, length, lift, k: int = 9) -> tuple[float, float]:
+    """End heights of a straight log resting on the ground: the lowest line on or above the ground
+    (+ lift) at k points along it, so it lies on two supports and bridges the hollows between."""
+    s = np.linspace(-0.5, 0.5, k)
+    sup = np.array([truth.height_local(x + t * length * math.cos(yaw), y + t * length * math.sin(yaw)) for t in s]) + lift
+    lines = [sup[i] + (sup[j] - sup[i]) / (s[j] - s[i]) * (s - s[i]) for i in range(k) for j in range(i + 1, k)]
+    best = min((q for q in lines if np.all(q >= sup - 1e-9)), key=lambda q: float(q.mean()))
+    return float(best[0]), float(best[-1])
 
 
 def _near(x, y, pts, r) -> bool:

@@ -14,7 +14,19 @@ import numpy as np
 
 from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slope_aspect
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "quail_ridge_cop30.npz"
+DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATA = DATA_DIR / "quail_ridge_cop30.npz"
+DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+
+
+def encode_cm(h: np.ndarray) -> np.ndarray:
+    """Heights as centimetres, differenced along both axes: small integers that compress well."""
+    q = np.round(np.asarray(h, dtype=np.float64) * 100).astype(np.int32)
+    return np.diff(np.diff(q, axis=1, prepend=0), axis=0, prepend=0).astype(np.int32)
+
+
+def decode_cm(dd: np.ndarray) -> np.ndarray:
+    return np.cumsum(np.cumsum(dd, axis=0, dtype=np.int64), axis=1) / 100.0
 
 
 @dataclass
@@ -24,14 +36,15 @@ class DEM:
     manifest: dict
 
     @classmethod
-    def load(cls, path: Path = DATA, verify_hash: bool = True) -> "DEM":
+    def load(cls, path: Path | None = None, verify_hash: bool = True, name: str = "cop30") -> "DEM":
+        path = path or DATASETS[name]
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())
         if verify_hash:
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             if digest != manifest["npz_sha256"]:
                 raise ValueError(f"{path.name} hash {digest} != manifest {manifest['npz_sha256']}")
         z = np.load(path)
-        h = np.asarray(z["heights"], dtype=np.float64)
+        h = decode_cm(z["heights_cm_dd"]) if "heights_cm_dd" in z else np.asarray(z["heights"], dtype=np.float64)
         grid = GridSpec(
             west_center_E=float(z["west_center_E"]),
             north_center_N=float(z["north_center_N"]),

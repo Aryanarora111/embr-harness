@@ -33,7 +33,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from embr_local_sim.types import DriveCommand
+from embr_local_sim.physics import UiRequest
 
 from embr_twin.geo.dem import DEM
 from embr_twin.scene.mjcf import scene_xml
@@ -52,11 +52,13 @@ from embr_twin.sim.terrain_sim import TerrainSim
 STUCK_WINDOW_S = 10.0
 STUCK_DISPLACEMENT_M = 0.3
 FAULT_END_S = 2.0  # an autonomous episode ends this long after the supervisor latched a fault
+PROBE_X_M = -0.074  # deployed probe tip in the body frame, from the rover model (test_mission checks it)
 UNKNOWN_RANGE = -1.0  # observation value of a lidar ray without a valid measurement (never "clear")
 
 
 @dataclass
 class EnvConfig:
+    task: str = "goal"  # "goal": drive to a point. "mission": no point goal, the mission decides when it is over
     rover: str = "upstream_default"  # preset name or JSON path (embr_twin/rover/presets)
     rover_overrides: dict | None = None  # drivetrain fields, e.g. {"gear_ratio": 35.0}
     chassis_mass_kg: float | None = None  # overrides the preset's chassis mass
@@ -75,6 +77,7 @@ class EnvConfig:
     settle_s: float = 0.6  # legacy placement only; support placement waits until still (max 3 s)
     placement: str = "support"  # "legacy": the pre-audit reset, for regression comparison
     scene_prior: str | None = "quail_ridge_v0"  # None: exact DEM, no objects
+    terrain: str | None = None  # "cop30" or "hrdem1m"; None: what the scene prior names, else cop30
     scene_objects: bool = True
     scene_terrain_error: bool = True
     free_corridor_m: float = 6.0
@@ -90,13 +93,13 @@ class QuailRidgeNavEnv(gym.Env):
     def __init__(self, config: EnvConfig | None = None, dem: DEM | None = None) -> None:
         super().__init__()
         self.cfg = config or EnvConfig()
-        self.dem = dem or DEM.load()
         self.n_lidar = 21
         n_obs = 7 + self.cfg.hmap_n ** 2 + self.n_lidar
         self.obs_layout = {"goal": slice(0, 3), "attitude": slice(3, 5), "motion": slice(5, 7),
                            "heightmap": slice(7, 7 + self.cfg.hmap_n ** 2),
                            "lidar": slice(7 + self.cfg.hmap_n ** 2, n_obs)}
         self.prior = ScenePrior.load(self.cfg.scene_prior) if self.cfg.scene_prior else None
+        self.dem = dem or DEM.load(name=self.cfg.terrain or (self.prior.spec.get("terrain", "cop30") if self.prior else "cop30"))
         self.scene = None
         self.supervisor = SafetySupervisor()
         self._spawn = (0.0, 0.0, 0.0)
@@ -140,12 +143,15 @@ class QuailRidgeNavEnv(gym.Env):
             b = self.np_random.uniform(-math.pi, math.pi)
             self.goal = np.array([r * math.cos(b), r * math.sin(b)])
         self.belief = patch
+        mission = o.get("mission")  # scene/mission_world.py: hot spots inside a search area
         heat, extra = [], {}
         if self.prior is not None:
             rng = np.random.default_rng(int(self.np_random.integers(1 << 62)))
-            self.scene = self.prior.sample(patch, rng, keep_clear=[tuple(self.goal)],
+            self.scene = self.prior.sample(patch, rng, keep_clear=[tuple(self.goal)] if mission is None else [],
                                            objects=self.cfg.scene_objects and o.get("objects", True),
                                            terrain_error=self.cfg.scene_terrain_error)
+            if mission is not None:
+                mission.place(self.scene, rng)
             truth = self.scene.truth
             xml = scene_xml(self.scene, tuple(self.goal), self.cfg.free_corridor_m)
             heat = [{"x": h.x, "y": h.y, "z": h.z + 0.02, "peak_c": h.peak_c, "sigma": h.sigma, "kind": "smolder",
@@ -244,6 +250,14 @@ class QuailRidgeNavEnv(gym.Env):
         gt, _ = self._advance(0.0, 0.0, "hold", hold)
         return self._obs(gt)
 
+    def request_probe(self, command: str) -> None:
+        """Ask the upstream probe machine to "deploy" or "stow". Deploying needs a rover that stands still."""
+        if command not in ("deploy", "stow"):
+            raise ValueError(f"unknown probe command {command!r}")
+        if command == "deploy" and (abs(self.estimator.v) > 0.05 or self.supervisor.fault):
+            return
+        self._tsim.sim.enqueue(UiRequest(kind=f"probe_{command}"))
+
     def step(self, action, source: str = "auto"):
         if self._over:
             raise RuntimeError("episode is over; call reset() (use coast() to keep the physics running)")
@@ -275,7 +289,7 @@ class QuailRidgeNavEnv(gym.Env):
         elif not self._tsim.sim.finite():
             terminated, outcome = True, "nonfinite"
             reward -= 10.0
-        elif d < self.cfg.goal_tolerance:
+        elif d < self.cfg.goal_tolerance and self.cfg.task == "goal":
             terminated, outcome = True, "success"
             reward += 10.0
         elif tilt > self.cfg.tip_limit_rad:
@@ -323,7 +337,8 @@ class QuailRidgeNavEnv(gym.Env):
         ok = self.lidar_fault() is None
         return MissionView(
             t=q.sim_time, x=e.x, y=e.y, yaw=e.yaw, pose_sigma_m=e.sigma_m, roll=roll, pitch=pitch, speed=e.v,
-            yaw_rate=float(q.imu_angvel_body[2]), odom_total_m=self._odom_total, gnss_fix=self._fix,
+            yaw_rate=float(q.imu_angvel_body[2]), odom_total_m=self._odom_total, odom_x=e.odom_x, odom_y=e.odom_y,
+            gnss_fix=self._fix, probe_x=PROBE_X_M, thermal_range_m=self._thermal_ranges(q, ok),
             lidar_ranges=np.array(q.lidar_ranges if ok else [], float),
             lidar_angles=np.array(q.lidar_angles if ok else [], float), lidar_valid=ok,
             lidar_max_range=q.lidar_max_range, thermal_c=np.array(q.thermal_c, float),
@@ -331,6 +346,15 @@ class QuailRidgeNavEnv(gym.Env):
             probe_c=q.probe_c, probe_valid=bool(q.probe_valid), prior_map=self.belief,
             goal=(float(self.goal[0]), float(self.goal[1])), safety_reason=self.supervisor.reason,
             safety_fault=self.supervisor.fault, max_vx=self._tsim.request_max_vx, max_wz=self._tsim.request_max_wz)
+
+    def _thermal_ranges(self, q, ok: bool) -> np.ndarray:
+        """Where the upstream thermal sensor samples each bin: a fixed range, or the lidar hit before it."""
+        a = np.asarray(q.thermal_angles, float)
+        r = np.full(a.shape, self._tsim.params.thermal_sample_range)
+        if ok and len(q.lidar_angles):
+            k = np.abs(np.asarray(q.lidar_angles)[None, :] - a[:, None]).argmin(1)
+            r = np.minimum(r, np.asarray(q.lidar_ranges, float)[k])
+        return r
 
     def _obs(self, gt=None) -> np.ndarray:
         sens = self._sens

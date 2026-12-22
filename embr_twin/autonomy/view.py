@@ -23,6 +23,8 @@ class MissionView:
     speed: float  # m/s from the wheels, signed
     yaw_rate: float
     odom_total_m: float  # wheel distance driven, unsigned
+    odom_x: float  # same as x, y but without position-fix corrections: drifts, never jumps
+    odom_y: float
     gnss_fix: Any  # latest GnssFix or None
     lidar_ranges: np.ndarray
     lidar_angles: np.ndarray
@@ -30,10 +32,12 @@ class MissionView:
     lidar_max_range: float
     thermal_c: np.ndarray
     thermal_angles: np.ndarray
+    thermal_range_m: np.ndarray  # distance of each reading, known from the sensor setup and the lidar
     ambient_c: float
     probe_state: str
     probe_c: float
     probe_valid: bool
+    probe_x: float  # mounting: probe tip ahead of the body origin, metres
     prior_map: Any  # Patch the rover was given before the mission (belief, not truth)
     goal: tuple[float, float]
     safety_reason: str | None

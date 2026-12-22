@@ -23,6 +23,7 @@ INFLATE_HARD = 0.62
 INFLATE_SOFT = 1.3
 MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
+FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
 
@@ -81,6 +82,14 @@ class LocalPlanner:
                 self.hits[i, j] *= 0.9
             if r < v.lidar_max_range * 0.98:
                 self.hits[self._ij(lx + r * ca, ly + r * sa)] = 1.0
+
+    def cost_map(self, v, relax: float = 1.0) -> np.ndarray:
+        """Current driving cost per cell (inf = blocked), for callers that choose their own goals.
+        `relax` shrinks the clearance around obstacles; the safety supervisor still has the last word."""
+        if self.hits is None:
+            self._setup(v)
+        self._integrate(v)
+        return self._cost(relax)
 
     # ---- route -------------------------------------------------------------------------------
     def _cost(self, relax: float) -> np.ndarray:
@@ -239,6 +248,7 @@ class LocalPlanner:
     def _replan(self, v, goal) -> None:
         """Keep the current route while it is still good: every needless turn costs traction."""
         here = (v.x, v.y)
+        self.hits *= FORGET  # the estimate drifts, so an old hit is no longer where it was drawn
         cost = self._cost(1.0)
         if self.path:
             k = self._nearest(v)

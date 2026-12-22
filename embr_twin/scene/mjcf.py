@@ -48,7 +48,13 @@ def scene_xml(scene: SceneSample, goal: tuple[float, float] = (0.0, 0.0), free_c
         geom = (f'type="ellipsoid" size="{k.rx:.3f} {k.ry:.3f} {k.rz:.3f}" '
                 f'friction="{k.friction:.2f} 0.005 0.0001"')
         if free:
-            out.append(f'<body name="obs_rock{i}" pos="{k.x:.3f} {k.y:.3f} {k.z:.3f}" euler="0 0 {k.yaw:.3f}">'
+            if k.rolling > 0:
+                # condim 6 gives rolling resistance; without it a smooth ellipsoid rolls off like a wheel.
+                # priority 2 beats the ground's 1, so the rock's own values decide its ground contacts.
+                roll = k.rolling * min(k.rx, k.ry)
+                geom = (f'type="ellipsoid" size="{k.rx:.3f} {k.ry:.3f} {k.rz:.3f}" condim="6" priority="2" '
+                        f'friction="{k.friction:.2f} {roll:.4f} {roll:.4f}"')
+            out.append(f'<body name="obs_rock{i}" pos="{k.x:.3f} {k.y:.3f} {k.z if k.z_drop is None else k.z_drop:.3f}" euler="0 0 {k.yaw:.3f}">'
                        f'<freejoint/><geom name="obs_rock{i}" {geom} mass="{k.mass:.3f}" rgba="{FREE_ROCK_RGBA}" '
                        'contype="3" conaffinity="3" group="0"/></body>')
         else:
@@ -56,7 +62,8 @@ def scene_xml(scene: SceneSample, goal: tuple[float, float] = (0.0, 0.0), free_c
                        f'euler="0 0 {k.yaw:.3f}" rgba="{ROCK_RGBA}" contype="1" conaffinity="2" group="0"/>')
     for i, g in enumerate(scene.logs):
         dx, dy = 0.5 * g.length * math.cos(g.yaw), 0.5 * g.length * math.sin(g.yaw)
+        z0, z1 = (g.z, g.z) if g.z0 is None else (g.z0, g.z1)
         out.append(f'<geom name="obs_log{i}" type="capsule" size="{g.radius:.3f}" '
-                   f'fromto="{g.x - dx:.3f} {g.y - dy:.3f} {g.z:.3f} {g.x + dx:.3f} {g.y + dy:.3f} {g.z:.3f}" '
+                   f'fromto="{g.x - dx:.3f} {g.y - dy:.3f} {z0:.3f} {g.x + dx:.3f} {g.y + dy:.3f} {z1:.3f}" '
                    f'rgba="{LOG_RGBA}" friction="0.7 0.005 0.0001" contype="1" conaffinity="2" group="0"/>')
     return "\n    ".join(out)

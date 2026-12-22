@@ -128,6 +128,7 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--policy", default="planner", help="'planner', 'baseline' or a trained model.zip")
     ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--prior", default="quail_ridge_v0", help="scene prior; quail_ridge_dtm_v1 uses the 1 m lidar ground")
     ap.add_argument("--overview", action="store_true", help="also show the whole AOI, scaled 1:50, beside the patch")
     ap.add_argument("--auto-next", action="store_true", help="start a new episode 3 s after one ends")
     ap.add_argument("--seconds", type=float, default=0, help="exit after this long (0 = run until Ctrl-C)")
@@ -139,8 +140,8 @@ def main(argv=None) -> int:
     from embr_twin.control.authority import CommandRefused
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
-    dem = DEM.load()
-    env = QuailRidgeNavEnv(EnvConfig(rover=a.rover, max_episode_s=600.0), dem)
+    env = QuailRidgeNavEnv(EnvConfig(rover=a.rover, scene_prior=a.prior, max_episode_s=600.0))
+    dem = env.dem
     # The viewer drives through the same runner as the API: one authority, one safety path. Its own
     # loop below calls tick(); the runner's thread is not started, so there is one simulation writer.
     runner = SimRunner(policy=a.policy, env=env, mode="hold")
@@ -168,7 +169,7 @@ def main(argv=None) -> int:
 
     def show_overview() -> None:
         scale = 1 / 50.0
-        v, f, c = terrain_mesh(dem.heights - dem.heights.min(), dem.grid.dx, stride=2)
+        v, f, c = terrain_mesh(dem.heights - dem.heights.min(), dem.grid.dx, stride=max(1, int(20 / dem.grid.dx)))
         v *= scale
         v[:, 0] += 90.0
         server.scene.add_mesh_trimesh("/aoi_overview", _trimesh(v, f, c))

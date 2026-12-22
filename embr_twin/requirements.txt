@@ -1,7 +1,7 @@
 # Python packages for the digital-twin pipeline (terrain sim, training, visuals).
 # The rover simulator itself (embr_local_sim) comes from EMBR-AutoBot:
 #   pip install -e embr_autonomy/simulation/mujoco
-mujoco>=3.2
+mujoco>=3.2,<4  # upstream pins below 4; checked with 3.17.0
 numpy>=1.26
 gymnasium>=1.0
 stable-baselines3>=2.3

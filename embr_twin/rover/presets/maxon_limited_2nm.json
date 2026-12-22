@@ -11,6 +11,6 @@
   },
   "chassis_mass_kg": null,
   "max_speed_cap_m_s": 0.35,
-  "notes": "Datasheet drivetrain (18.7 N*m available per wheel) with a 2 N*m software limit and the upstream 0.35 m/s cap. The limit is a DESIGN choice, not a measurement: skid turning needs about mu*m*g*L*r/(4*B) per wheel, 1.4 N*m at friction 0.9 and 5.2 kg, while the upstream 0.5 N*m cannot turn the rover in place above friction 0.4 (checks/turning.py). Chassis mass is still the 4 kg ASSUMED value; the needed torque scales with the real mass.",
+  "notes": "Datasheet drivetrain (18.7 N*m available per wheel) with a 2 N*m software limit and the upstream 0.35 m/s cap. The limit is a DESIGN choice, not a measurement: it leaves torque for climbing and for freeing a wheel, while staying far below the gearbox limit. It does not make the simulated rover turn faster on flat ground (checks/turning.py). Chassis mass is still the 4 kg ASSUMED value.",
   "software_torque_limit_nm": 2.0
 }

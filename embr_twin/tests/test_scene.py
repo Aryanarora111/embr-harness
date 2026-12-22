@@ -142,3 +142,31 @@ def test_env_runs_on_sampled_world_with_lidar_in_obs():
     assert np.all((lid > 0) & (lid <= 1.0 + 1e-6))
     # the heightmap comes from the belief DEM, not the true ground
     assert env.belief is not env._tsim.patch
+
+
+def _worlds(name, seed=5, sigma_deg=0.0):
+    d = DEM.load()
+    p = d.patch(*d.waypoint_EN("quail_ridge_est"), half_size=40.0, spacing=0.5)
+    return ScenePrior.load(name).sample(p, np.random.default_rng(seed), keep_clear=[(10.0, 5.0)])
+
+
+def test_v1_keeps_the_objects_of_v0_and_changes_only_their_support():
+    a, b = _worlds("quail_ridge_v0"), _worlds("quail_ridge_v1")
+    assert np.array_equal(a.truth.heights_local, b.truth.heights_local)
+    assert [(r.x, r.y, r.rx, r.mass) for r in a.rocks] == [(r.x, r.y, r.rx, r.mass) for r in b.rocks]
+    assert [(g.x, g.y, g.length, g.yaw) for g in a.logs] == [(g.x, g.y, g.length, g.yaw) for g in b.logs]
+    loose = [i for i, (r, q) in enumerate(zip(a.rocks, b.rocks)) if r.free and not q.free]
+    assert loose == [r["rock"] for r in b.reclassified] and not a.reclassified  # every change is on record
+    assert all(r["slope_deg"] >= 10.0 for r in b.reclassified)
+
+
+def test_v1_objects_rest_on_the_true_ground():
+    s = _worlds("quail_ridge_v1")
+    h = s.truth.height_local
+    assert s.logs and s.rocks
+    for g in s.logs:
+        gaps = [g.z0 + (g.z1 - g.z0) * (t + 0.5) - 0.6 * g.radius
+                - h(g.x + t * g.length * np.cos(g.yaw), g.y + t * g.length * np.sin(g.yaw)) for t in np.linspace(-0.5, 0.5, 9)]
+        assert min(gaps) == pytest.approx(0.0, abs=1e-6)  # touches, never sinks past its bedding
+    for r in s.rocks:
+        assert r.z - r.rz < h(r.x, r.y)  # the anchored height is always partly in the ground
