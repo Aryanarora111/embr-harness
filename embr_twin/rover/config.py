@@ -52,6 +52,7 @@ class RoverConfig:
     drivetrain: DrivetrainSpec | None = None  # None: keep the body's bundled torque/speed
     chassis_mass_kg: float | None = None      # None: keep the body's bundled mass
     max_speed_cap_m_s: float | None = None    # operational cap below the drivetrain limit
+    software_torque_limit_nm: float | None = None  # controller current limit per wheel, below the hardware
     notes: str = ""
     extra_overrides: dict[str, Any] = field(default_factory=dict)
 
@@ -88,6 +89,8 @@ class RoverConfig:
         ov: dict[str, Any] = {}
         if self.drivetrain is not None:
             torque = self.drivetrain.wheel_torque_nm()
+            if self.software_torque_limit_nm is not None:
+                torque = min(torque, self.software_torque_limit_nm)
             vmax = self.drivetrain.wheel_speed_rad_s() * base.wheel_radius
             ov["max_wheel_torque"] = torque
             ov["max_vx"] = vmax

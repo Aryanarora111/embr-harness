@@ -9,10 +9,14 @@ Endpoints (JSON):
                                last command, safety interventions, outcome
   GET  /scene                  goal, patch centre, sampled scene summary and object lists
   GET  /terrain?stride=4       true heights of the current patch (row 0 north) + spacing
-  POST /reset   {"seed": 1, "centre": [E, N]?, "goal": [x, y]?}
-  POST /mode    {"mode": "auto" | "manual"}
-  POST /command {"vx": 0.2, "wz": 0.0}     (manual mode; -1..1 of the rover limits)
-  POST /estop   {"on": true}               latches zero commands until {"on": false}
+  POST /reset   {"seed": 1, "mode": "hold"?, "centre": [E, N]?, "goal": [x, y]?}
+  POST /mode    {"mode": "auto" | "manual" | "hold"}
+  POST /command {"vx": 0.2, "wz": 0.0, "generation": 3}   manual mode; -1..1 of the rover limits.
+                Expires after 0.3 s, so a client repeats it at 5 Hz or more while a key is held.
+                `generation` is optional; one that is out of date is refused.
+  POST /estop   {"on": true}               latches; {"on": false} releases into hold, never into motion
+  POST /rearm   {}                         clear a latched safety fault if the sensors are valid again
+All commands go through control/authority.py and rl/safety.py, the same path the viewer uses.
 Every value comes from the running MuJoCo simulation; nothing is invented by the API.
 """
 from __future__ import annotations
@@ -27,25 +31,31 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from embr_twin.control.authority import CommandRefused
+
 
 class SimRunner:
-    """Owns the environment and steps it in real time on a background thread."""
+    """Owns the environment and is its only writer. Steps it in real time on one thread.
 
-    def __init__(self, policy: str = "baseline", rover: str = "upstream_default", prior: str | None = "quail_ridge_v0",
-                 speed: float = 1.0) -> None:
+    `control` is the single authority for motion (audit P0-03). After an episode ends the physics
+    keeps running with zero demand, but the finished episode is never stepped again."""
+
+    def __init__(self, policy: str = "planner", rover: str = "upstream_default", prior: str | None = "quail_ridge_v0",
+                 speed: float = 1.0, mode: str = "auto", env=None) -> None:
+        from embr_twin.control.authority import CommandAuthority
         from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
         from embr_twin.rl.evaluate import load_policy
 
-        self.env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior, max_episode_s=600.0))
-        self.policy, self.policy_name = load_policy(policy), policy
-        self.lock = threading.Lock()
-        self.mode, self.estop, self.speed = "auto", False, speed
-        self.manual = np.zeros(2, dtype=np.float32)
-        self.last_action = np.zeros(2, dtype=np.float32)
-        self.last_info: dict = {}
-        self.obs, self.reset_info = self.env.reset(seed=0)
+        self.env = env or QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior, max_episode_s=600.0))
+        self.policy, self.policy_name = load_policy(policy) if isinstance(policy, str) else policy, str(policy)
+        self.lock = threading.RLock()
+        self.speed = speed
+        self.control = CommandAuthority()
+        self.last_decision = None
+        self.reset(seed=0, mode=mode)
         self._stop = threading.Event()
         self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.error: str | None = None
 
     def start(self) -> "SimRunner":
         self.thread.start()
@@ -53,43 +63,88 @@ class SimRunner:
 
     def stop(self) -> None:
         self._stop.set()
-        self.thread.join(timeout=5)
+        if self.thread.is_alive():
+            self.thread.join(timeout=5)
+
+    def sim_time(self) -> float:
+        return float(self.env._sens.sim_time)
+
+    def tick(self) -> None:
+        """One action period: decide who commands, then move the simulation."""
+        from embr_twin.autonomy.view import choose_action
+
+        with self.lock:
+            d = self.control.decide(self.sim_time(), lambda: choose_action(self.policy, self.env, self.obs))
+            self.last_decision = d
+            if d.source in ("terminal", "estop") or self.env.over:
+                self.obs = self.env.coast(hold=d.source != "estop")
+            else:
+                self.assisted |= d.source == "manual"
+                self.obs, _, term, trunc, self.last_info = self.env.step((d.vx, d.wz), source=d.source)
+                if term or trunc:
+                    self.last_info = {**self.last_info, "episode_over": True}
+                    self.control.end_episode(self.last_info["outcome"])
+                elif self.env.supervisor.fault and self.control.mode != "hold":
+                    self.control.set_mode("hold")  # motion needs a re-arm and a new mode request
 
     def _loop(self) -> None:
         period = self.env.cfg.action_period_s
         while not self._stop.is_set():
-            t0 = time.time()
-            with self.lock:
-                if self.estop:
-                    act = np.zeros(2, dtype=np.float32)
-                elif self.mode == "manual":
-                    act = self.manual.copy()
-                else:
-                    act, _ = self.policy.predict(self.obs, deterministic=True)
-                self.obs, _, term, trunc, self.last_info = self.env.step(act)
-                self.last_action = np.asarray(act, dtype=np.float32)
-                if (term or trunc) and self.mode == "auto":
-                    self.last_info = {**self.last_info, "episode_over": True}
-            time.sleep(max(0.0, period / self.speed - (time.time() - t0)))
+            t0 = time.monotonic()
+            try:
+                self.tick()
+            except Exception as e:  # noqa: BLE001 - a dead loop must be visible, not silent
+                self.error = f"{type(e).__name__}: {e}"
+                self.control.set_estop(True)
+                raise
+            self._stop.wait(max(0.0, period / self.speed - (time.monotonic() - t0)))
+
+    def command(self, vx, wz, generation=None) -> tuple[float, float]:
+        with self.lock:
+            if self.env.supervisor.fault:
+                raise CommandRefused(f"safety fault: {self.env.supervisor.fault}")
+            return self.control.submit(vx, wz, self.sim_time(), generation)
+
+    def set_mode(self, mode: str) -> int:
+        with self.lock:
+            if mode != "hold" and self.env.supervisor.fault:
+                raise CommandRefused(f"safety fault: {self.env.supervisor.fault}; re-arm first")
+            return self.control.set_mode(mode)
+
+    def set_estop(self, on: bool) -> None:
+        self.control.set_estop(on)  # no lock: must not wait for a physics step to finish
+        with self.lock:
+            pass
+
+    def rearm(self) -> bool:
+        from embr_twin.rl.safety import SafetyInput
+
+        with self.lock:
+            return self.env.supervisor.rearm(SafetyInput.from_sensors(self.env._sens))
 
     # ---- views ------------------------------------------------------------------------------
     def state(self) -> dict:
         with self.lock:
             gt, sens = self.env._tsim.sim.snapshot()
             ex, ey, eyaw = self.env.estimated_pose()
-            info = self.last_info
+            info, d = self.last_info, self.last_decision
             return {
-                "sim_time": float(gt.sim_time), "mode": self.mode, "estop": self.estop, "policy": self.policy_name,
+                "sim_time": float(gt.sim_time), **self.control.snapshot(), "policy": self.policy_name,
+                "command_source": d.source if d else None, "command_reason": d.reason if d else None,
+                "runner_error": self.error, "safety_fault": self.env.supervisor.fault,
+                "safety_reason": self.env.supervisor.reason, "start": self.env.start.to_dict(),
                 "truth_pose_LABEL": "TRUTH - display/evaluation only, never fed to autonomy",
                 "truth_pose": {"x": gt.root_pos[0], "y": gt.root_pos[1], "z": gt.root_pos[2], "yaw": gt.yaw,
                                "roll": gt.roll, "pitch": gt.pitch},
                 "estimated_pose": {"x": ex, "y": ey, "yaw": eyaw},
                 "imu_quat_wxyz": list(sens.imu_quat_wxyz),
-                "lidar": {"ranges": list(sens.lidar_ranges), "angles": list(sens.lidar_angles),
+                "lidar": {"fault": self.env.lidar_fault(), "ranges": list(sens.lidar_ranges), "angles": list(sens.lidar_angles),
                           "max_range": sens.lidar_max_range},
                 "thermal_c": list(sens.thermal_c),
-                "last_action": self.last_action.tolist(),
+                "last_action": [d.vx, d.wz] if d else [0.0, 0.0],
+                "applied_m_s_rad_s": list(self.env.last_applied), "true_speed_m_s_LABEL_TRUTH": gt.actual_vx_body,
                 "distance_to_goal": info.get("distance"), "outcome": info.get("outcome"),
+                "assisted": self.assisted,
                 "safety_interventions": info.get("safety_interventions", 0),
                 "obstacle_contacts": info.get("obstacle_contacts", []),
                 "odometry_error_m": info.get("odometry_error_m"),
@@ -113,16 +168,20 @@ class SimRunner:
             return {"spacing_m": p.spacing * stride, "half_size_m": p.half_size, "row0": "north",
                     "heights": np.round(h, 3).tolist()}
 
-    def reset(self, seed: int = 0, centre=None, goal=None) -> dict:
+    def reset(self, seed: int = 0, centre=None, goal=None, mode: str = "hold") -> dict:
         with self.lock:
+            from embr_twin.autonomy.view import start_episode
+
             opts = {}
             if centre is not None:
                 opts["centre"] = tuple(centre)
             if goal is not None:
                 opts["goal"] = tuple(goal)
             self.obs, self.reset_info = self.env.reset(seed=int(seed), options=opts)
-            self.last_info = {}
-            return {"ok": True, "goal": self.env.goal.tolist(), "scene": self.reset_info.get("scene")}
+            self.last_info, self.last_decision, self.assisted = {}, None, False
+            start_episode(self.policy)
+            self.control.new_episode(mode)
+            return {"ok": True, **self.control.snapshot(), "goal": self.env.goal.tolist(), "scene": self.reset_info.get("scene")}
 
 
 def make_handler(runner: SimRunner):
@@ -157,27 +216,31 @@ def make_handler(runner: SimRunner):
                 body = json.loads(self.rfile.read(n) or b"{}")
             except json.JSONDecodeError:
                 return self._send(400, {"error": "invalid JSON"})
+            if not isinstance(body, dict):
+                return self._send(400, {"error": "body must be a JSON object"})
             p = urlparse(self.path).path
-            if p == "/reset":
-                return self._send(200, runner.reset(body.get("seed", 0), body.get("centre"), body.get("goal")))
-            if p == "/mode":
-                if body.get("mode") not in ("auto", "manual"):
-                    return self._send(400, {"error": "mode must be auto or manual"})
-                with runner.lock:
-                    runner.mode = body["mode"]
-                    runner.manual[:] = 0
-                return self._send(200, {"ok": True, "mode": runner.mode})
-            if p == "/command":
-                if runner.mode != "manual":
-                    return self._send(409, {"error": "switch to manual mode first"})
-                vx, wz = float(body.get("vx", 0.0)), float(body.get("wz", 0.0))
-                with runner.lock:
-                    runner.manual[:] = np.clip([vx, wz], -1, 1)
-                return self._send(200, {"ok": True, "command": runner.manual.tolist()})
-            if p == "/estop":
-                with runner.lock:
-                    runner.estop = bool(body.get("on", True))
-                return self._send(200, {"ok": True, "estop": runner.estop})
+            try:
+                if p == "/reset":
+                    return self._send(200, runner.reset(body.get("seed", 0), body.get("centre"), body.get("goal"),
+                                                        body.get("mode", "hold")))
+                if p == "/mode":
+                    g = runner.set_mode(body.get("mode"))
+                    return self._send(200, {"ok": True, "mode": runner.control.mode, "generation": g})
+                if p == "/command":
+                    c = runner.command(body.get("vx", 0.0), body.get("wz", 0.0), body.get("generation"))
+                    return self._send(200, {"ok": True, "command": list(c), "expires_s": runner.control.ttl})
+                if p == "/estop":
+                    if not isinstance(body.get("on", True), bool):
+                        return self._send(400, {"error": "on must be true or false"})
+                    runner.set_estop(body.get("on", True))
+                    return self._send(200, {"ok": True, **runner.control.snapshot()})
+                if p == "/rearm":
+                    ok = runner.rearm()
+                    return self._send(200 if ok else 409, {"ok": ok, "safety_fault": runner.env.supervisor.fault})
+            except CommandRefused as e:
+                return self._send(e.status, {"error": str(e)})
+            except (TypeError, ValueError) as e:
+                return self._send(400, {"error": f"bad request: {e}"})
             return self._send(404, {"error": "not found"})
 
     return H
@@ -194,13 +257,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--policy", default="baseline")
+    ap.add_argument("--policy", default="planner")
     ap.add_argument("--rover", default="upstream_default")
     ap.add_argument("--prior", default="quail_ridge_v0")
     a = ap.parse_args(argv)
     srv, runner = serve(a.port, a.host, policy=a.policy, rover=a.rover,
                         prior=None if a.prior == "none" else a.prior)
-    print(f"[embr-api] http://{a.host}:{a.port}  (GET /state /scene /terrain; POST /reset /mode /command /estop)")
+    print(f"[embr-api] http://{a.host}:{a.port}  (GET /state /scene /terrain; POST /reset /mode /command /estop /rearm)")
     try:
         while True:
             time.sleep(1)

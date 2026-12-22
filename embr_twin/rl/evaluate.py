@@ -14,6 +14,7 @@ import numpy as np
 
 from embr_harness.reference.stats import wilson
 
+from embr_twin.autonomy.view import choose_action, start_episode
 from embr_twin.rl.baseline import HeadingController
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
@@ -21,9 +22,13 @@ EVAL_SEED_BASE = 1_000_000  # never used for training resets
 
 
 def load_policy(spec: str):
-    """'baseline', a model.zip path, or 'hybrid:<model.zip>'."""
+    """'baseline', 'planner', a model.zip path, or 'hybrid:<model.zip>'."""
     if spec == "baseline":
         return HeadingController()
+    if spec == "planner":
+        from embr_twin.autonomy.planner import LocalPlanner
+
+        return LocalPlanner()
     if spec.startswith("hybrid:"):
         from embr_twin.rl.hybrid import HybridPolicy
 
@@ -40,9 +45,10 @@ def evaluate(policy, episodes: int, config: EnvConfig | None = None, seed_base: 
     outcomes, times, returns = Counter(), [], []
     for i in range(episodes):
         obs, info = env.reset(seed=seed_base + i)
+        start_episode(policy)
         done, ret = False, 0.0
         while not done:
-            act, _ = policy.predict(obs, deterministic=True)
+            act = choose_action(policy, env, obs)
             obs, r, term, trunc, info = env.step(act)
             ret += r
             done = term or trunc

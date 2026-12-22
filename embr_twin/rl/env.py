@@ -38,8 +38,12 @@ from embr_local_sim.types import DriveCommand
 from embr_twin.geo.dem import DEM
 from embr_twin.scene.mjcf import scene_xml
 from embr_twin.scene.priors import ScenePrior
+from embr_twin.autonomy.view import MissionView
+from embr_twin.control.drive_loop import DriveLoop
 from embr_twin.rl.estimator import PoseEstimator
-from embr_twin.rl.safety import SafetySupervisor
+from embr_twin.rl.safety import SafetyInput, SafetySupervisor, scan_fault
+from embr_twin.sensors.frames import roll_pitch
+from embr_twin.sensors.gnss import GnssReceiver
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim.terrain_sim import TerrainSim
 
@@ -47,6 +51,8 @@ from embr_twin.sim.terrain_sim import TerrainSim
 # while the goal is not reached. Chosen as ~3x GNSS sigma over 10 s; a DESIGN value, not measured.
 STUCK_WINDOW_S = 10.0
 STUCK_DISPLACEMENT_M = 0.3
+FAULT_END_S = 2.0  # an autonomous episode ends this long after the supervisor latched a fault
+UNKNOWN_RANGE = -1.0  # observation value of a lidar ray without a valid measurement (never "clear")
 
 
 @dataclass
@@ -66,7 +72,8 @@ class EnvConfig:
     max_patch_slope_deg: float = 35.0
     hmap_n: int = 7
     hmap_spacing: float = 1.0
-    settle_s: float = 0.6
+    settle_s: float = 0.6  # legacy placement only; support placement waits until still (max 3 s)
+    placement: str = "support"  # "legacy": the pre-audit reset, for regression comparison
     scene_prior: str | None = "quail_ridge_v0"  # None: exact DEM, no objects
     scene_objects: bool = True
     scene_terrain_error: bool = True
@@ -74,6 +81,7 @@ class EnvConfig:
     safety: bool = True
     gnss: bool = True  # False: odometry-only dead reckoning
     gnss_sigma_m: float = 1.0  # used when the scene prior gives none
+    drive_loop: bool = True  # integral speed loop (control/drive_loop.py); False: upstream P-only loop
 
 
 class QuailRidgeNavEnv(gym.Env):
@@ -159,7 +167,8 @@ class QuailRidgeNavEnv(gym.Env):
             self.scene, truth, xml = None, patch, ""
         if self._tsim is None or self.prior is not None or self._tsim.objects_xml:
             self._tsim = TerrainSim(truth, rover=self.rover_config(), seed=int(seed or 0),
-                                    settle_s=self.cfg.settle_s, objects_xml=xml, heat=heat, extra_overrides=extra)
+                                    settle_s=self.cfg.settle_s, placement=self.cfg.placement,
+                                    drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
         else:
             self._tsim.set_patch(truth)
         if self.scene is not None and self.scene.sensor_noise:
@@ -167,39 +176,80 @@ class QuailRidgeNavEnv(gym.Env):
             sm.encoder_noise_std = self.scene.sensor_noise.get("encoder_noise_rad", 0.0)
             sm.imu_gyro_noise_std = self.scene.sensor_noise.get("gyro_noise_rad_s", 0.0)
             sm.imu_acc_noise_std = self.scene.sensor_noise.get("accel_noise_m_s2", 0.0)
-        self._tsim.reset(0.0, 0.0, yaw)
         self._spawn = (0.0, 0.0, yaw)
+        self.estimator = PoseEstimator()
+        self.estimator.reset(self._spawn)  # surveyed start pose; settling motion comes from the sensors
+        self._tsim.reset(0.0, 0.0, yaw, on_tick=self.estimator.predict)
+        self.start = self._tsim.start_report
         sig = (self.scene.sensor_noise.get("gnss_sigma_m") if self.scene is not None and self.scene.sensor_noise
                else None) or self.cfg.gnss_sigma_m
-        self.estimator = PoseEstimator(sig if self.cfg.gnss else None,
-                                       rng=np.random.default_rng(int(self.np_random.integers(1 << 62))))
-        self.estimator.reset(self._spawn)
-        self._pose = self._spawn
+        self.gnss = GnssReceiver(sig, rng=np.random.default_rng(int(self.np_random.integers(1 << 62))))
+        self.gnss.outage = not self.cfg.gnss
+        self._sens = self._tsim.sim.snapshot()[1]
+        self.gnss.start(self._sens.sim_time)
+        self._fix, self._odom_total, self._over = None, 0.0, False
+        self.drive = DriveLoop(self._tsim.params)
         self.supervisor.reset()
-        self._last_odom = None
         self.t = 0.0
+        self.last_applied = (0.0, 0.0)
         gt = self._tsim.sim.snapshot()[0]
         self._prev_dist = self._dist(gt)
         self.patch = patch
         info = {"patch_centre_EN": (patch.centre_E, patch.centre_N), "goal": self.goal.tolist(),
                 "roughness_m": patch.roughness_m, "max_patch_slope_deg": patch.max_slope_deg(),
-                "scene": self.scene.summary() if self.scene else None}
+                "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict()}
         self._contact_steps = 0
         self._max_tilt, self._path_len, self._stuck = 0.0, 0.0, False
         self._trail = collections.deque(maxlen=int(round(STUCK_WINDOW_S / self.cfg.action_period_s)) + 1)
         self._trail.append(tuple(gt.root_pos[:2]))
         return self._obs(gt), info
 
-    def step(self, action):
-        a = np.clip(np.asarray(action, dtype=float), -1.0, 1.0)
-        p = self._tsim.params
-        vx, wz = float(a[0]) * p.max_vx, float(a[1]) * p.max_wz
-        if self.cfg.safety:
-            sens = self._tsim.sim.snapshot()[1]
-            roll, pitch = _roll_pitch(sens.imu_quat_wxyz)
-            vx, wz = self.supervisor.filter(vx, wz, roll, pitch, sens.lidar_ranges, sens.lidar_angles)
-        cmd = DriveCommand(vx, wz, 0.0, "rl")
-        gt = self._tsim.sim.run_for(self.cfg.action_period_s, cmd)
+    def _advance(self, vx: float, wz: float, source: str, hold: bool = True):
+        """Run one action period. Safety, the speed loop and the estimator run every control tick."""
+        sim, p = self._tsim.sim, self._tsim.params
+        dt, acted, hits = 1.0 / p.control_hz, False, set()
+        for _ in range(int(round(self.cfg.action_period_s * p.control_hz))):
+            sens = self._sens
+            ax, aw = vx, wz
+            if self.cfg.safety:
+                ax, aw = self.supervisor.filter(vx, wz, SafetyInput.from_sensors(sens, self.estimator.forward_m),
+                                                manual=source == "manual")
+                acted |= not (math.isclose(ax, vx) and math.isclose(aw, wz))
+            if self.cfg.drive_loop and hold:
+                ax, aw = self.drive.step(ax, aw, sens, dt)
+            else:
+                self.drive.reset()
+            sim.drive(ax, aw, source=source)
+            gt = sim.step_control_tick()
+            self._sens = sim.snapshot()[1]
+            self.estimator.predict(self._sens)
+            self._odom_total += abs(self.estimator.forward_m)
+            fix = self.gnss.sample(gt.sim_time, gt.root_pos[:2])
+            if fix is not None:
+                self._fix = fix
+                self.estimator.correct(fix)
+            if self.scene is not None:
+                hits.update(self._tsim.obstacle_contacts())
+        self.supervisor.interventions += acted
+        self.last_applied = (ax, aw)
+        return gt, sorted(hits)
+
+    @property
+    def over(self) -> bool:
+        return self._over
+
+    def coast(self, hold: bool = True) -> np.ndarray:
+        """Zero demand for one action period without touching the episode record (after it is over,
+        or while nobody has authority). `hold=False` also drops the speed loop, as an e-stop does."""
+        gt, _ = self._advance(0.0, 0.0, "hold", hold)
+        return self._obs(gt)
+
+    def step(self, action, source: str = "auto"):
+        if self._over:
+            raise RuntimeError("episode is over; call reset() (use coast() to keep the physics running)")
+        a = np.asarray(action, dtype=float)
+        a = np.clip(a, -1.0, 1.0) if np.isfinite(a).all() else np.zeros(2)
+        gt, hits = self._advance(float(a[0]) * self._tsim.request_max_vx, float(a[1]) * self._tsim.request_max_wz, source)
         self.t += self.cfg.action_period_s
         d = self._dist(gt)
         reward = (self._prev_dist - d) - 0.01
@@ -213,7 +263,6 @@ class QuailRidgeNavEnv(gym.Env):
                 and np.hypot(xy[0] - self._trail[0][0], xy[1] - self._trail[0][1]) < STUCK_DISPLACEMENT_M):
             self._stuck = True
         reward -= 0.5 * max(0.0, tilt - 0.35)
-        hits = self._tsim.obstacle_contacts() if self.scene is not None else []
         anchored = [h for h in hits if not self._tsim.is_free(h)]
         if anchored:
             reward -= 0.05
@@ -221,7 +270,9 @@ class QuailRidgeNavEnv(gym.Env):
         x, y, _ = gt.root_pos
         lim = self.cfg.patch_half - 1.5
         terminated, outcome = False, None
-        if not self._tsim.sim.finite():
+        if not self.start.valid:
+            terminated, outcome = True, "invalid_start"
+        elif not self._tsim.sim.finite():
             terminated, outcome = True, "nonfinite"
             reward -= 10.0
         elif d < self.cfg.goal_tolerance:
@@ -233,39 +284,59 @@ class QuailRidgeNavEnv(gym.Env):
         elif abs(x) > lim or abs(y) > lim:
             terminated, outcome = True, "left_patch"
             reward -= 10.0
+        elif self.supervisor.fault and self._sens.sim_time - self.supervisor.fault_time >= FAULT_END_S:
+            terminated, outcome = True, "fault_stop"
+            reward -= 5.0
         truncated = (not terminated) and self.t >= self.cfg.max_episode_s
         if truncated:
             outcome = "timeout"
+        self._over = terminated or truncated
+        obs = self._obs(gt)
         info = {"distance": d, "outcome": outcome, "sim_time": self.t, "obstacle_contacts": hits,
                 "contact_steps": self._contact_steps, "safety_interventions": self.supervisor.interventions,
                 "odometry_error_m": self._odom_error(gt), "max_tilt_rad": self._max_tilt,
-                "path_length_m": self._path_len, "stuck": self._stuck}
-        return self._obs(gt), float(reward), terminated, truncated, info
+                "path_length_m": self._path_len, "stuck": self._stuck, "safety_reason": self.supervisor.reason,
+                "safety_fault": self.supervisor.fault, "true_speed_m_s": gt.actual_vx_body}
+        return obs, float(reward), terminated, truncated, info
 
     # ------------------------------------------------------------------------------------
     def _dist(self, gt) -> float:
         return float(math.hypot(self.goal[0] - gt.root_pos[0], self.goal[1] - gt.root_pos[1]))
 
     def estimated_pose(self, sens=None) -> tuple[float, float, float]:
-        """Latest pose estimate (odometry + GNSS). Updated once per observation."""
-        return self._pose
+        """Latest pose estimate (wheels + gyro + GNSS), updated every control tick."""
+        return self.estimator.pose
 
     def _odom_error(self, gt) -> float:
-        ex, ey, _ = self._pose
+        ex, ey, _ = self.estimator.pose
         return float(math.hypot(ex - gt.root_pos[0], ey - gt.root_pos[1]))
 
-    def _obs(self, gt) -> np.ndarray:
-        sens = self._tsim.sim.snapshot()[1]
-        # GNSS is a sensor: its fix is the true position plus noise, generated inside the estimator.
-        self._pose = self.estimator.update(sens, self.cfg.action_period_s if self._last_odom is not None else 0.0,
-                                           (gt.root_pos[0], gt.root_pos[1]))
-        x, y, yaw = self._pose
-        roll, pitch = _roll_pitch(sens.imu_quat_wxyz)
-        odo = (sens.wheel_odom_x, sens.wheel_odom_y)
-        vx = 0.0 if self._last_odom is None else math.hypot(odo[0] - self._last_odom[0],
-                                                           odo[1] - self._last_odom[1]) / self.cfg.action_period_s
-        self._last_odom = odo
-        wz = float(sens.imu_angvel_body[2])
+    def lidar_fault(self) -> str | None:
+        q = self._sens
+        return scan_fault(q.lidar_ranges, q.lidar_angles, q.lidar_stamp_sim, q.sim_time, q.lidar_valid,
+                          q.lidar_max_range, self.n_lidar, self.supervisor.max_scan_age_s)
+
+    def view(self) -> MissionView:
+        """What autonomy may know right now. Copies only; no simulator objects."""
+        q, e = self._sens, self.estimator
+        roll, pitch = roll_pitch(q.imu_quat_wxyz)
+        ok = self.lidar_fault() is None
+        return MissionView(
+            t=q.sim_time, x=e.x, y=e.y, yaw=e.yaw, pose_sigma_m=e.sigma_m, roll=roll, pitch=pitch, speed=e.v,
+            yaw_rate=float(q.imu_angvel_body[2]), odom_total_m=self._odom_total, gnss_fix=self._fix,
+            lidar_ranges=np.array(q.lidar_ranges if ok else [], float),
+            lidar_angles=np.array(q.lidar_angles if ok else [], float), lidar_valid=ok,
+            lidar_max_range=q.lidar_max_range, thermal_c=np.array(q.thermal_c, float),
+            thermal_angles=np.array(q.thermal_angles, float), ambient_c=q.ambient_c, probe_state=q.probe_state,
+            probe_c=q.probe_c, probe_valid=bool(q.probe_valid), prior_map=self.belief,
+            goal=(float(self.goal[0]), float(self.goal[1])), safety_reason=self.supervisor.reason,
+            safety_fault=self.supervisor.fault, max_vx=self._tsim.request_max_vx, max_wz=self._tsim.request_max_wz)
+
+    def _obs(self, gt=None) -> np.ndarray:
+        sens = self._sens
+        x, y, yaw = self.estimator.pose
+        roll, pitch = roll_pitch(sens.imu_quat_wxyz)
+        vx, wz = self.estimator.v, float(sens.imu_angvel_body[2])
         c, s = math.cos(yaw), math.sin(yaw)
         dx, dy = self.goal[0] - x, self.goal[1] - y
         gx, gy = c * dx + s * dy, -s * dx + c * dy
@@ -275,9 +346,9 @@ class QuailRidgeNavEnv(gym.Env):
         b = self.belief  # what the rover was told, not the true ground
         hm = np.array([b.height_local(a, bb) for a, bb in zip(wx, wy)]) - b.height_local(x, y)
         head = [gx / gm, gy / gm, math.hypot(dx, dy) / gm, roll, pitch, vx, wz]
-        lid = np.asarray(sens.lidar_ranges[: self.n_lidar], dtype=float) / max(sens.lidar_max_range, 1e-6)
-        if lid.size < self.n_lidar:
-            lid = np.pad(lid, (0, self.n_lidar - lid.size), constant_values=1.0)
+        # A missing or invalid scan is unknown space: UNKNOWN_RANGE, never max range.
+        lid = (np.full(self.n_lidar, UNKNOWN_RANGE) if self.lidar_fault()
+               else np.asarray(sens.lidar_ranges, dtype=float) / max(sens.lidar_max_range, 1e-6))
         return np.clip(np.concatenate([head, hm, lid]), -10, 10).astype(np.float32)
 
     def rover_config(self) -> RoverConfig:
@@ -290,10 +361,3 @@ class QuailRidgeNavEnv(gym.Env):
 
     def config_dict(self) -> dict:
         return {**asdict(self.cfg), "rover_resolved": self.rover_config().summary()}
-
-
-def _roll_pitch(q) -> tuple[float, float]:
-    w, x, y, z = q
-    roll = math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y))
-    pitch = math.asin(max(-1.0, min(1.0, 2 * (w * y - z * x))))
-    return roll, pitch

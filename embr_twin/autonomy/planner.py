@@ -1,0 +1,284 @@
+"""Local planner: remember what the lidar saw, plan around it, notice when stuck and recover.
+
+Input is a MissionView only. Parts:
+  * obstacle memory: a grid in the estimated frame, filled from lidar hits, cleared by rays that
+    pass through, plus `blocked` cells learned from stalls (rocks below the lidar plane)
+  * route: A* over obstacle, unknown-hazard and prior-map slope cost, replanned once a second
+  * tracking: turn towards a point ahead on the route, then drive
+  * recovery: a stall (wheels stopped under a forward request) or slip (wheels turn, GNSS does not
+    move) backs up over ground just driven, marks what was ahead as blocked and replans
+If there is no route it stops and says so (`status == "no_route"`); it does not push on.
+"""
+from __future__ import annotations
+
+import collections
+import heapq
+import math
+
+import numpy as np
+
+CELL = 0.4
+BODY_HALF = 0.47
+INFLATE_HARD = 0.62
+INFLATE_SOFT = 1.3
+MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
+TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
+_NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
+       (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
+
+
+def _disk(radius_m: float) -> list[tuple[int, int, float]]:
+    k = int(math.ceil(radius_m / CELL))
+    return [(i, j, math.hypot(i, j) * CELL) for i in range(-k, k + 1) for j in range(-k, k + 1)
+            if math.hypot(i, j) * CELL <= radius_m]
+
+
+class LocalPlanner:
+    name = "planner"
+
+    def __init__(self, arrive_m: float = 0.35) -> None:
+        self.arrive_m = arrive_m
+        self.reset()
+
+    def reset(self) -> None:
+        self.status, self.goal = "idle", None
+        self.hits = None
+        self.blocked: list[tuple[float, float, float]] = []  # x, y, radius learned from stalls
+        self.path: list[tuple[float, float]] = []
+        self._next_plan = 0.0
+        self._hist = collections.deque(maxlen=80)
+        self._recover, self._aim, self._aim_until, self._turning, self._ahead = None, None, 0.0, False, 0
+        self.recoveries, self.replans, self._no_route_since = 0, 0, None
+
+    # ---- obstacle memory -------------------------------------------------------------------
+    def _setup(self, view) -> None:
+        p = view.prior_map
+        self.half = p.half_size
+        self.n = int(round(2 * self.half / CELL)) + 1
+        self.hits = np.zeros((self.n, self.n), dtype=np.float32)
+        c = -self.half + CELL * np.arange(self.n)
+        h = np.array([[p.height_local(x, y) for x in c] for y in c])  # row = y ascending
+        gy, gx = np.gradient(h, CELL)
+        slope = np.hypot(gx, gy)
+        self.terrain_cost = 1.0 + 4.0 * np.clip(slope / MAX_ROUTE_SLOPE, 0, 1) ** 2
+        self.steep = slope > MAX_ROUTE_SLOPE
+
+    def _ij(self, x: float, y: float) -> tuple[int, int]:
+        return (min(max(int(round((y + self.half) / CELL)), 0), self.n - 1),
+                min(max(int(round((x + self.half) / CELL)), 0), self.n - 1))
+
+    def _xy(self, i: int, j: int) -> tuple[float, float]:
+        return -self.half + CELL * j, -self.half + CELL * i
+
+    def _integrate(self, v) -> None:
+        if not v.lidar_valid:
+            return
+        lx, ly = v.x + 0.333 * math.cos(v.yaw), v.y + 0.333 * math.sin(v.yaw)
+        for r, a in zip(v.lidar_ranges, v.lidar_angles):
+            ca, sa = math.cos(v.yaw + a), math.sin(v.yaw + a)
+            for d in np.arange(0.4, min(r, 6.0) - 0.5, CELL):
+                i, j = self._ij(lx + d * ca, ly + d * sa)
+                self.hits[i, j] *= 0.9
+            if r < v.lidar_max_range * 0.98:
+                self.hits[self._ij(lx + r * ca, ly + r * sa)] = 1.0
+
+    # ---- route -------------------------------------------------------------------------------
+    def _cost(self, relax: float) -> np.ndarray:
+        cost = self.terrain_cost.copy()
+        cost[self.steep] += 15.0
+        hard, soft = np.zeros_like(cost, bool), np.zeros_like(cost)
+        occ = np.argwhere(self.hits > 0.4)
+        for di, dj, d in _disk(INFLATE_SOFT):
+            i, j = occ[:, 0] + di, occ[:, 1] + dj
+            ok = (i >= 0) & (i < self.n) & (j >= 0) & (j < self.n)
+            if d <= INFLATE_HARD * relax:
+                hard[i[ok], j[ok]] = True
+            else:
+                np.maximum.at(soft, (i[ok], j[ok]), 5.0 * (1 - d / INFLATE_SOFT))
+        for bx, by, br in self.blocked:
+            for di, dj, d in _disk(br + BODY_HALF * relax):
+                i, j = self._ij(bx, by)
+                if 0 <= i + di < self.n and 0 <= j + dj < self.n:
+                    soft[i + di, j + dj] += 25.0
+        edge = int(2.5 / CELL)
+        hard[:edge], hard[-edge:], hard[:, :edge], hard[:, -edge:] = True, True, True, True
+        cost += soft
+        cost[hard] = np.inf
+        return cost
+
+    def _route(self, start, goal, cost) -> list[tuple[float, float]] | None:
+        cost = cost.copy()
+        s, g = self._ij(*start), self._ij(*goal)
+        for di, dj, _ in _disk(0.6):  # the rover is already standing here
+            i, j = s[0] + di, s[1] + dj
+            if 0 <= i < self.n and 0 <= j < self.n and not np.isfinite(cost[i, j]):
+                cost[i, j] = 30.0
+        if not np.isfinite(cost[g]):  # goal cell itself looks occupied: aim for the nearest free cell
+            near = [(d, g[0] + a, g[1] + b) for a, b, d in _disk(1.6)
+                    if 0 <= g[0] + a < self.n and 0 <= g[1] + b < self.n and np.isfinite(cost[g[0] + a, g[1] + b])]
+            if not near:
+                return None
+            g = min(near)[1:]
+        best, parent, heap = {s: 0.0}, {}, [(0.0, s)]
+        done = set()
+        while heap:
+            _, u = heapq.heappop(heap)
+            if u in done:
+                continue
+            if u == g:
+                out = [g]
+                while out[-1] != s:
+                    out.append(parent[out[-1]])
+                return [self._xy(*c) for c in reversed(out)]
+            done.add(u)
+            for di, dj, w in _NB:
+                q = (u[0] + di, u[1] + dj)
+                if not (0 <= q[0] < self.n and 0 <= q[1] < self.n) or not np.isfinite(cost[q]):
+                    continue
+                c = best[u] + w * 0.5 * (cost[u] + cost[q])
+                if c < best.get(q, math.inf):
+                    best[q], parent[q] = c, u
+                    heapq.heappush(heap, (c + math.hypot(q[0] - g[0], q[1] - g[1]), q))
+        return None
+
+    # ---- stall and slip --------------------------------------------------------------------
+    def _stuck(self, v, vx: float, wz: float) -> str | None:
+        self._hist.append((v.t, v.x, v.y, v.odom_total_m, vx, v.gnss_fix, wz, v.yaw))
+        now = [h for h in self._hist if h[0] >= v.t - 3.0]
+        if v.t - now[0][0] >= 2.8:
+            if all(h[4] > 0.15 for h in now) and v.odom_total_m - now[0][3] < 0.12:
+                return "stall"
+            if (all(h[4] == 0 and h[6] * wz > 0 for h in now)
+                    and abs(math.remainder(v.yaw - now[0][7], 2 * math.pi)) < 0.06):
+                return "turn_stall"
+        fixes = {h[5].t: h[5] for h in self._hist if h[5] is not None}
+        f = [fixes[k] for k in sorted(fixes)]
+        if len(f) >= 12:
+            a, b = f[:4], f[-4:]
+            moved = math.hypot(np.mean([q.x for q in b]) - np.mean([q.x for q in a]),
+                               np.mean([q.y for q in b]) - np.mean([q.y for q in a]))
+            forward = sum(h[4] > 0.15 for h in self._hist) / len(self._hist)
+            rolled = v.odom_total_m - self._hist[0][3]
+            if forward > 0.8 and rolled * 0.7 - moved > 1.0 + 1.8 * f[-1].sigma_m:
+                return "slip"
+        return None
+
+    def _start_recovery(self, v, kind: str) -> None:
+        self.recoveries += 1
+        if kind != "turn_stall":
+            self.blocked.append((v.x + 0.75 * math.cos(v.yaw), v.y + 0.75 * math.sin(v.yaw), 0.35))
+        # Alternate the first move, so a second attempt at the same spot is a different one.
+        order = ["back", "turn"] if kind != "turn_stall" else [["back", "turn"], ["ahead", "turn"]][self.recoveries % 2]
+        self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0}
+        self._phase(v)
+        self._hist.clear()
+        self.path = []
+
+    def _phase(self, v) -> None:
+        self._recover.update(t0=v.t, odo=v.odom_total_m, yaw=v.yaw)
+
+    def _recovery_step(self, v) -> tuple[float, float] | None:
+        r = self._recover
+        while r["todo"]:
+            now, moved = r["todo"][0], v.odom_total_m - r["odo"]
+            if now == "turn":
+                if abs(math.remainder(v.yaw - r["yaw"], 2 * math.pi)) < 0.6 and v.t - r["t0"] < 4.0:
+                    return 0.0, r["side"] * TURN_RATE / v.max_wz
+            elif moved < 0.6 and v.t - r["t0"] < 4.0:
+                sign = -1.0 if now == "back" else 1.0
+                if v.t - r["t0"] < 0.3 or v.safety_reason not in ("rear_unseen", "obstacle_ahead"):
+                    return sign, 0.0
+            r["todo"].pop(0)
+            self._phase(v)
+        self._recover, self._next_plan = None, 0.0
+        return None
+
+    # ---- main ------------------------------------------------------------------------------
+    def act(self, view, goal: tuple[float, float] | None = None) -> tuple[float, float]:
+        goal = tuple(goal or view.goal)
+        if self.hits is None:
+            self._setup(view)
+        if goal != self.goal:
+            self.goal, self._next_plan, self.path, self._aim = goal, 0.0, [], None
+        self._integrate(view)
+        if view.safety_fault or not view.lidar_valid:
+            self.status = "sensor_hold"
+            return 0.0, 0.0
+        if math.hypot(goal[0] - view.x, goal[1] - view.y) < self.arrive_m:
+            self.status = "arrived"
+            return 0.0, 0.0
+        if self._recover:
+            self.status = f"recover_{self._recover['kind']}"
+            cmd = self._recovery_step(view)
+            if cmd is not None:
+                return cmd
+        if view.t >= self._next_plan:
+            self._next_plan = view.t + 1.0
+            self._replan(view, goal)
+        if not self.path:
+            self._no_route_since = self._no_route_since if self._no_route_since is not None else view.t
+            self.status = "no_route"
+            # Look around once: a different heading may reveal a gap. Then hold.
+            return (0.0, 0.3) if view.t - self._no_route_since < 12.0 else (0.0, 0.0)
+        self._no_route_since = None
+        self.status = "driving"
+        vx, wz = self._track(view)
+        kind = self._stuck(view, vx, wz)
+        if kind is None and view.safety_reason == "obstacle_ahead" and vx > 0:
+            self._ahead += 1
+            if self._ahead > 10:
+                kind = "blocked"
+        else:
+            self._ahead = 0
+        if kind:
+            self._ahead = 0
+            self._start_recovery(view, kind)
+            return self._recovery_step(view) or (0.0, 0.0)
+        return vx, wz
+
+    def _replan(self, v, goal) -> None:
+        """Keep the current route while it is still good: every needless turn costs traction."""
+        here = (v.x, v.y)
+        cost = self._cost(1.0)
+        if self.path:
+            k = self._nearest(v)
+            old = self._path_cost(cost, self.path[k:])
+            off = math.hypot(self.path[k][0] - v.x, self.path[k][1] - v.y)
+        new = self._route(here, goal, cost) or self._route(here, goal, self._cost(0.8)) or []
+        if self.path and off < 0.9 and self.path[-1] == (new[-1] if new else None) \
+                and old < 1.25 * self._path_cost(cost, new):
+            return
+        self.path, self._aim = new, None
+        self.replans += 1
+
+    def _nearest(self, v) -> int:
+        return int(np.argmin([math.hypot(px - v.x, py - v.y) for px, py in self.path]))
+
+    def _path_cost(self, cost, pts) -> float:
+        c = [cost[self._ij(*p)] for p in pts]
+        return float(np.sum(c)) * CELL if c else math.inf
+
+    def _clear_line(self, cost, a, b) -> float:
+        d = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(2, int(d / (0.5 * CELL)) + 1)
+        c = [cost[self._ij(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))] for t in np.linspace(0, 1, n)[1:]]
+        return float(np.mean(c)) * d
+
+    def _track(self, v) -> tuple[float, float]:
+        """Head for the farthest route point that a straight line reaches at no extra cost."""
+        k = self._nearest(v)
+        if v.t >= self._aim_until or self._aim is None:
+            cost, here = self._cost(0.8), (v.x, v.y)
+            best = min(k + 3, len(self.path) - 1)
+            for j in range(best + 1, min(k + 20, len(self.path)), 2):
+                if self._clear_line(cost, here, self.path[j]) <= 1.1 * self._path_cost(cost, self.path[k:j + 1]) + 0.3:
+                    best = j
+            self._aim = self.path[best] if best < len(self.path) - 1 else self.goal
+            self._aim_until = v.t + 1.0
+        tx, ty = self._aim
+        err = math.remainder(math.atan2(ty - v.y, tx - v.x) - v.yaw, 2 * math.pi)
+        self._turning = abs(err) > (0.25 if self._turning else 0.7)
+        wz = max(-TURN_RATE, min(TURN_RATE, 1.2 * err)) / v.max_wz
+        if self._turning:
+            return 0.0, wz
+        return max(0.5, math.cos(err)), 0.0 if abs(err) < 0.08 else wz
