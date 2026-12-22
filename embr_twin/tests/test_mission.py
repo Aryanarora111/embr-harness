@@ -141,13 +141,21 @@ def test_probe_mount_and_motion_interlock():
     g, tip = s.snapshot()[0], s.data.site_xpos[s.model.site("probe").id]
     fwd = (tip[0] - g.root_pos[0]) * math.cos(g.yaw) + (tip[1] - g.root_pos[1]) * math.sin(g.yaw)
     assert fwd == pytest.approx(PROBE_X_M, abs=0.02) and e.view().probe_state == "SAMPLING"
+    def pose():
+        q = s.snapshot()[0]
+        return np.array([q.root_pos[0], q.root_pos[1], q.yaw])
+
     for src in ("auto", "manual"):
+        at = pose()
         for _ in range(5):
             e.step((1.0, 0.5), source=src)
-        assert e.last_applied == (0.0, 0.0) and e.supervisor.reason == "probe_out"
+        # The speed loop may push to hold the rover on the slope, so check motion, not its output.
+        assert e.supervisor.reason == "probe_out" and np.abs(pose() - at).max() < 0.01, src
     e.request_probe("stow")
     for _ in range(4):
         e.coast()
-    e.step((1.0, 0.0))
-    assert e.last_applied[0] > 0
+    at = pose()
+    for _ in range(5):
+        e.step((1.0, 0.0))
+    assert e.supervisor.reason != "probe_out" and np.hypot(*(pose() - at)[:2]) > 0.1
     e.close()

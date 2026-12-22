@@ -134,10 +134,14 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     jobs = [dict(seed=a.seed_base + i, n_hotspots=a.hotspots, rover=a.rover, prior=a.prior, budget_s=a.budget)
             for i in range(a.seeds)]
-    with mp.get_context("spawn").Pool(min(a.workers, a.seeds)) as pool:
-        rows = list(pool.imap(_job, jobs, chunksize=1))
     a.out.mkdir(parents=True, exist_ok=True)
-    (a.out / "missions.jsonl").write_text("".join(json.dumps(r, default=float) + "\n" for r in rows))
+    rows = []
+    with mp.get_context("spawn").Pool(min(a.workers, a.seeds)) as pool, open(a.out / "missions.jsonl", "w") as f:
+        for r in pool.imap_unordered(_job, jobs, chunksize=1):
+            rows.append(r)
+            f.write(json.dumps(r, default=float) + "\n")
+            f.flush()
+    rows.sort(key=lambda r: r["seed"])
     s = {"rover": a.rover, "prior": a.prior, "seed_base": a.seed_base, "hotspots_per_world": a.hotspots, **summarise(rows)}
     (a.out / "summary.json").write_text(json.dumps(s, indent=2, default=float) + "\n")
     print(json.dumps(s, indent=1, default=float))

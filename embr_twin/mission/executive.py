@@ -131,6 +131,8 @@ class SearchMission:
                 self._next_track += 1
             else:
                 continue
+            if e >= WARM_C and k is self.active:
+                self._look = (v.t, v.odom_total_m, v.yaw)
             k.add(v.t, float(px), float(py), e, (v.x - v.odom_x, v.y - v.odom_y), e >= WARM_C)
 
     @staticmethod
@@ -218,6 +220,7 @@ class SearchMission:
                  and not any(math.hypot(u["x"] - k.map_xy[0], u["y"] - k.map_xy[1]) < 1.7 for u in self.unconfirmed)]
         if ready:
             self.active = min(ready, key=lambda k: math.hypot(k.map_xy[0] - v.x, k.map_xy[1] - v.y))
+            self._look = (v.t, v.odom_total_m, v.yaw)
             return self._go(v, "CONFIRM", f"{self.active.max_c + v.ambient_c:.0f} C seen")
         p = self.planner
         p.arrive_m = 0.5
@@ -249,7 +252,7 @@ class SearchMission:
         self.active = Candidate(u["track"], u["t"], [(*self._to_odom(v, (u["x"], u["y"])), u["peak_c"] - v.ambient_c)],
                                 last_hot_t=v.t - 60.0, map_xy=(u["x"], u["y"]), max_c=u["peak_c"] - v.ambient_c, second_pass=True)
         self.cands.append(self.active)
-        self._standoff = None
+        self._standoff, self._look = None, (v.t - 60.0, -1e9, v.yaw)
         return True
 
     def _confirm(self, v):
@@ -320,7 +323,10 @@ class SearchMission:
                 return self._retry(v, "no route to the start of the approach")
             return cmd
         self.planner.cost_map(v)  # keep mapping
-        fresh = v.t - k.last_hot_t < 25.0 and k.last_hot_t > self._entered - 8.0
+        # Trust a look only while it is recent in time, distance and turning: every turn slides. Without
+        # one, drive through the remembered place at full speed; the sensor arc sweeps 3.6 m wide.
+        fresh = (v.t - k.last_hot_t < 25.0 and v.odom_total_m - self._look[1] < 4.0
+                 and abs(math.remainder(v.yaw - self._look[2], 2 * math.pi)) < 0.8)
         c = k.centre() if fresh else self._to_odom(v, k.map_xy)
         dx, dy = c[0] - v.odom_x, c[1] - v.odom_y
         fx = dx * math.cos(v.yaw) + dy * math.sin(v.yaw) - v.probe_x
@@ -330,7 +336,7 @@ class SearchMission:
         self._best_probe = max(self._best_probe, p)
         if p > 1.6 * (CONFIRM_PROBE_C - v.ambient_c) or (self._best_probe > 5.0 and p < 0.93 * self._best_probe):
             return self._go(v, "INSPECT", f"heat under the rover ({v.probe_c:.0f} C at the stowed tip)")
-        if fx < -(0.5 + 0.5 * STANDOFF_M * (self._best_probe < 5.0)) or v.odom_total_m - self._servo_odo > 2.2 * STANDOFF_M:
+        if (fresh and fx < -1.6) or v.odom_total_m - self._servo_odo > 2.2 * STANDOFF_M:
             return self._retry(v, "drove past without heat under the rover")
         if v.safety_reason == "obstacle_ahead":
             self._blocked_since = self._blocked_since or v.t
@@ -338,10 +344,12 @@ class SearchMission:
                 return self._retry(v, "blocked")
         else:
             self._blocked_since = None
-        if dist > 0.9 and fx > 0 and abs(err) > (0.12 if self.planner._turning else 0.35):
+        if dist > 0.9 and (fresh or fx > 0) and abs(err) > (0.12 if self.planner._turning else 0.35):
             self.planner._turning = True
             return 0.0, math.copysign(TURN_RATE, err) / v.max_wz
         self.planner._turning = False
+        if not fresh and (self._best_probe < 2.0):
+            return 1.0, (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if fx > 1.5 else 0.0)
         near = fx < 0.6 or self._best_probe > 2.0
         return (0.6 if near else 1.0), (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if fx > 0.7 else 0.0)
 
@@ -362,15 +370,18 @@ class SearchMission:
                 h = here + i * math.pi / 8
                 a = (m[0] - start_m * math.cos(h), m[1] - start_m * math.sin(h))
                 way = math.hypot(a[0] - v.x, a[1] - v.y)
-                scored.append((self._lane_cost(v, cost, m, h, start_m) + 1.5 * way + (8.0 if self._tried(k, h) else 0.0), h, a))
+                scored.append((self._lane_cost(v, cost, m, h, start_m) + 1.5 * way + self._tried(k, h), h, a))
             best = min(scored)
             if math.isfinite(best[0]):
                 self._standoff = best[2]
                 k.headings.append(best[1])
                 return
 
-    def _tried(self, k, h) -> bool:
-        return any(abs(math.remainder(h - q, 2 * math.pi)) < 0.4 for q in k.headings)
+    @staticmethod
+    def _tried(k, h) -> float:
+        """Extra cost for a direction like one that failed. Crossing it at a right angle is best: that
+        covers the error the first pass could not see."""
+        return sum(8.0 * abs(math.cos(h - q)) for q in k.headings)
 
     def _retry(self, v, why: str):
         self.active.tries += 1
@@ -401,7 +412,7 @@ class SearchMission:
         """Average a few position fixes while standing still, then commit. If the spot turns out to be
         one that is already on the list, it is a repeat, not a new record."""
         k = self.active
-        if v.pose_sigma_m > 0.35 and v.t - self._entered < 12.0:
+        if v.pose_sigma_m > 0.35 and v.t - self._entered < 20.0:
             return 0.0, 0.0
         x, y = self._to_map(v, self._probe_odom)  # where the heat was measured
         old = self.registry.match(x, y, v.pose_sigma_m, v.t)
@@ -449,7 +460,7 @@ class SearchMission:
         if not self._stopped(v, 2.0) or (v.pose_sigma_m > 0.3 and v.t - self._entered < 45.0):
             return 0.0, 0.0
         gap = math.hypot(v.x - self.home[0], v.y - self.home[1])
-        if gap > 0.4 and self._home_rounds < 4:
+        if gap > self.order.home_tolerance_m and self._home_rounds < 8:
             self._home_rounds += 1
             return self._go(v, "RETURN", f"{gap:.2f} m off after averaging")
         if gap > self.order.home_tolerance_m:
