@@ -1,0 +1,4008 @@
+{
+ "components": {
+  "schemas": {
+   "CampaignRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "controllers": {
+      "items": {
+       "enum": [
+        "classical",
+        "baseline",
+        "ppo",
+        "sac",
+        "hybrid"
+       ],
+       "type": "string"
+      },
+      "maxItems": 2,
+      "minItems": 1,
+      "title": "Controllers",
+      "type": "array"
+     },
+     "n": {
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "N",
+      "type": "integer"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "scenario_version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Version"
+     },
+     "seed_base": {
+      "default": 2000000,
+      "exclusiveMaximum": 5000000.0,
+      "minimum": 0.0,
+      "title": "Seed Base",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "scenario",
+     "n",
+     "controllers"
+    ],
+    "title": "CampaignRequest",
+    "type": "object"
+   },
+   "ControlBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "controller": {
+      "title": "Controller",
+      "type": "string"
+     },
+     "generation": {
+      "title": "Generation",
+      "type": "integer"
+     },
+     "last_teleop_seq": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Teleop Seq"
+     },
+     "mode": {
+      "enum": [
+       "hold",
+       "manual",
+       "auto"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "paused": {
+      "title": "Paused",
+      "type": "boolean"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     }
+    },
+    "required": [
+     "mode",
+     "controller",
+     "source",
+     "reason",
+     "generation",
+     "paused",
+     "last_teleop_seq"
+    ],
+    "title": "ControlBlock",
+    "type": "object"
+   },
+   "ControlRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "enum": [
+       "hold",
+       "manual",
+       "classical",
+       "baseline",
+       "ppo",
+       "sac",
+       "hybrid"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "maximum": 8.0,
+        "minimum": 0.25,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Speed"
+     }
+    },
+    "required": [
+     "mode"
+    ],
+    "title": "ControlRequest",
+    "type": "object"
+   },
+   "CoverageMessage": {
+    "additionalProperties": false,
+    "properties": {
+     "area": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Area",
+      "type": "array"
+     },
+     "cell_m": {
+      "title": "Cell M",
+      "type": "number"
+     },
+     "nx": {
+      "title": "Nx",
+      "type": "integer"
+     },
+     "ny": {
+      "title": "Ny",
+      "type": "integer"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "seen": {
+      "description": "one character per cell, 1 = looked at; row 0 is the south edge",
+      "title": "Seen",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "type": {
+      "const": "coverage",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "type",
+     "schema_version",
+     "area",
+     "cell_m",
+     "nx",
+     "ny",
+     "seen"
+    ],
+    "title": "CoverageMessage",
+    "type": "object"
+   },
+   "DebugTruthMessage": {
+    "additionalProperties": false,
+    "description": "Hidden state of the simulated world. Sent only to clients that ask for it.",
+    "properties": {
+     "estimate_error_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimate Error M"
+     },
+     "ground_friction": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Ground Friction"
+     },
+     "hotspots": {
+      "items": {
+       "$ref": "#/components/schemas/TruthHotspot"
+      },
+      "title": "Hotspots",
+      "type": "array"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "touching": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Touching",
+      "type": "array"
+     },
+     "type": {
+      "const": "debug_truth",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "type",
+     "schema_version",
+     "label",
+     "hotspots",
+     "estimate_error_m",
+     "ground_friction",
+     "touching"
+    ],
+    "title": "DebugTruthMessage",
+    "type": "object"
+   },
+   "Envelope": {
+    "additionalProperties": false,
+    "properties": {
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "unit": {
+      "title": "Unit",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "items": {
+         "anyOf": [
+          {
+           "type": "number"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "value",
+     "unit",
+     "provenance",
+     "source"
+    ],
+    "title": "Envelope",
+    "type": "object"
+   },
+   "EpisodeRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "controller": {
+      "default": "classical",
+      "enum": [
+       "classical",
+       "baseline",
+       "ppo",
+       "sac",
+       "hybrid"
+      ],
+      "title": "Controller",
+      "type": "string"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "scenario_version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Version"
+     },
+     "seed": {
+      "default": 1,
+      "exclusiveMaximum": 5000000.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "scenario"
+    ],
+    "title": "EpisodeRequest",
+    "type": "object"
+   },
+   "EstimateBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "sigma_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sigma M"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "x": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "X"
+     },
+     "y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Y"
+     },
+     "yaw": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yaw"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "x",
+     "y",
+     "yaw",
+     "sigma_m"
+    ],
+    "title": "EstimateBlock",
+    "type": "object"
+   },
+   "Event": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "session",
+       "mode",
+       "estop",
+       "fault",
+       "rearm",
+       "intervention",
+       "mission",
+       "detection",
+       "probe",
+       "episode"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "seq": {
+      "title": "Seq",
+      "type": "integer"
+     },
+     "t": {
+      "title": "T",
+      "type": "number"
+     },
+     "text": {
+      "title": "Text",
+      "type": "string"
+     }
+    },
+    "required": [
+     "seq",
+     "t",
+     "kind",
+     "text"
+    ],
+    "title": "Event",
+    "type": "object"
+   },
+   "EventsMessage": {
+    "additionalProperties": false,
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Event"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "type": {
+      "const": "events",
+      "title": "Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "type",
+     "schema_version",
+     "items"
+    ],
+    "title": "EventsMessage",
+    "type": "object"
+   },
+   "Goal": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "default": "sampled",
+      "enum": [
+       "sampled",
+       "fixed",
+       "none"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "x": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "X"
+     },
+     "y": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Y"
+     }
+    },
+    "title": "Goal",
+    "type": "object"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "title": "Detail",
+      "type": "array"
+     }
+    },
+    "title": "HTTPValidationError",
+    "type": "object"
+   },
+   "LidarBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "angles_rad": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Angles Rad",
+      "type": "array"
+     },
+     "fault": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fault"
+     },
+     "max_range_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Max Range M"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "ranges_m": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Ranges M",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "valid": {
+      "title": "Valid",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "valid",
+     "fault",
+     "ranges_m",
+     "angles_rad",
+     "max_range_m"
+    ],
+    "title": "LidarBlock",
+    "type": "object"
+   },
+   "MissionBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "area": {
+      "items": {
+       "type": "number"
+      },
+      "title": "Area",
+      "type": "array"
+     },
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "state",
+     "reason",
+     "done",
+     "area",
+     "provenance",
+     "source"
+    ],
+    "title": "MissionBlock",
+    "type": "object"
+   },
+   "PlacedHotspot": {
+    "additionalProperties": false,
+    "properties": {
+     "buried": {
+      "default": false,
+      "title": "Buried",
+      "type": "boolean"
+     },
+     "peak_c": {
+      "maximum": 1000.0,
+      "minimum": 30.0,
+      "title": "Peak C",
+      "type": "number"
+     },
+     "sigma_m": {
+      "maximum": 2.0,
+      "minimum": 0.05,
+      "title": "Sigma M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "peak_c",
+     "sigma_m"
+    ],
+    "title": "PlacedHotspot",
+    "type": "object"
+   },
+   "PlacedObstacle": {
+    "additionalProperties": false,
+    "properties": {
+     "kind": {
+      "enum": [
+       "rock",
+       "log",
+       "tree"
+      ],
+      "title": "Kind",
+      "type": "string"
+     },
+     "length_m": {
+      "anyOf": [
+       {
+        "description": "log length or tree height",
+        "maximum": 15.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Length M"
+     },
+     "size_m": {
+      "description": "rock diameter, log diameter or trunk diameter",
+      "maximum": 3.0,
+      "minimum": 0.08,
+      "title": "Size M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     },
+     "yaw_deg": {
+      "default": 0.0,
+      "maximum": 360.0,
+      "minimum": -360.0,
+      "title": "Yaw Deg",
+      "type": "number"
+     }
+    },
+    "required": [
+     "kind",
+     "x",
+     "y",
+     "size_m"
+    ],
+    "title": "PlacedObstacle",
+    "type": "object"
+   },
+   "RandomParameter": {
+    "additionalProperties": false,
+    "description": "Overrides one distribution of the scene prior. A normal with bounds is clipped, not truncated.",
+    "properties": {
+     "distribution": {
+      "enum": [
+       "uniform",
+       "normal",
+       "fixed"
+      ],
+      "title": "Distribution",
+      "type": "string"
+     },
+     "high": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High"
+     },
+     "low": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Low"
+     },
+     "mean": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "sd": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sd"
+     },
+     "source": {
+      "maxLength": 300,
+      "minLength": 3,
+      "title": "Source",
+      "type": "string"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "required": [
+     "name",
+     "distribution",
+     "source"
+    ],
+    "title": "RandomParameter",
+    "type": "object"
+   },
+   "RobotBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "moved_rocks": {
+      "items": {
+       "$ref": "#/components/schemas/RockPose"
+      },
+      "title": "Moved Rocks",
+      "type": "array"
+     },
+     "pos_enu": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      ],
+      "title": "Pos Enu",
+      "type": "array"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "quat_wxyz": {
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      ],
+      "title": "Quat Wxyz",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "vel_body": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      ],
+      "title": "Vel Body",
+      "type": "array"
+     },
+     "wheel_angle_rad": {
+      "additionalProperties": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Wheel Angle Rad",
+      "type": "object"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "pos_enu",
+     "quat_wxyz",
+     "vel_body",
+     "wheel_angle_rad",
+     "moved_rocks"
+    ],
+    "title": "RobotBlock",
+    "type": "object"
+   },
+   "RockPose": {
+    "additionalProperties": false,
+    "properties": {
+     "index": {
+      "title": "Index",
+      "type": "integer"
+     },
+     "pos_enu": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Pos Enu",
+      "type": "array"
+     },
+     "quat_wxyz": {
+      "maxItems": 4,
+      "minItems": 4,
+      "prefixItems": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "number"
+       }
+      ],
+      "title": "Quat Wxyz",
+      "type": "array"
+     }
+    },
+    "required": [
+     "index",
+     "pos_enu",
+     "quat_wxyz"
+    ],
+    "title": "RockPose",
+    "type": "object"
+   },
+   "RouteBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "goal": {
+      "anyOf": [
+       {
+        "maxItems": 2,
+        "minItems": 2,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal"
+     },
+     "goal_kind": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Kind"
+     },
+     "path": {
+      "items": {
+       "maxItems": 2,
+       "minItems": 2,
+       "prefixItems": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "number"
+        }
+       ],
+       "type": "array"
+      },
+      "title": "Path",
+      "type": "array"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "status",
+     "goal",
+     "goal_kind",
+     "path"
+    ],
+    "title": "RouteBlock",
+    "type": "object"
+   },
+   "Scenario": {
+    "additionalProperties": false,
+    "properties": {
+     "created_utc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created Utc"
+     },
+     "description": {
+      "default": "",
+      "maxLength": 1000,
+      "title": "Description",
+      "type": "string"
+     },
+     "friction_zones": {
+      "default": [],
+      "description": "not supported by the physics world yet",
+      "items": {},
+      "maxItems": 0,
+      "title": "Friction Zones",
+      "type": "array"
+     },
+     "goal": {
+      "$ref": "#/components/schemas/Goal",
+      "default": {
+       "mode": "sampled"
+      }
+     },
+     "hotspot_count": {
+      "anyOf": [
+       {
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hotspot Count"
+     },
+     "hotspots": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PlacedHotspot"
+      },
+      "maxItems": 6,
+      "title": "Hotspots",
+      "type": "array"
+     },
+     "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{2,47}$",
+      "title": "Id",
+      "type": "string"
+     },
+     "obstacles": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PlacedObstacle"
+      },
+      "maxItems": 60,
+      "title": "Obstacles",
+      "type": "array"
+     },
+     "origin": {
+      "enum": [
+       "built_in",
+       "user"
+      ],
+      "title": "Origin",
+      "type": "string"
+     },
+     "prior": {
+      "title": "Prior",
+      "type": "string"
+     },
+     "random_parameters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/RandomParameter"
+      },
+      "maxItems": 40,
+      "title": "Random Parameters",
+      "type": "array"
+     },
+     "rover": {
+      "title": "Rover",
+      "type": "string"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "search_area": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search Area"
+     },
+     "sensor_degradation": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "default": {},
+      "propertyNames": {
+       "const": "gnss_outage"
+      },
+      "title": "Sensor Degradation",
+      "type": "object"
+     },
+     "start": {
+      "$ref": "#/components/schemas/Start",
+      "default": {
+       "mode": "sampled"
+      }
+     },
+     "status": {
+      "title": "Status",
+      "type": "string"
+     },
+     "task": {
+      "enum": [
+       "drive",
+       "search"
+      ],
+      "title": "Task",
+      "type": "string"
+     },
+     "terrain_id": {
+      "title": "Terrain Id",
+      "type": "string"
+     },
+     "time_budget_s": {
+      "default": 150.0,
+      "maximum": 3600.0,
+      "minimum": 30.0,
+      "title": "Time Budget S",
+      "type": "number"
+     },
+     "title": {
+      "maxLength": 120,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+     },
+     "version": {
+      "title": "Version",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "task",
+     "terrain_id",
+     "prior",
+     "rover",
+     "schema_version",
+     "version",
+     "status",
+     "origin"
+    ],
+    "title": "Scenario",
+    "type": "object"
+   },
+   "ScenarioSpec": {
+    "additionalProperties": false,
+    "description": "What a client sends. The backend adds version, status and time.",
+    "properties": {
+     "description": {
+      "default": "",
+      "maxLength": 1000,
+      "title": "Description",
+      "type": "string"
+     },
+     "friction_zones": {
+      "default": [],
+      "description": "not supported by the physics world yet",
+      "items": {},
+      "maxItems": 0,
+      "title": "Friction Zones",
+      "type": "array"
+     },
+     "goal": {
+      "$ref": "#/components/schemas/Goal",
+      "default": {
+       "mode": "sampled"
+      }
+     },
+     "hotspot_count": {
+      "anyOf": [
+       {
+        "maximum": 6.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hotspot Count"
+     },
+     "hotspots": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PlacedHotspot"
+      },
+      "maxItems": 6,
+      "title": "Hotspots",
+      "type": "array"
+     },
+     "id": {
+      "pattern": "^[a-z0-9][a-z0-9-]{2,47}$",
+      "title": "Id",
+      "type": "string"
+     },
+     "obstacles": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/PlacedObstacle"
+      },
+      "maxItems": 60,
+      "title": "Obstacles",
+      "type": "array"
+     },
+     "prior": {
+      "title": "Prior",
+      "type": "string"
+     },
+     "random_parameters": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/RandomParameter"
+      },
+      "maxItems": 40,
+      "title": "Random Parameters",
+      "type": "array"
+     },
+     "rover": {
+      "title": "Rover",
+      "type": "string"
+     },
+     "search_area": {
+      "anyOf": [
+       {
+        "maxItems": 4,
+        "minItems": 4,
+        "prefixItems": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "number"
+         }
+        ],
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Search Area"
+     },
+     "sensor_degradation": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "default": {},
+      "propertyNames": {
+       "const": "gnss_outage"
+      },
+      "title": "Sensor Degradation",
+      "type": "object"
+     },
+     "start": {
+      "$ref": "#/components/schemas/Start",
+      "default": {
+       "mode": "sampled"
+      }
+     },
+     "task": {
+      "enum": [
+       "drive",
+       "search"
+      ],
+      "title": "Task",
+      "type": "string"
+     },
+     "terrain_id": {
+      "title": "Terrain Id",
+      "type": "string"
+     },
+     "time_budget_s": {
+      "default": 150.0,
+      "maximum": 3600.0,
+      "minimum": 30.0,
+      "title": "Time Budget S",
+      "type": "number"
+     },
+     "title": {
+      "maxLength": 120,
+      "minLength": 3,
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "task",
+     "terrain_id",
+     "prior",
+     "rover"
+    ],
+    "title": "ScenarioSpec",
+    "type": "object"
+   },
+   "SensorsBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "lidar": {
+      "$ref": "#/components/schemas/LidarBlock"
+     },
+     "probe_state": {
+      "title": "Probe State",
+      "type": "string"
+     },
+     "thermal": {
+      "$ref": "#/components/schemas/ThermalBlock"
+     }
+    },
+    "required": [
+     "lidar",
+     "thermal",
+     "probe_state"
+    ],
+    "title": "SensorsBlock",
+    "type": "object"
+   },
+   "SessionInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "controller": {
+      "title": "Controller",
+      "type": "string"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/Event"
+      },
+      "title": "Events",
+      "type": "array"
+     },
+     "rover": {
+      "title": "Rover",
+      "type": "string"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "scenario_version": {
+      "title": "Scenario Version",
+      "type": "integer"
+     },
+     "seed": {
+      "title": "Seed",
+      "type": "integer"
+     },
+     "session_id": {
+      "title": "Session Id",
+      "type": "string"
+     },
+     "speed": {
+      "$ref": "#/components/schemas/Envelope"
+     },
+     "state": {
+      "title": "State",
+      "type": "string"
+     },
+     "task": {
+      "title": "Task",
+      "type": "string"
+     },
+     "terrain_id": {
+      "title": "Terrain Id",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "ws": {
+      "title": "Ws",
+      "type": "string"
+     }
+    },
+    "required": [
+     "session_id",
+     "scenario",
+     "scenario_version",
+     "title",
+     "task",
+     "seed",
+     "controller",
+     "rover",
+     "state",
+     "speed",
+     "terrain_id",
+     "ws",
+     "events"
+    ],
+    "title": "SessionInfo",
+    "type": "object"
+   },
+   "SessionRequest": {
+    "additionalProperties": false,
+    "properties": {
+     "controller": {
+      "default": "hold",
+      "enum": [
+       "hold",
+       "manual",
+       "classical",
+       "baseline",
+       "ppo",
+       "sac",
+       "hybrid"
+      ],
+      "title": "Controller",
+      "type": "string"
+     },
+     "scenario": {
+      "title": "Scenario",
+      "type": "string"
+     },
+     "scenario_version": {
+      "anyOf": [
+       {
+        "minimum": 1.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario Version"
+     },
+     "seed": {
+      "default": 1,
+      "exclusiveMaximum": 5000000.0,
+      "minimum": 0.0,
+      "title": "Seed",
+      "type": "integer"
+     },
+     "speed": {
+      "default": 1.0,
+      "maximum": 8.0,
+      "minimum": 0.25,
+      "title": "Speed",
+      "type": "number"
+     }
+    },
+    "required": [
+     "scenario"
+    ],
+    "title": "SessionRequest",
+    "type": "object"
+   },
+   "Start": {
+    "additionalProperties": false,
+    "properties": {
+     "E": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "E"
+     },
+     "N": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "mode": {
+      "default": "sampled",
+      "enum": [
+       "sampled",
+       "fixed"
+      ],
+      "title": "Mode",
+      "type": "string"
+     },
+     "yaw_deg": {
+      "anyOf": [
+       {
+        "maximum": 360.0,
+        "minimum": -360.0,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Yaw Deg"
+     }
+    },
+    "title": "Start",
+    "type": "object"
+   },
+   "StateMessage": {
+    "additionalProperties": false,
+    "properties": {
+     "control": {
+      "$ref": "#/components/schemas/ControlBlock"
+     },
+     "estimate": {
+      "$ref": "#/components/schemas/EstimateBlock"
+     },
+     "mission": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MissionBlock"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "robot": {
+      "$ref": "#/components/schemas/RobotBlock"
+     },
+     "route": {
+      "$ref": "#/components/schemas/RouteBlock"
+     },
+     "schema_version": {
+      "title": "Schema Version",
+      "type": "integer"
+     },
+     "sensors": {
+      "$ref": "#/components/schemas/SensorsBlock"
+     },
+     "seq": {
+      "title": "Seq",
+      "type": "integer"
+     },
+     "session_id": {
+      "title": "Session Id",
+      "type": "string"
+     },
+     "supervisor": {
+      "$ref": "#/components/schemas/SupervisorBlock"
+     },
+     "t": {
+      "title": "T",
+      "type": "number"
+     },
+     "tick": {
+      "title": "Tick",
+      "type": "integer"
+     },
+     "tracks": {
+      "$ref": "#/components/schemas/TracksBlock"
+     },
+     "type": {
+      "const": "state",
+      "title": "Type",
+      "type": "string"
+     },
+     "values": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/Envelope"
+      },
+      "title": "Values",
+      "type": "object"
+     }
+    },
+    "required": [
+     "type",
+     "schema_version",
+     "session_id",
+     "seq",
+     "tick",
+     "t",
+     "robot",
+     "estimate",
+     "control",
+     "supervisor",
+     "sensors",
+     "tracks",
+     "mission",
+     "route",
+     "values"
+    ],
+    "title": "StateMessage",
+    "type": "object"
+   },
+   "SupervisorBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "estop": {
+      "title": "Estop",
+      "type": "boolean"
+     },
+     "fault": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Fault"
+     },
+     "interventions": {
+      "$ref": "#/components/schemas/Envelope"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "terminal": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Terminal"
+     }
+    },
+    "required": [
+     "estop",
+     "fault",
+     "reason",
+     "terminal",
+     "interventions"
+    ],
+    "title": "SupervisorBlock",
+    "type": "object"
+   },
+   "ThermalBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "angles_rad": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Angles Rad",
+      "type": "array"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "ranges_m": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Ranges M",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "temps_c": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title": "Temps C",
+      "type": "array"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "temps_c",
+     "angles_rad",
+     "ranges_m"
+    ],
+    "title": "ThermalBlock",
+    "type": "object"
+   },
+   "Track": {
+    "additionalProperties": false,
+    "properties": {
+     "active": {
+      "default": false,
+      "title": "Active",
+      "type": "boolean"
+     },
+     "key": {
+      "title": "Key",
+      "type": "string"
+     },
+     "sightings": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sightings"
+     },
+     "sigma_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sigma M"
+     },
+     "temp_c": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Temp C"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     }
+    },
+    "required": [
+     "key",
+     "x",
+     "y",
+     "sigma_m",
+     "temp_c"
+    ],
+    "title": "Track",
+    "type": "object"
+   },
+   "TracksBlock": {
+    "additionalProperties": false,
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "provenance": {
+      "enum": [
+       "SIM_STATE",
+       "SENSOR",
+       "MEASURED",
+       "SOURCE",
+       "COMPUTED",
+       "ILLUSTRATIVE",
+       "UNKNOWN",
+       "UNAVAILABLE"
+      ],
+      "title": "Provenance",
+      "type": "string"
+     },
+     "registered": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "title": "Registered",
+      "type": "array"
+     },
+     "repeats": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "title": "Repeats",
+      "type": "array"
+     },
+     "source": {
+      "title": "Source",
+      "type": "string"
+     },
+     "t": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "T"
+     },
+     "unconfirmed": {
+      "items": {
+       "$ref": "#/components/schemas/Track"
+      },
+      "title": "Unconfirmed",
+      "type": "array"
+     }
+    },
+    "required": [
+     "provenance",
+     "source",
+     "candidates",
+     "registered",
+     "unconfirmed",
+     "repeats"
+    ],
+    "title": "TracksBlock",
+    "type": "object"
+   },
+   "TruthHotspot": {
+    "additionalProperties": false,
+    "properties": {
+     "buried": {
+      "title": "Buried",
+      "type": "boolean"
+     },
+     "peak_c": {
+      "title": "Peak C",
+      "type": "number"
+     },
+     "sigma_m": {
+      "title": "Sigma M",
+      "type": "number"
+     },
+     "x": {
+      "title": "X",
+      "type": "number"
+     },
+     "y": {
+      "title": "Y",
+      "type": "number"
+     },
+     "z": {
+      "title": "Z",
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "z",
+     "peak_c",
+     "sigma_m",
+     "buried"
+    ],
+    "title": "TruthHotspot",
+    "type": "object"
+   },
+   "ValidationError": {
+    "properties": {
+     "ctx": {
+      "title": "Context",
+      "type": "object"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "title": "Location",
+      "type": "array"
+     },
+     "msg": {
+      "title": "Message",
+      "type": "string"
+     },
+     "type": {
+      "title": "Error Type",
+      "type": "string"
+     }
+    },
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError",
+    "type": "object"
+   }
+  }
+ },
+ "info": {
+  "title": "EMBR mission control",
+  "version": "1"
+ },
+ "openapi": "3.1.0",
+ "paths": {
+  "/api/campaigns": {
+   "get": {
+    "operationId": "campaign_list_api_campaigns_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Campaign List Api Campaigns Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Campaign List"
+   },
+   "post": {
+    "operationId": "campaign_create_api_campaigns_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CampaignRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Campaign Create Api Campaigns Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Campaign Create"
+   }
+  },
+  "/api/campaigns/{jid}": {
+   "get": {
+    "operationId": "campaign_get_api_campaigns__jid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Campaign Get Api Campaigns  Jid  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Campaign Get"
+   }
+  },
+  "/api/campaigns/{jid}/cancel": {
+   "post": {
+    "operationId": "campaign_cancel_api_campaigns__jid__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Campaign Cancel Api Campaigns  Jid  Cancel Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Campaign Cancel"
+   }
+  },
+  "/api/contract/messages": {
+   "get": {
+    "description": "Never holds data; it only puts the WebSocket message models into the OpenAPI schema.",
+    "operationId": "message_types_api_contract_messages_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/StateMessage"
+          },
+          {
+           "$ref": "#/components/schemas/EventsMessage"
+          },
+          {
+           "$ref": "#/components/schemas/CoverageMessage"
+          },
+          {
+           "$ref": "#/components/schemas/DebugTruthMessage"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Message Types Api Contract Messages Get"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Message Types"
+   }
+  },
+  "/api/health": {
+   "get": {
+    "operationId": "health_api_health_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Health Api Health Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Health"
+   }
+  },
+  "/api/jobs/{jid}": {
+   "get": {
+    "operationId": "job_get_api_jobs__jid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Job Get Api Jobs  Jid  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Job Get"
+   }
+  },
+  "/api/jobs/{jid}/cancel": {
+   "post": {
+    "operationId": "job_cancel_api_jobs__jid__cancel_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "jid",
+      "required": true,
+      "schema": {
+       "title": "Jid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Job Cancel Api Jobs  Jid  Cancel Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Job Cancel"
+   }
+  },
+  "/api/registry": {
+   "get": {
+    "operationId": "registry_api_registry_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Registry Api Registry Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Registry"
+   }
+  },
+  "/api/replays": {
+   "get": {
+    "operationId": "replay_list_api_replays_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Replay List Api Replays Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Replay List"
+   },
+   "post": {
+    "description": "Run one episode in the background, faster than real time, and record it.",
+    "operationId": "replay_create_api_replays_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EpisodeRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay Create Api Replays Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay Create"
+   }
+  },
+  "/api/replays/compare": {
+   "get": {
+    "operationId": "replay_compare_api_replays_compare_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "a",
+      "required": true,
+      "schema": {
+       "title": "A",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "b",
+      "required": true,
+      "schema": {
+       "title": "B",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay Compare Api Replays Compare Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay Compare"
+   }
+  },
+  "/api/replays/{rid}": {
+   "get": {
+    "operationId": "replay_get_api_replays__rid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rid",
+      "required": true,
+      "schema": {
+       "title": "Rid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay Get Api Replays  Rid  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay Get"
+   }
+  },
+  "/api/replays/{rid}/series": {
+   "get": {
+    "operationId": "replay_series_api_replays__rid__series_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rid",
+      "required": true,
+      "schema": {
+       "title": "Rid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "hz",
+      "required": false,
+      "schema": {
+       "default": 10.0,
+       "exclusiveMinimum": 0,
+       "maximum": 50,
+       "title": "Hz",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay Series Api Replays  Rid  Series Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay Series"
+   }
+  },
+  "/api/replays/{rid}/verify": {
+   "post": {
+    "description": "Run the recorded commands again through physics and measure the largest pose difference.",
+    "operationId": "replay_verify_api_replays__rid__verify_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rid",
+      "required": true,
+      "schema": {
+       "title": "Rid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay Verify Api Replays  Rid  Verify Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay Verify"
+   }
+  },
+  "/api/replays/{rid}/world": {
+   "get": {
+    "operationId": "replay_world_api_replays__rid__world_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "rid",
+      "required": true,
+      "schema": {
+       "title": "Rid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Replay World Api Replays  Rid  World Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Replay World"
+   }
+  },
+  "/api/rovers/{preset}/mesh": {
+   "get": {
+    "operationId": "rover_mesh_api_rovers__preset__mesh_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "preset",
+      "required": true,
+      "schema": {
+       "title": "Preset",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "cell_mm",
+      "required": false,
+      "schema": {
+       "default": 0,
+       "maximum": 50,
+       "minimum": 0,
+       "title": "Cell Mm",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rover Mesh"
+   }
+  },
+  "/api/rovers/{preset}/model": {
+   "get": {
+    "operationId": "rover_api_rovers__preset__model_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "preset",
+      "required": true,
+      "schema": {
+       "title": "Preset",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Rover Api Rovers  Preset  Model Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Rover"
+   }
+  },
+  "/api/scenarios": {
+   "get": {
+    "operationId": "scenario_list_api_scenarios_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Scenario"
+         },
+         "title": "Response Scenario List Api Scenarios Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Scenario List"
+   },
+   "post": {
+    "operationId": "scenario_create_api_scenarios_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScenarioSpec"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Scenario"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Scenario Create"
+   }
+  },
+  "/api/scenarios/validate": {
+   "post": {
+    "operationId": "scenario_validate_api_scenarios_validate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScenarioSpec"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Scenario Validate Api Scenarios Validate Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Scenario Validate"
+   }
+  },
+  "/api/scenarios/{sid}": {
+   "get": {
+    "operationId": "scenario_get_api_scenarios__sid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "version",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Scenario"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Scenario Get"
+   }
+  },
+  "/api/sessions": {
+   "get": {
+    "operationId": "session_list_api_sessions_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SessionInfo"
+         },
+         "title": "Response Session List Api Sessions Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Session List"
+   },
+   "post": {
+    "operationId": "session_create_api_sessions_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SessionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Create"
+   }
+  },
+  "/api/sessions/{sid}": {
+   "delete": {
+    "operationId": "session_close_api_sessions__sid__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Close Api Sessions  Sid  Delete",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Close"
+   },
+   "get": {
+    "operationId": "session_get_api_sessions__sid__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SessionInfo"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Get"
+   }
+  },
+  "/api/sessions/{sid}/control": {
+   "post": {
+    "operationId": "session_control_api_sessions__sid__control_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ControlRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Control Api Sessions  Sid  Control Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Control"
+   }
+  },
+  "/api/sessions/{sid}/controllers": {
+   "get": {
+    "operationId": "session_controllers_api_sessions__sid__controllers_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Session Controllers Api Sessions  Sid  Controllers Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Controllers"
+   }
+  },
+  "/api/sessions/{sid}/debrief": {
+   "get": {
+    "operationId": "session_debrief_api_sessions__sid__debrief_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Debrief Api Sessions  Sid  Debrief Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Debrief"
+   }
+  },
+  "/api/sessions/{sid}/estop": {
+   "post": {
+    "operationId": "session_estop_api_sessions__sid__estop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Estop Api Sessions  Sid  Estop Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Estop"
+   }
+  },
+  "/api/sessions/{sid}/rearm": {
+   "post": {
+    "operationId": "session_rearm_api_sessions__sid__rearm_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Rearm Api Sessions  Sid  Rearm Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Rearm"
+   }
+  },
+  "/api/sessions/{sid}/replay": {
+   "post": {
+    "operationId": "session_save_api_sessions__sid__replay_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Save Api Sessions  Sid  Replay Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Save"
+   }
+  },
+  "/api/sessions/{sid}/reset": {
+   "post": {
+    "description": "The same world again, from the start. The rover holds until a controller is chosen.",
+    "operationId": "session_reset_api_sessions__sid__reset_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Reset Api Sessions  Sid  Reset Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Reset"
+   }
+  },
+  "/api/sessions/{sid}/reset_estop": {
+   "post": {
+    "operationId": "session_reset_estop_api_sessions__sid__reset_estop_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Reset Estop Api Sessions  Sid  Reset Estop Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Reset Estop"
+   }
+  },
+  "/api/sessions/{sid}/speed": {
+   "post": {
+    "operationId": "session_speed_api_sessions__sid__speed_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "speed",
+      "required": true,
+      "schema": {
+       "maximum": 8,
+       "minimum": 0.25,
+       "title": "Speed",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session Speed Api Sessions  Sid  Speed Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session Speed"
+   }
+  },
+  "/api/sessions/{sid}/state": {
+   "get": {
+    "operationId": "session_state_api_sessions__sid__state_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StateMessage"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session State"
+   }
+  },
+  "/api/sessions/{sid}/world": {
+   "get": {
+    "operationId": "session_world_api_sessions__sid__world_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "sid",
+      "required": true,
+      "schema": {
+       "title": "Sid",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Session World Api Sessions  Sid  World Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Session World"
+   }
+  },
+  "/api/terrain/{tid}/heights": {
+   "get": {
+    "operationId": "terrain_heights_api_terrain__tid__heights_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tid",
+      "required": true,
+      "schema": {
+       "title": "Tid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "stride",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "maximum": 64,
+       "minimum": 1,
+       "title": "Stride",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "layer",
+      "required": false,
+      "schema": {
+       "default": "physics",
+       "pattern": "^(physics|prior)$",
+       "title": "Layer",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Terrain Heights"
+   }
+  },
+  "/api/terrain/{tid}/manifest": {
+   "get": {
+    "operationId": "terrain_manifest_api_terrain__tid__manifest_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tid",
+      "required": true,
+      "schema": {
+       "title": "Tid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "stride",
+      "required": false,
+      "schema": {
+       "default": 1,
+       "maximum": 64,
+       "minimum": 1,
+       "title": "Stride",
+       "type": "integer"
+      }
+     },
+     {
+      "in": "query",
+      "name": "layer",
+      "required": false,
+      "schema": {
+       "default": "physics",
+       "pattern": "^(physics|prior)$",
+       "title": "Layer",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Terrain Manifest Api Terrain  Tid  Manifest Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Terrain Manifest"
+   }
+  },
+  "/api/terrain/{tid}/patch": {
+   "get": {
+    "description": "The prior map around a point, for placing things in the scenario lab.",
+    "operationId": "terrain_patch_api_terrain__tid__patch_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "tid",
+      "required": true,
+      "schema": {
+       "title": "Tid",
+       "type": "string"
+      }
+     },
+     {
+      "in": "query",
+      "name": "E",
+      "required": true,
+      "schema": {
+       "title": "E",
+       "type": "number"
+      }
+     },
+     {
+      "in": "query",
+      "name": "N",
+      "required": true,
+      "schema": {
+       "title": "N",
+       "type": "number"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Terrain Patch Api Terrain  Tid  Patch Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Terrain Patch"
+   }
+  },
+  "/api/worlds": {
+   "get": {
+    "description": "What a scenario can be built from.",
+    "operationId": "worlds_api_worlds_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Worlds Api Worlds Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Worlds"
+   }
+  }
+ }
+}
