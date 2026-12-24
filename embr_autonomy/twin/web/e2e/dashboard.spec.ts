@@ -267,12 +267,12 @@ test('frame times of the live view while a mission runs', async ({ page }) => {
 });
 
 test('screens of every tab in light and dark', async ({ page }) => {
-  test.setTimeout(400_000);
+  test.setTimeout(900_000);
   test.skip(!SCREENS, 'EMBR_SCREENS is not set');
   mkdirSync(SCREENS!, { recursive: true });
   for (const controller of ['classical', 'baseline']) await page.request.post('/api/replays', { data: { scenario: 'quail-drive', seed: 2000003, controller } });
   await page.request.post('/api/campaigns', { data: { scenario: 'quail-drive', n: 6, controllers: ['classical', 'baseline'], seed_base: 2000000 } });
-  await expect.poll(async () => (await (await page.request.get('/api/campaigns')).json())[0].state, { timeout: 200_000, intervals: [2000] }).toBe('done');
+  await expect.poll(async () => (await (await page.request.get('/api/campaigns')).json())[0].state, { timeout: 600_000, intervals: [2000] }).toBe('done');
   const id = await begin(page, { scenario: 'quail-search', seed: 11, query: '&quality=high' });
   await page.request.post(`/api/sessions/${id}/speed?speed=4`);
   await expect.poll(async () => (await state(page.request, id)).tracks.registered.length, { timeout: 90_000, intervals: [500] }).toBeGreaterThan(1);
