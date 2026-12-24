@@ -1,0 +1,13 @@
+{
+ "id": "quail-search-empty",
+ "title": "Search with nothing to find",
+ "description": "The same search with no hot spot in the area. A correct mission comes home with an empty list.",
+ "task": "search",
+ "terrain_id": "hrdem1m",
+ "prior": "quail_ridge_dtm_v1",
+ "rover": "maxon_limited_2nm",
+ "goal": {"mode": "none"},
+ "hotspot_count": 0,
+ "search_area": [-7, -6, 7, 6],
+ "time_budget_s": 1500
+}
