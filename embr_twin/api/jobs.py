@@ -169,6 +169,11 @@ def campaign_view(job: dict, d: Path) -> dict:
                 "It is not the chance that the real rover succeeds.")
             item["seeds"] = [{"seed": r["seed"], "outcome": r["outcome"]} for r in rows]
         out.append(item)
+    names = [o["name"] for i in out for o in i["outcomes"]]
+    for i in out:  # an ending only the other controller had is a counted zero here, not a missing value
+        n, have = len(i["seeds"]), {o["name"] for o in i["outcomes"]}
+        if n:
+            i["outcomes"] += [{"name": o, **prob(0, n)} for o in dict.fromkeys(names) if o not in have]
     paired = None
     if len(job["controllers"]) == 2 and all(i["seeds"] for i in out):
         a, b = job["controllers"]

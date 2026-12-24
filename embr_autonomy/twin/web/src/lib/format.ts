@@ -10,7 +10,7 @@ export const unitLabel = (u: string): string => UNITS[u] ?? u;
 
 export function formatNumber(v: number, unit: string, digits?: number): string {
   const d = digits ?? DIGITS[unit];
-  if (d === undefined || d < 0) return String(Number(v.toPrecision(5)));
+  if (d === undefined || d < 0) return String(Math.abs(v) < 1e-12 ? 0 : Number(v.toPrecision(5))) /* rounding dust from CAD exports */;
   const s = v.toFixed(d);
   return Number(s) === 0 ? (0).toFixed(d) : s;
 }

@@ -172,6 +172,8 @@ def test_campaign_counts_intervals_conditioning_and_cancel(srv):
         mid, half = (p + z * z / (2 * n)) / (1 + z * z / n), z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
         assert math.isclose(lo, max(0, mid - half), abs_tol=1e-4) and math.isclose(hi, min(1, mid + half), abs_tol=1e-4)
         assert f"{int(k)} of {int(n)}" in r["conditioning"] and "conditional on" in r["conditioning"] and "not the chance" in r["conditioning"]
+    ends = [{o["name"]: o["count"]["value"] for o in r["outcomes"]} for r in c["results"]]
+    assert ends[0].keys() == ends[1].keys() and all(sum(e.values()) == 3 for e in ends)  # zeros are counted, not left out
     assert [q["seed"] for q in c["results"][0]["seeds"]] == [2_000_000, 2_000_001, 2_000_002]
     assert c["paired"]["pairs"]["value"] == 3 and numbers_without_provenance(c) == []
     while srv.get(f"/api/campaigns/{slow}")["state"] == "queued":
