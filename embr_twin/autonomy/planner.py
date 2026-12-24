@@ -23,7 +23,7 @@ INFLATE_HARD = 0.62
 INFLATE_SOFT = 1.3
 MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
-SLOW_TURN_RATE = 1.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
+SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
@@ -53,7 +53,7 @@ class LocalPlanner:
         self.recoveries, self.replans, self._no_route_since = 0, 0, None
         self._rate = 0.2  # rad/s achieved while turning in place, running average
         self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
-        self._try = None  # side, t, yaw of the turn in progress
+        self._try, self._long, self._turn_t = None, None, 0.0  # side, t, yaw of the turn in progress; side of a detour
         self._stalls = 0
 
     # ---- obstacle memory -------------------------------------------------------------------
@@ -162,24 +162,26 @@ class LocalPlanner:
 
     def turn(self, v, err: float) -> tuple[float, float]:
         """Turn in place by `err`. On a slope the wheels may bring the rover round one way and not the
-        other, so measure the rate of each side and go the long way round when that is quicker."""
-        side = 1.0 if err > 0 else -1.0
-        if self._try and self._try[0] != side and v.t - self._turn_t < 0.5 and abs(err) > 0.35:
-            side = self._try[0]  # already on the long way round
-        now = self._try if self._try and self._try[0] == side and v.t - self._turn_t < 0.5 else None
-        if now is None:
-            now = (side, v.t, v.yaw)
-        elif v.t - now[1] >= 2.0:
-            rate = max(0.005, side * math.remainder(v.yaw - now[2], 2 * math.pi) / (v.t - now[1]))
-            self._rate += 0.1 * (rate - self._rate)
+        other, so measure the rate of each side and, at most once per turn, go the long way round when
+        that is quicker. A slow turn is kept up and asked for harder: starting again loses more."""
+        near = 1.0 if err > 0 else -1.0
+        if self._try is None or v.t - self._turn_t > 0.5:
+            self._try, self._long = None, None
+        if self._long is not None and abs(err) < 0.35:
+            self._long = None
+        side = self._long or near
+        if self._try is None or self._try[0] != side:
+            self._try = (side, v.t, v.yaw)
+        elif v.t - self._try[1] >= 3.0:
+            rate = max(0.005, side * math.remainder(v.yaw - self._try[2], 2 * math.pi) / (v.t - self._try[1]))
+            self._rate += 0.15 * (rate - self._rate)
             self._side_rate[side] = (rate, v.t, v.x, v.y)
-            left = err * side if err * side > 0 else 2 * math.pi + err * side
-            if left / rate > 1.3 * (2 * math.pi - left) / self._expected(v, -side) + 3.0:
-                side = -side
-            now = (side, v.t, v.yaw)
-        self._try, self._turn_t = now, v.t
-        slow = self._expected(v, side) < 0.1
-        return 0.0, side * min(1.0, (SLOW_TURN_RATE if slow else TURN_RATE) / v.max_wz)
+            if self._long is None and abs(err) / rate > 1.3 * (2 * math.pi - abs(err)) / self._expected(v, -side) + 5.0:
+                self._long = side = -side
+            self._try = (side, v.t, v.yaw)
+        self._turn_t = v.t
+        ask = SLOW_TURN_RATE if self._expected(v, side) < 0.1 else TURN_RATE
+        return 0.0, side * min(1.0, ask / v.max_wz)
 
     def _expected(self, v, side: float) -> float:
         r = self._side_rate.get(side)
@@ -193,9 +195,10 @@ class LocalPlanner:
         if v.t - now[0][0] >= 2.8:
             if all(h[4] > 0.15 for h in now) and v.odom_total_m - now[0][3] < 0.12:
                 return "stall"
-            if (all(h[4] == 0 and h[6] * wz > 0 for h in now)
-                    and abs(math.remainder(v.yaw - now[0][7], 2 * math.pi)) < 0.06):
-                return "turn_stall"
+        turn = [h for h in self._hist if h[0] >= v.t - 8.0]  # 1 deg/s is slow but it gets there
+        if (v.t - turn[0][0] >= 7.8 and all(h[4] == 0 and h[6] * wz > 0 for h in turn)
+                and abs(math.remainder(v.yaw - turn[0][7], 2 * math.pi)) < 0.06):
+            return "turn_stall"
         fixes = {h[5].t: h[5] for h in self._hist if h[5] is not None}
         f = [fixes[k] for k in sorted(fixes)]
         if len(f) >= 12:

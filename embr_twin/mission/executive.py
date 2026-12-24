@@ -77,7 +77,7 @@ class SearchMission:
         self._still_since, self._reading, self._standoff, self._blocked_since = None, None, None, None
         self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
         self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
-        self._legs, self._rechecks = [], 0
+        self._legs, self._rechecks, self._last_call = [], 0, False
 
     # ---- bookkeeping -----------------------------------------------------------------------
     @property
@@ -165,7 +165,10 @@ class SearchMission:
         if not k.settled and v.t - k.last_hot_t >= LOOK_END_S:
             cx, cy = k.centre()
             slack = max(0.0, self.loc.odom_var - k.odom_var)
-            self.loc.observe(k.track, (cx - v.odom_x, cy - v.odom_y), math.sqrt(k.look_sigma() ** 2 + slack))
+            rel, sigma = (cx - v.odom_x, cy - v.odom_y), math.sqrt(k.look_sigma() ** 2 + slack)
+            if k.track in self.loc.tracks and not self.loc.agrees(k.track, rel, sigma):
+                self.loc.forget(k.track)  # not what was seen before: the newest look counts
+            self.loc.observe(k.track, rel, sigma)
             k.settled = True
 
     def _from_filter(self, k: Candidate) -> bool:
@@ -187,12 +190,13 @@ class SearchMission:
         near = min(self.unconfirmed, key=lambda u: math.hypot(u["x"] - m[0], u["y"] - m[1]), default=None)
         return near if near and math.hypot(near["x"] - m[0], near["y"] - m[1]) < self.registry.gate_m else None
 
-    def _is_new(self, k: Candidate) -> bool:
+    def _is_new(self, k: Candidate, anything: bool = False) -> bool:
         """Not one of the known spots. The first readings of a look come from the edge of a spot, up to
-        1.2 m from its centre, so near a known spot wait until the look is over."""
+        1.2 m from its centre, so near a known spot wait until the look is over. If it is still doubtful
+        then, leave it: another look is likely to come by itself. `anything` drops that margin."""
         known = [(r.x, r.y) for r in self.registry.records.values()] + [(u["x"], u["y"]) for u in self.unconfirmed]
         d = min((math.hypot(x - k.map_xy[0], y - k.map_xy[1]) for x, y in known), default=math.inf)
-        return d > self.registry.gate_m + (0.0 if k.settled else EDGE_M)
+        return d > self.registry.gate_m + (0.0 if anything else self.loc.spread(k.track) if k.settled else EDGE_M)
 
     def _sort_candidates(self, v) -> None:
         """Candidates that are a registered or already given-up spot never become the active one."""
@@ -208,7 +212,20 @@ class SearchMission:
             elif u is not None:
                 self.loc.join(u["track"], k.track)  # another look at a spot that was given up
                 self.cands.remove(k)
+        self._fold()
         self._refresh()
+
+    def _fold(self) -> None:
+        """Readings from opposite edges of one spot can start two candidates. Keep one: the active one,
+        else the older one."""
+        done = sorted((k for k in self.cands if k.settled), key=lambda k: (k is not self.active, k.track))
+        for i, k in enumerate(done):
+            for q in done[i + 1:]:
+                if q in self.cands and k in self.cands and math.dist(k.map_xy, q.map_xy) < self.registry.gate_m:
+                    self.loc.join(k.track, q.track)
+                    k.max_c, k.last_hot_t = max(k.max_c, q.max_c), max(k.last_hot_t, q.last_hot_t)
+                    k.map_xy = self.loc.where(k.track)
+                    self.cands = [c for c in self.cands if c is not q]
 
     def _reconcile(self, v) -> None:
         """Positions improve after a spot was listed. Two records that turn out closer than two spots
@@ -286,7 +303,8 @@ class SearchMission:
     def _search(self, v):
         if self._reserve_hit(v):
             return self._go(v, "RETURN", "time reserve reached, search incomplete")
-        ready = [k for k in self.cands if self._is_new(k)]
+        ready = [k for k in self.cands if self._is_new(k, self._last_call)]
+        self._last_call = False
         if ready:
             self.active = min(ready, key=lambda k: math.hypot(k.map_xy[0] - v.x, k.map_xy[1] - v.y))
             return self._go(v, "CONFIRM", f"{self.active.max_c + v.ambient_c:.0f} C seen")
@@ -308,6 +326,9 @@ class SearchMission:
             reach = float(np.max(v.thermal_range_m)) if len(v.thermal_range_m) else 0.0
             self.viewpoint = self.coverage.next_viewpoint(v.x, v.y, v.yaw, reach, lambda q: np.isfinite(cost[p._ij(*q)]),
                                                            p.turn_rate())
+            if self.viewpoint is None and any(self._is_new(k, True) for k in self.cands):
+                self._last_call = True  # nothing else to do: now settle the doubtful ones
+                return 0.0, 0.0
             if self.viewpoint is None and self._second_pass(v):
                 return self._go(v, "APPROACH", "second attempt at a spot that was given up")
             if self.viewpoint is None:
@@ -519,7 +540,13 @@ class SearchMission:
             if k.settled or sum(q[2] >= WARM_C for q in k.samples) >= 3:
                 k.last_hot_t = min(k.last_hot_t, v.t - LOOK_END_S)
                 self._settle(v, k)
-            self.loc.observe(k.track, (self._probe_odom[0] - v.odom_x, self._probe_odom[1] - v.odom_y), PROBE_SIGMA)
+            rel = self._probe_odom[0] - v.odom_x, self._probe_odom[1] - v.odom_y
+            if k.track in self.loc.tracks and math.dist(self._to_map(v, self._probe_odom), self.loc.where(k.track)) > self.registry.gate_m:
+                # Heat, but not where the target is: another spot was on the way. The target stays open.
+                k = self.active = Candidate(self._next_track, v.t, last_hot_t=v.t, tries=k.tries, max_c=self._reading - v.ambient_c)
+                self.cands.append(k)
+                self._next_track += 1
+            self.loc.observe(k.track, rel, PROBE_SIGMA)
             self._contact_used = k.settled = True
         self._refresh()
         dwell = min(40.0, max(1.0, (self._fix_sigma(v) / 0.4) ** 2))

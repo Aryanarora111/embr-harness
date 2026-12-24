@@ -54,6 +54,118 @@ def test_registry_is_idempotent_and_survives_a_restart(tmp_path):
         Registry("other", f)
 
 
+def test_a_small_sigma_does_not_make_a_second_spot():
+    """Half the declared spacing separates "same" from "new", however sure the filter says it is."""
+    r = Registry("m1", min_spacing_m=3.5)
+    r.commit(1, x=0.0, y=0.0, sigma_m=0.05, probe_c=90.0, t=5.0, evidence={})
+    assert r.match(1.5, 0.0) is not None and r.match(2.0, 0.0) is None
+
+
+def test_merged_records_stay_merged(tmp_path):
+    f = tmp_path / "reg.json"
+    r = Registry("m1", f)
+    kw = dict(y=0.0, sigma_m=0.2, probe_c=90.0, evidence={})
+    r.commit(1, x=0.0, t=5.0, **kw)
+    r.commit(2, x=5.0, t=6.0, **kw)
+    r.commit(3, x=1.2, t=7.0, **kw)
+    keep, extra = r.closest_pair()
+    assert (keep.key, extra.key) == ("m1:1", "m1:3")
+    r.merge(keep, extra)
+    assert r.closest_pair() is None and set(r.records) == {"m1:1", "m1:2"}
+    again = Registry("m1", f)
+    rec, new = again.commit(3, x=1.2, t=9.0, **kw)  # the same inspection replayed after a restart
+    assert rec.key == "m1:1" and not new and len(again.records) == 2
+
+
+def _view(t=0.0, **kw):
+    from embr_twin.autonomy.view import MissionView
+
+    d = dict(t=t, x=0.0, y=0.0, yaw=0.0, pose_sigma_m=0.1, roll=0.0, pitch=0.0, speed=0.0, yaw_rate=0.0, odom_total_m=0.0,
+             odom_x=0.0, odom_y=0.0, gnss_fix=None, lidar_ranges=np.full(21, 8.0), lidar_angles=np.linspace(-2, 2, 21),
+             lidar_valid=True, lidar_max_range=8.0, thermal_c=np.full(9, 20.0), thermal_angles=np.linspace(-0.78, 0.78, 9),
+             thermal_range_m=np.full(9, 2.59), ambient_c=20.0, probe_state="STOWED", probe_c=20.0, probe_valid=False,
+             probe_x=-0.074, prior_map=None, goal=(0.0, 0.0), safety_reason=None, safety_fault=None, max_vx=0.35, max_wz=0.8)
+    return MissionView(**{**d, **kw})
+
+
+def _mission(**kw):
+    from embr_twin.mission.executive import MissionOrder, SearchMission
+
+    m = SearchMission(MissionOrder("m1", (-7.0, -6.0, 7.0, 6.0), **kw))
+    m.t0, m.home, m.state = 0.0, (0.0, 0.0), "HOME_CHECK"
+    m.loc.start(_view())
+    return m
+
+
+def test_double_entry_is_found_when_positions_improve():
+    """Two records of one spot, 2.4 m apart because the rover slid in between. Seeing the spot from a
+    known place pulls them together, and only one is reported."""
+    m, v = _mission(), _view()
+    kw = dict(sigma_m=0.3, probe_c=90.0, evidence={})
+    for track, x, t in ((1, 3.0, 10.0), (2, 5.4, 60.0)):
+        m.loc.place(track, (x, 0.0), 0.9)
+        m.registry.commit(track, x=x, y=0.0, t=t, **kw)
+    m._reconcile(v)
+    assert len(m.registry.records) == 2  # nothing learned yet: no guessing
+    m.loc.observe(2, (3.3, 0.0), 0.2)
+    m._refresh()
+    m._reconcile(v)
+    rep = m.report()
+    assert [r["key"] for r in rep["registered"]] == ["m1:1"]
+    assert rep["registered"][0]["x"] == pytest.approx(3.2, abs=0.2)
+    assert rep["rejected_repeats"][0]["record"] == "m1:1" and rep["rejected_repeats"][0]["merged"] == "m1:2"
+
+
+def _stand(m, x, sigma, seconds, seed=0):
+    """Hold the rover at true x = `x` while it averages position fixes of accuracy `sigma`."""
+    from embr_twin.sensors.gnss import GnssFix
+
+    rng, m.loc.P[0, 0], m.loc.P[1, 1] = np.random.default_rng(seed), 1.0, 1.0
+    for i in range(1, int(5 * seconds)):
+        t = 0.2 * i
+        fix = GnssFix(float(int(t)), x + rng.normal(0, sigma), rng.normal(0, sigma), sigma) if t >= 1 else None
+        out = m.act(_view(t, gnss_fix=fix))
+        if m.state != "HOME_CHECK" or out != (0.0, 0.0):
+            return t, out
+    return None, out
+
+
+def test_home_is_only_claimed_when_averaging_has_shown_it():
+    t_good, _ = _stand(m := _mission(), 0.1, 0.3, 100)
+    assert m.state == "COMPLETE" and t_good < 10.0
+    t_poor, _ = _stand(m := _mission(), 0.1, 2.0, 100)
+    assert m.state == "COMPLETE" and t_poor > 2 * t_good  # a worse receiver needs a longer stand
+
+
+def test_a_miss_along_the_heading_is_closed_without_turning():
+    m = _mission()
+    t, out = _stand(m, -1.2, 0.5, 100)
+    assert out[0] > 0 and out[1] == 0.0 and m.state == "HOME_CHECK"
+
+
+def test_a_listed_spot_is_looked_at_again_before_going_home():
+    m, v = _mission(), _view()
+    m.registry.commit(1, x=5.0, y=0.0, sigma_m=0.2, probe_c=90.0, t=1.0, evidence={})
+    assert m._recheck(v) == (5.0, 0.0)
+    m.rejected.append({"record": "m1:1"})
+    assert m._recheck(v) is None
+    assert _mission()._recheck(v) is None  # an empty list has nothing to check
+
+
+def test_turning_goes_the_long_way_when_one_side_is_stuck():
+    from embr_twin.autonomy.planner import LocalPlanner
+
+    p, yaw, seen = LocalPlanner(), 0.0, []
+    for i in range(400):
+        err = math.remainder(1.0 - yaw, 2 * math.pi)
+        if abs(err) < 0.15:
+            break
+        _, wz = p.turn(_view(0.2 * i, yaw=yaw), err)
+        seen.append(math.copysign(1, wz))
+        yaw += 0.2 * (0.002 if wz > 0 else -0.2)  # this slope lets the rover turn only one way
+    assert abs(err) < 0.15 and sum(a != b for a, b in zip(seen, seen[1:])) == 1
+
+
 def _report(**kw):
     return {"registered": [], "rejected_repeats": [], "coverage": 1.0, "state": "COMPLETE", "reason": "", **kw}
 

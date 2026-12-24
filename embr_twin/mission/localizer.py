@@ -154,6 +154,11 @@ class Localizer:
         i = self._i(track)
         self._fuse(self._H(i, 0), rel - (self.s[i:i + 2] - self.s[:2]), sigma ** 2)
 
+    def agrees(self, track: int, rel, sigma: float, gate: float = 3.5) -> bool:
+        i = self._i(track)
+        H, d = self._H(i, 0), np.asarray(rel, float) - (self.s[i:i + 2] - self.s[:2])
+        return float(d @ np.linalg.solve(H @ self.P @ H.T + sigma ** 2 * np.eye(2), d)) <= gate ** 2
+
     def place(self, track: int, xy, sigma: float) -> None:
         """A spot known from before this run, at a map position."""
         if track not in self.tracks:
