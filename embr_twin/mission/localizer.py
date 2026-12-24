@@ -1,0 +1,192 @@
+"""Position filter of the search mission: one linear Kalman filter over the rover and what it has seen.
+
+State: rover x, y; two slide coefficients; x, y of every hot spot looked at. Heading comes from the
+gyro and is taken as known, so every equation is linear and the filter keeps the correlations: a fix
+that moves the rover also moves the spots seen a moment ago, and a spot seen a second time corrects
+the rover (loop closure).
+
+Motion. Recorded development runs show that wheel distance is good while the rover drives straight
+(0.08 m per 5 s) and poor while it turns: a skid turn on a slope slides downhill by 1-2 m per radian,
+which the wheels do not see. The slide is modelled as speed `k * u`, u being the downhill direction
+from the IMU (saturating with slope), with separate k along and across the body. Both k start from
+values fitted in this simulator and are estimated further from the position fixes of the run itself.
+They are DESIGN values, not measurements of the real rover.
+
+Input is what the MissionView holds: wheel and gyro dead reckoning, attitude, position fixes, and the
+turn command the mission itself gave.
+"""
+from __future__ import annotations
+
+import collections
+import math
+from dataclasses import replace
+
+import numpy as np
+
+SLIDE = (0.20, 0.05)  # m/s along and across the body at full turning effort
+SLIDE_SD = (0.10, 0.05)
+SLOPE_KNEE = 0.034  # rad; above this slope the slide speed stops growing
+FULL_TURN = 0.315  # rad/s of commanded turning at which every contact slides
+TURN_Q = 0.05  # m^2 per second of turning, per axis: what the slide model leaves over
+DRIVE_SD = 0.07  # m per square root of metre driven straight
+GATE = 4.0
+BIAS_TEST = 6.0  # innovations that keep pointing one way mean unmodelled motion
+
+
+class Localizer:
+    def __init__(self) -> None:
+        self.started = False
+
+    def start(self, v) -> None:
+        self.started, self.t = True, v.t
+        self.s = np.array([v.x, v.y, *SLIDE])
+        self.P = np.diag([v.pose_sigma_m ** 2] * 2 + [q * q for q in SLIDE_SD])
+        self.tracks: list[int] = []
+        self._raw, self.odom = (v.odom_x, v.odom_y), np.array([v.odom_x, v.odom_y])
+        self.odom_var = 0.0  # grows with dead reckoning, never shrinks: differences price a time span
+        self._fix_t = v.gnss_fix.t if v.gnss_fix is not None else -math.inf
+        self._streak, self._innov = 0, collections.deque(maxlen=8)
+
+    # ---- rover -----------------------------------------------------------------------------
+    def update(self, v, wz: float):
+        """Advance to this view. `wz` is the turn rate commanded since the last one, rad/s. Returns the
+        view with the filter's position and with dead reckoning corrected for the slide."""
+        if not self.started:
+            self.start(v)
+        dt = v.t - self.t
+        if dt > 0:
+            self._predict(v, wz, dt)
+        fix = v.gnss_fix
+        if fix is not None and fix.t > self._fix_t:
+            self._fix_t = fix.t
+            self._correct(fix)
+        return replace(v, x=float(self.s[0]), y=float(self.s[1]), pose_sigma_m=self.sigma_m,
+                       odom_x=float(self.odom[0]), odom_y=float(self.odom[1]))
+
+    def _predict(self, v, wz: float, dt: float) -> None:
+        step = np.array([v.odom_x - self._raw[0], v.odom_y - self._raw[1]])
+        self._raw, self.t = (v.odom_x, v.odom_y), v.t
+        q = DRIVE_SD ** 2 * float(np.hypot(*step)) + 2e-5
+        effort = min(1.0, abs(wz) / FULL_TURN) * dt if v.probe_state == "STOWED" else 0.0
+        if dt > 1.0:  # someone else drove: the commands are unknown, so price the span as turning
+            q += TURN_Q * dt
+        elif effort > 0 and math.isfinite(v.roll) and math.isfinite(v.pitch):
+            h = np.array([math.cos(v.yaw), math.sin(v.yaw)])
+            side = np.array([-h[1], h[0]])
+            fwd, lat = math.sin(v.pitch), -math.sin(v.roll)  # downhill, in the body frame
+            n = math.sqrt(fwd * fwd + lat * lat + SLOPE_KNEE ** 2)
+            B = effort / n * np.column_stack([fwd * h, lat * side])
+            step = step + B @ self.s[2:4]
+            F = np.eye(len(self.s))
+            F[:2, 2:4] = B
+            self.P = F @ self.P @ F.T
+            q += TURN_Q * effort
+        self.s[:2] += step
+        self.odom += step
+        self.odom_var += q
+        self.P[0, 0] += q
+        self.P[1, 1] += q
+
+    def _correct(self, fix) -> None:
+        H = np.zeros((2, len(self.s)))
+        H[0, 0] = H[1, 1] = 1.0
+        z, r2 = np.array([fix.x, fix.y]) - self.s[:2], fix.sigma_m ** 2
+        s2 = 0.5 * (self.P[0, 0] + self.P[1, 1]) + r2
+        if z @ z > GATE ** 2 * s2:
+            self._streak += 1
+            if self._streak < 3:
+                return
+            self._open(float(z @ z))  # three in a row: the dead reckoning is the wrong one
+        self._streak = 0
+        self._innov.append(z)
+        n = len(self._innov)
+        if n >= 5:
+            m = np.mean(self._innov, axis=0)
+            if m @ m > BIAS_TEST * 2.0 * s2 / n:
+                self._open(0.5 * float(m @ m))
+                self._innov.clear()
+        self._fuse(H, z, r2)
+
+    def _open(self, d2: float) -> None:
+        self.P[0, 0] += 0.5 * d2
+        self.P[1, 1] += 0.5 * d2
+
+    def _fuse(self, H, z, r2: float) -> None:
+        S = H @ self.P @ H.T + r2 * np.eye(2)
+        K = np.linalg.solve(S, H @ self.P).T
+        self.s = self.s + K @ z
+        self.P = self.P - K @ S @ K.T
+        self.P = 0.5 * (self.P + self.P.T)
+
+    @property
+    def sigma_m(self) -> float:
+        """Position standard deviation per axis."""
+        return math.sqrt(0.5 * (self.P[0, 0] + self.P[1, 1]))
+
+    # ---- hot spots -------------------------------------------------------------------------
+    def _i(self, track: int) -> int:
+        return 4 + 2 * self.tracks.index(track)
+
+    def _H(self, a: int, b: int):
+        """Rows for position a minus position b."""
+        H = np.zeros((2, len(self.s)))
+        H[0, a] = H[1, a + 1] = 1.0
+        H[0, b] = H[1, b + 1] = -1.0
+        return H
+
+    def _grow(self, track: int, xy, G, r2: float) -> None:
+        n = len(self.s)
+        P = np.zeros((n + 2, n + 2))
+        P[:n, :n] = self.P
+        P[n:, :n] = G @ self.P
+        P[:n, n:] = P[n:, :n].T
+        P[n:, n:] = G @ self.P @ G.T + r2 * np.eye(2)
+        self.s, self.P = np.append(self.s, xy), P
+        self.tracks.append(track)
+
+    def observe(self, track: int, rel, sigma: float) -> None:
+        """A spot was measured at `rel` (map axes) from the rover. The first time it is added."""
+        rel = np.asarray(rel, float)
+        if track not in self.tracks:
+            G = np.zeros((2, len(self.s)))
+            G[0, 0] = G[1, 1] = 1.0
+            return self._grow(track, self.s[:2] + rel, G, sigma ** 2)
+        i = self._i(track)
+        self._fuse(self._H(i, 0), rel - (self.s[i:i + 2] - self.s[:2]), sigma ** 2)
+
+    def place(self, track: int, xy, sigma: float) -> None:
+        """A spot known from before this run, at a map position."""
+        if track not in self.tracks:
+            self._grow(track, np.asarray(xy, float), np.zeros((2, len(self.s))), sigma ** 2)
+
+    def where(self, track: int) -> tuple[float, float]:
+        i = self._i(track)
+        return float(self.s[i]), float(self.s[i + 1])
+
+    def spread(self, a: int, b: int | None = None) -> float:
+        """Standard deviation per axis of the offset between two spots, or of a spot from the rover."""
+        H = self._H(self._i(a), 0 if b is None else self._i(b))
+        return math.sqrt(max(0.0, 0.5 * float(np.trace(H @ self.P @ H.T))))
+
+    def spot_sigma(self, track: int) -> float:
+        i = self._i(track)
+        return math.sqrt(0.5 * (self.P[i, i] + self.P[i + 1, i + 1]))
+
+    def join(self, keep: int, drop: int, sigma: float = 0.3, gate: float = 3.5) -> bool:
+        """Both tracks are the same spot. Pull them together, which also corrects the rover, unless their
+        distance says the pairing is doubtful; then only forget the second one."""
+        a, b = self._i(keep), self._i(drop)
+        H, d = self._H(a, b), self.s[b:b + 2] - self.s[a:a + 2]
+        S = H @ self.P @ H.T + sigma ** 2 * np.eye(2)
+        ok = float(d @ np.linalg.solve(S, d)) <= gate ** 2
+        if ok:
+            self._fuse(H, d, sigma ** 2)
+        self.forget(drop)
+        return ok
+
+    def forget(self, track: int) -> None:
+        if track in self.tracks:
+            i = self._i(track)
+            self.s = np.delete(self.s, [i, i + 1])
+            self.P = np.delete(np.delete(self.P, [i, i + 1], 0), [i, i + 1], 1)
+            self.tracks.remove(track)

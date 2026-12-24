@@ -49,7 +49,7 @@ def test_registry_is_idempotent_and_survives_a_restart(tmp_path):
     assert r.commit(3, **kw)[1] and not r.commit(3, **{**kw, "x": 9.0})[1]
     again = Registry("m1", f)
     assert len(again.records) == 1 and again.records["m1:3"].x == 1.0
-    assert again.match(1.5, 2.0, 0.2, 100.0) is not None and again.match(4.0, 2.0, 0.2, 100.0) is None
+    assert again.match(1.5, 2.0) is not None and again.match(4.0, 2.0) is None
     with pytest.raises(ValueError):
         Registry("other", f)
 

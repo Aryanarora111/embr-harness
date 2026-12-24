@@ -18,6 +18,7 @@ import numpy as np
 JOIN_M = 1.2  # readings this close to a candidate's hottest reading belong to it
 REJOIN_M = 1.6  # same, on the map, when the candidate comes back into view
 BURST_GAP_S = 4.0
+CORE_C = 40.0  # above ambient: hotter readings come from the middle of a spot, not from its edge
 
 
 @dataclass
@@ -31,6 +32,9 @@ class Candidate:
     max_c: float = 0.0  # hottest reading of all looks, above ambient
     second_pass: bool = False
     headings: list[float] = field(default_factory=list)  # approach directions already used
+    settled: bool = False  # the latest look has been measured and handed to the position filter
+    odom_var: float = 0.0  # dead-reckoning variance at the latest reading, and at the first of this look
+    odom_var0: float = 0.0
 
     def add(self, t: float, x: float, y: float, e: float, offset: tuple[float, float], warm: bool) -> None:
         """One reading in the odometry frame; `offset` is map minus odometry right now."""
@@ -49,11 +53,15 @@ class Candidate:
         return max(self.samples, key=lambda s: s[2])
 
     def centre(self) -> tuple[float, float]:
-        """Fit a round Gaussian (log of the reading is quadratic in position) to the hot readings;
+        return self.look()[:2]
+
+    def look(self) -> tuple[float, float, bool]:
+        """Centre of the latest look, and whether it is a fit (True) or only an average of the readings.
+        Fit a round Gaussian (log of the reading is quadratic in position) to the hot readings;
         fall back to the weighted mean when the geometry does not support a fit."""
         a = np.array(self.samples)
         px, py, pe = self.peak
-        hot = a[(a[:, 2] > max(4.0, 0.15 * pe)) & (np.hypot(a[:, 0] - px, a[:, 1] - py) < JOIN_M)]
+        hot = a[(a[:, 2] > min(pe - 1e-9, max(4.0, 0.15 * pe))) & (np.hypot(a[:, 0] - px, a[:, 1] - py) < JOIN_M)]
         w = hot[:, 2] ** 2
         mean = (float(np.average(hot[:, 0], weights=w)), float(np.average(hot[:, 1], weights=w)))
         if len(hot) >= 6:
@@ -64,8 +72,16 @@ class Candidate:
             if rank == 4 and k[3] < -0.2:
                 cx, cy = -k[1] / (2 * k[3]), -k[2] / (2 * k[3])
                 if math.hypot(cx, cy) < 0.8:
-                    return px + float(cx), py + float(cy)
-        return mean
+                    return px + float(cx), py + float(cy), True
+        return *mean, False
+
+
+    def look_sigma(self) -> float:
+        """Accuracy of `look` per axis, from recorded development runs: 0.2 m for a fit that saw the hot
+        core, 0.7 m when only a warm edge was seen, plus the slip while the look was collected."""
+        x, y, fitted = self.look()
+        base = 0.2 if fitted and self.peak[2] >= CORE_C else 0.7
+        return math.sqrt(base ** 2 + 0.5 * max(0.0, self.odom_var - self.odom_var0))
 
 
 @dataclass
@@ -80,6 +96,10 @@ class Record:
     last_seen_t: float
     sightings: int = 1
 
+    @property
+    def track(self) -> int:
+        return int(self.key.rsplit(":", 1)[1])
+
 
 class Registry:
     """Registered hot spots. `commit` is idempotent on the key; an optional file survives a restart."""
@@ -88,26 +108,43 @@ class Registry:
         self.min_spacing_m = min_spacing_m
         self.mission_id, self.path = mission_id, Path(path) if path else None
         self.records: dict[str, Record] = {}
+        self.merged: dict[str, str] = {}  # key taken off the list -> the record it turned out to be
         if self.path and self.path.exists():
             d = json.loads(self.path.read_text())
             if d["mission_id"] != mission_id:
                 raise ValueError(f"{self.path} belongs to mission {d['mission_id']}")
             self.records = {r["key"]: Record(**r) for r in d["records"]}
+            self.merged = d.get("merged", {})
 
-    def match(self, x: float, y: float, sigma: float, t: float = math.inf) -> Record | None:
-        """The nearest record this position could be: 3 sigma of both, at least 0.8 m and
-        at most 0.62 of the declared minimum spacing (spots closer than that spacing may be merged).
-        Shortly after a record was in view the gate is at its maximum, because a slipping rover moves
-        its own estimate."""
+    @property
+    def gate_m(self) -> float:
+        """Two positions closer than this are the same spot. Different spots are at least the declared
+        spacing apart, so half of it is where both explanations need the same position error. The limit
+        does not shrink with the reported sigma: a small sigma does not make a 1.5 m gap a new spot."""
+        return 0.5 * self.min_spacing_m
+
+    def match(self, x: float, y: float) -> Record | None:
+        """The nearest record, if this position is the same spot."""
         best = min(self.records.values(), key=lambda r: math.hypot(r.x - x, r.y - y), default=None)
-        if best is None:
-            return None
-        top = 0.62 * self.min_spacing_m
-        gate = top if t - best.last_seen_t < 40.0 else min(top, max(0.8, 3.0 * math.hypot(best.sigma_m, sigma)))
-        return best if math.hypot(best.x - x, best.y - y) <= gate else None
+        return best if best and math.hypot(best.x - x, best.y - y) < self.gate_m else None
+
+    def closest_pair(self) -> tuple[Record, Record] | None:
+        """The two records, earlier first, that are closest together, if they are the same spot."""
+        r = sorted(self.records.values(), key=lambda q: q.t)
+        d, i, j = min(((math.hypot(r[i].x - r[j].x, r[i].y - r[j].y), i, j)
+                       for i in range(len(r)) for j in range(i + 1, len(r))), default=(math.inf, 0, 0))
+        return (r[i], r[j]) if d < self.gate_m else None
+
+    def merge(self, keep: Record, extra: Record) -> None:
+        self.merged[extra.key] = keep.key
+        del self.records[extra.key]
+        keep.sightings += extra.sightings
+        keep.last_seen_t = max(keep.last_seen_t, extra.last_seen_t)
+        self.save()
 
     def commit(self, track: int, **kw) -> tuple[Record, bool]:
         key = f"{self.mission_id}:{track}"
+        key = self.merged.get(key, key)
         if key in self.records:
             return self.records[key], False
         self.records[key] = r = Record(key=key, last_seen_t=kw["t"], **kw)
@@ -118,5 +155,6 @@ class Registry:
         if self.path:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"mission_id": self.mission_id, "records": [asdict(r) for r in self.records.values()]}))
+            tmp.write_text(json.dumps({"mission_id": self.mission_id, "merged": self.merged,
+                                       "records": [asdict(r) for r in self.records.values()]}))
             os.replace(tmp, self.path)

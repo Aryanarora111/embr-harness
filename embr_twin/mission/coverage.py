@@ -40,8 +40,10 @@ class Coverage:
     def defer(self, p: tuple[float, float], reason: str) -> None:
         self.deferred.append((p[0], p[1], reason))
 
-    def next_viewpoint(self, x: float, y: float, yaw: float, reach: float, free) -> tuple[float, float] | None:
-        """Greedy: most newly seen area per second of turning and driving. `free(p)` filters goals."""
+    def next_viewpoint(self, x: float, y: float, yaw: float, reach: float, free,
+                       turn_rate: float = 0.2) -> tuple[float, float] | None:
+        """Greedy: most newly seen area per second of turning and driving. `free(p)` filters goals,
+        `turn_rate` is what the rover achieves here (rad/s)."""
         todo = ~self.seen
         if todo.mean() < 0.02:
             return None
@@ -57,7 +59,7 @@ class Coverage:
             gain = float(np.sum((side < STRIP_HALF) & (along > 1.6) & (along < d + 0.9 * reach))) * CELL ** 2
             if gain < 1.0:
                 continue
-            score = gain / (abs(math.remainder(h - yaw, 2 * math.pi)) / 0.2 + d / 0.3 + 3.0)
+            score = gain / (abs(math.remainder(h - yaw, 2 * math.pi)) / turn_rate + d / 0.3 + 3.0)
             if score > best:
                 best, pick = score, (gx, gy)
         return pick

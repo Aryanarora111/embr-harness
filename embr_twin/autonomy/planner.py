@@ -23,6 +23,7 @@ INFLATE_HARD = 0.62
 INFLATE_SOFT = 1.3
 MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
+SLOW_TURN_RATE = 1.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
@@ -48,8 +49,12 @@ class LocalPlanner:
         self.path: list[tuple[float, float]] = []
         self._next_plan = 0.0
         self._hist = collections.deque(maxlen=80)
-        self._recover, self._aim, self._aim_until, self._turning, self._ahead = None, None, 0.0, False, 0
+        self._recover, self._aim, self._aim_until, self.turning, self._ahead = None, None, 0.0, False, 0
         self.recoveries, self.replans, self._no_route_since = 0, 0, None
+        self._rate = 0.2  # rad/s achieved while turning in place, running average
+        self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
+        self._try = None  # side, t, yaw of the turn in progress
+        self._stalls = 0
 
     # ---- obstacle memory -------------------------------------------------------------------
     def _setup(self, view) -> None:
@@ -150,6 +155,37 @@ class LocalPlanner:
                     heapq.heappush(heap, (c + math.hypot(q[0] - g[0], q[1] - g[1]), q))
         return None
 
+    # ---- turning ---------------------------------------------------------------------------
+    def turn_rate(self) -> float:
+        """What turning in place really achieves here, rad/s."""
+        return max(0.03, self._rate)
+
+    def turn(self, v, err: float) -> tuple[float, float]:
+        """Turn in place by `err`. On a slope the wheels may bring the rover round one way and not the
+        other, so measure the rate of each side and go the long way round when that is quicker."""
+        side = 1.0 if err > 0 else -1.0
+        if self._try and self._try[0] != side and v.t - self._turn_t < 0.5 and abs(err) > 0.35:
+            side = self._try[0]  # already on the long way round
+        now = self._try if self._try and self._try[0] == side and v.t - self._turn_t < 0.5 else None
+        if now is None:
+            now = (side, v.t, v.yaw)
+        elif v.t - now[1] >= 2.0:
+            rate = max(0.005, side * math.remainder(v.yaw - now[2], 2 * math.pi) / (v.t - now[1]))
+            self._rate += 0.1 * (rate - self._rate)
+            self._side_rate[side] = (rate, v.t, v.x, v.y)
+            left = err * side if err * side > 0 else 2 * math.pi + err * side
+            if left / rate > 1.3 * (2 * math.pi - left) / self._expected(v, -side) + 3.0:
+                side = -side
+            now = (side, v.t, v.yaw)
+        self._try, self._turn_t = now, v.t
+        slow = self._expected(v, side) < 0.1
+        return 0.0, side * min(1.0, (SLOW_TURN_RATE if slow else TURN_RATE) / v.max_wz)
+
+    def _expected(self, v, side: float) -> float:
+        r = self._side_rate.get(side)
+        fresh = r is not None and v.t - r[1] < 60.0 and math.hypot(v.x - r[2], v.y - r[3]) < 1.0
+        return r[0] if fresh else self.turn_rate()
+
     # ---- stall and slip --------------------------------------------------------------------
     def _stuck(self, v, vx: float, wz: float) -> str | None:
         self._hist.append((v.t, v.x, v.y, v.odom_total_m, vx, v.gnss_fix, wz, v.yaw))
@@ -178,7 +214,10 @@ class LocalPlanner:
             self.blocked.append((v.x + 0.75 * math.cos(v.yaw), v.y + 0.75 * math.sin(v.yaw), 0.35))
         # Alternate the first move, so a second attempt at the same spot is a different one.
         order = ["back", "turn"] if kind != "turn_stall" else [["back", "turn"], ["ahead", "turn"]][self.recoveries % 2]
-        self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0}
+        self._stalls = self._stalls + 1 if kind == "turn_stall" else 0
+        # Same stall again: go further, the ground here is what stops the turn.
+        self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0,
+                         "dist": 0.6 * min(4, max(1, self._stalls))}
         self._phase(v)
         self._hist.clear()
         self.path = []
@@ -193,7 +232,7 @@ class LocalPlanner:
             if now == "turn":
                 if abs(math.remainder(v.yaw - r["yaw"], 2 * math.pi)) < 0.6 and v.t - r["t0"] < 4.0:
                     return 0.0, r["side"] * TURN_RATE / v.max_wz
-            elif moved < 0.6 and v.t - r["t0"] < 4.0:
+            elif moved < r["dist"] and v.t - r["t0"] < 7.0 * r["dist"]:
                 sign = -1.0 if now == "back" else 1.0
                 if v.t - r["t0"] < 0.3 or v.safety_reason not in ("rear_unseen", "obstacle_ahead"):
                     return sign, 0.0
@@ -287,8 +326,8 @@ class LocalPlanner:
             self._aim_until = v.t + 1.0
         tx, ty = self._aim
         err = math.remainder(math.atan2(ty - v.y, tx - v.x) - v.yaw, 2 * math.pi)
-        self._turning = abs(err) > (0.25 if self._turning else 0.7)
+        self.turning = abs(err) > (0.15 if self.turning else 0.7)
         wz = max(-TURN_RATE, min(TURN_RATE, 1.2 * err)) / v.max_wz
-        if self._turning:
-            return 0.0, wz
+        if self.turning:
+            return self.turn(v, err)
         return max(0.5, math.cos(err)), 0.0 if abs(err) < 0.08 else wz

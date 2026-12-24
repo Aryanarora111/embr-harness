@@ -21,8 +21,9 @@ from pathlib import Path
 
 import numpy as np
 
-from embr_twin.autonomy.planner import TURN_RATE, LocalPlanner
+from embr_twin.autonomy.planner import LocalPlanner
 from embr_twin.mission.coverage import Coverage
+from embr_twin.mission.localizer import Localizer
 from embr_twin.mission.targets import JOIN_M, REJOIN_M, Candidate, Registry
 
 WARM_C = 8.0  # above ambient: start a candidate (DESIGN; a buried ember leaks only a tenth of its heat)
@@ -31,6 +32,9 @@ DWELL_S = 0.4  # upstream dwell
 MAX_TRIES = 4
 STANDOFF_M = 3.1  # start of the final straight: just outside the thermal sample range
 NEW_SIGHTING_S = 15.0  # seeing a registered spot again within this time is the same encounter
+LOOK_END_S = 1.5  # a look is over, and measured, this long after its last warm reading
+EDGE_M = 1.2
+PROBE_SIGMA = 0.35  # m, probe contact relative to the centre of the spot
 TERMINAL = ("COMPLETE", "FAULT", "RETURN_FAILED")
 
 
@@ -42,8 +46,10 @@ class MissionOrder:
     area: tuple[float, float, float, float]  # x0, y0, x1, y1 in the local frame
     time_budget_s: float = 1500.0  # stands in for energy: no battery model exists, so none is claimed
     home: tuple[float, float] | None = None  # None: where the rover starts
-    home_tolerance_m: float = 0.6  # on the estimate
+    home_radius_m: float = 1.0  # the rover must really end this close to home
+    home_tolerance_m: float = 0.6  # and its estimate this close
     min_spacing_m: float = 3.5  # spots closer than this may be reported as one: a metre-class fix cannot split them
+    rechecks: int = 1  # listed spots to look at once more before going home, if none was met again on the way
     registry_path: Path | None = None
 
 
@@ -58,16 +64,20 @@ class SearchMission:
         self.planner = LocalPlanner(arrive_m=0.5)
         self.coverage = Coverage(self.order.area)
         self.registry = Registry(self.order.mission_id, self.order.registry_path, self.order.min_spacing_m)
+        self.loc, self._cmd = Localizer(), (0.0, 0.0)
         self.state, self.log, self.t0 = "PREFLIGHT", [], None
         self.probe_command: str | None = None
         self.cands: list[Candidate] = []
         self.active: Candidate | None = None
         self.unconfirmed: list[dict] = []
         self.rejected: list[dict] = []  # duplicates: a registered spot met again
-        self._next_track = 1 + len(self.registry.records)
+        self._next_track = 1 + max([r.track for r in self.registry.records.values()] + [len(self.registry.records)])
         self.home = self.order.home
         self.viewpoint, self.reason, self._entered, self._last_t, self._home_rounds = None, None, 0.0, None, 0
         self._still_since, self._reading, self._standoff, self._blocked_since = None, None, None, None
+        self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
+        self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
+        self._legs, self._rechecks = [], 0
 
     # ---- bookkeeping -----------------------------------------------------------------------
     @property
@@ -103,8 +113,12 @@ class SearchMission:
         return v.t - self._still_since >= dwell
 
     def _return_time(self, v) -> float:
-        """Assumed time to get home: detour factor 1.6 at 0.2 m/s, plus a minute."""
-        return 1.6 * math.hypot(self.home[0] - v.x, self.home[1] - v.y) / 0.2 + 60.0
+        """Time to get home and prove it. Pace is straight-line distance over time: what this mission has
+        achieved on its own legs so far, never better than 0.125 m/s. Averaging the position at the end
+        depends on the receiver."""
+        d, t = map(sum, zip(*self._legs)) if self._legs else (0.0, 0.0)
+        pace = min(0.125, (d + 1.25) / (t + 10.0))
+        return math.hypot(self.home[0] - v.x, self.home[1] - v.y) / pace + 45.0 + min(90.0, (self._fix_sigma(v) / 0.2) ** 2)
 
     # ---- sensing ---------------------------------------------------------------------------
     def _sense(self, v) -> None:
@@ -126,14 +140,16 @@ class SearchMission:
             if near:
                 k = self.cands[min(near)[1]]
             elif e >= WARM_C and x0 - 0.5 <= mx <= x1 + 0.5 and y0 - 0.5 <= my <= y1 + 0.5:
-                k = Candidate(self._next_track, v.t, last_hot_t=v.t)
+                k = Candidate(self._next_track, v.t, last_hot_t=v.t, odom_var0=self.loc.odom_var)
                 self.cands.append(k)
                 self._next_track += 1
             else:
                 continue
-            if e >= WARM_C and k is self.active:
-                self._look = (v.t, v.odom_total_m, v.yaw)
-            k.add(v.t, float(px), float(py), e, (v.x - v.odom_x, v.y - v.odom_y), e >= WARM_C)
+            if k.settled and e >= WARM_C:
+                k.samples, k.settled, k.odom_var0 = [], False, self.loc.odom_var  # a new look
+            if not k.settled:
+                k.odom_var = self.loc.odom_var
+                k.add(v.t, float(px), float(py), e, (v.x - v.odom_x, v.y - v.odom_y), e >= WARM_C)
 
     @staticmethod
     def _gap(v, k: Candidate, px, py, mx, my) -> float | None:
@@ -144,23 +160,68 @@ class SearchMission:
         d = math.hypot(k.map_xy[0] - mx, k.map_xy[1] - my)
         return d if d < REJOIN_M else None
 
+    def _settle(self, v, k: Candidate) -> None:
+        """A look is over: hand its centre to the filter, once, as a measurement relative to the rover."""
+        if not k.settled and v.t - k.last_hot_t >= LOOK_END_S:
+            cx, cy = k.centre()
+            slack = max(0.0, self.loc.odom_var - k.odom_var)
+            self.loc.observe(k.track, (cx - v.odom_x, cy - v.odom_y), math.sqrt(k.look_sigma() ** 2 + slack))
+            k.settled = True
+
+    def _from_filter(self, k: Candidate) -> bool:
+        """Use the filtered position, unless the look in progress already says more by itself."""
+        return k.settled or (k.track in self.loc.tracks and k.look_sigma() > self.loc.spread(k.track))
+
+    def _refresh(self) -> None:
+        """Every stored position follows the filter, so later fixes also improve older entries."""
+        for k in self.cands:
+            if self._from_filter(k):
+                k.map_xy = self.loc.where(k.track)
+        for u in self.unconfirmed:
+            u["x"], u["y"] = self.loc.where(u["track"])
+        for rec in self.registry.records.values():
+            if rec.track in self.loc.tracks:
+                (rec.x, rec.y), rec.sigma_m = self.loc.where(rec.track), self.loc.spot_sigma(rec.track)
+
+    def _given_up(self, m) -> dict | None:
+        near = min(self.unconfirmed, key=lambda u: math.hypot(u["x"] - m[0], u["y"] - m[1]), default=None)
+        return near if near and math.hypot(near["x"] - m[0], near["y"] - m[1]) < self.registry.gate_m else None
+
+    def _is_new(self, k: Candidate) -> bool:
+        """Not one of the known spots. The first readings of a look come from the edge of a spot, up to
+        1.2 m from its centre, so near a known spot wait until the look is over."""
+        known = [(r.x, r.y) for r in self.registry.records.values()] + [(u["x"], u["y"]) for u in self.unconfirmed]
+        d = min((math.hypot(x - k.map_xy[0], y - k.map_xy[1]) for x, y in known), default=math.inf)
+        return d > self.registry.gate_m + (0.0 if k.settled else EDGE_M)
+
     def _sort_candidates(self, v) -> None:
         """Candidates that are a registered or already given-up spot never become the active one."""
         for k in list(self.cands):
-            if k is self.active:
-                continue
-            m = k.map_xy
-            rec = self.registry.match(*m, v.pose_sigma_m, k.t0)
+            self._settle(v, k)
+            if k is self.active or not k.settled:
+                continue  # still in view: decide once, after the encounter
+            rec, u = self.registry.match(*k.map_xy), self._given_up(k.map_xy)
             if rec is not None:
-                if v.t - k.last_hot_t < 1.5:
-                    continue  # still in view: decide once, after the encounter
-                self._repeat(v, rec, k, m)
+                self._repeat(v, rec, k, k.map_xy)
+                self.loc.join(rec.track, k.track)
                 self.cands.remove(k)
-            else:
-                u = next((u for u in self.unconfirmed if math.hypot(u["x"] - m[0], u["y"] - m[1]) < 1.7), None)
-                if u is not None and v.t - k.last_hot_t >= 1.5:
-                    u["x"], u["y"] = m  # a newer look at a spot that was given up; the second pass uses it
-                    self.cands.remove(k)
+            elif u is not None:
+                self.loc.join(u["track"], k.track)  # another look at a spot that was given up
+                self.cands.remove(k)
+        self._refresh()
+
+    def _reconcile(self, v) -> None:
+        """Positions improve after a spot was listed. Two records that turn out closer than two spots
+        can be are one spot: keep the earlier one, list the later one as a repeat."""
+        while (pair := self.registry.closest_pair()) is not None:
+            keep, extra = pair
+            self.rejected.append({"t": round(v.t, 2), "record": keep.key, "x": extra.x, "y": extra.y,
+                                  "peak_c": round(extra.evidence.get("thermal_peak_c", extra.probe_c), 1),
+                                  "track": extra.track, "merged": extra.key})
+            self.registry.merge(keep, extra)
+            if keep.track in self.loc.tracks and extra.track in self.loc.tracks:
+                self.loc.join(keep.track, extra.track)
+            self._refresh()
 
     def _repeat(self, v, rec, k, m) -> None:
         """A registered spot met again. Within the same encounter it is not news."""
@@ -172,6 +233,11 @@ class SearchMission:
 
     # ---- main ------------------------------------------------------------------------------
     def act(self, v) -> tuple[float, float]:
+        v = self.loc.update(v, self._cmd[1] * v.max_wz)
+        self._cmd = self._act(v)
+        return self._cmd
+
+    def _act(self, v) -> tuple[float, float]:
         self.probe_command = None
         if self.t0 is None:
             self.t0 = v.t
@@ -182,6 +248,8 @@ class SearchMission:
             # it on its own); drop local plans and continue from the pose we have now.
             self.planner = LocalPlanner(arrive_m=0.5)
             self.viewpoint = self._standoff = self.active = None
+            for k in self.cands:
+                self.loc.forget(k.track)
             self.cands.clear()
             self._go(v, "STOW", "control handed back")
         self._last_t = v.t
@@ -208,6 +276,8 @@ class SearchMission:
 
     def _set_home(self, v):
         self.home = self.home or (v.x, v.y)
+        for rec in self.registry.records.values():  # from before a restart
+            self.loc.place(rec.track, (rec.x, rec.y), rec.sigma_m)
         return self._go(v, "SEARCH", f"home at {self.home[0]:.2f}, {self.home[1]:.2f}")
 
     def _reserve_hit(self, v) -> bool:
@@ -216,31 +286,51 @@ class SearchMission:
     def _search(self, v):
         if self._reserve_hit(v):
             return self._go(v, "RETURN", "time reserve reached, search incomplete")
-        ready = [k for k in self.cands if self.registry.match(*k.map_xy, v.pose_sigma_m, k.t0) is None
-                 and not any(math.hypot(u["x"] - k.map_xy[0], u["y"] - k.map_xy[1]) < 1.7 for u in self.unconfirmed)]
+        ready = [k for k in self.cands if self._is_new(k)]
         if ready:
             self.active = min(ready, key=lambda k: math.hypot(k.map_xy[0] - v.x, k.map_xy[1] - v.y))
-            self._look = (v.t, v.odom_total_m, v.yaw)
             return self._go(v, "CONFIRM", f"{self.active.max_c + v.ambient_c:.0f} C seen")
         p = self.planner
         p.arrive_m = 0.5
         if self.viewpoint is not None:
             late = v.t - self._vp_t > 30.0 + 8.0 * self._vp_d
             if p.status == "arrived" and self.viewpoint == p.goal:
+                self._legs.append((self._vp_d, v.t - self._vp_t))
                 self.viewpoint = None
             elif late or (p.status == "no_route" and v.t - self._vp_t > 5.0):
                 self.coverage.defer(self.viewpoint, "too slow" if late else "no route")
+                if late:
+                    self._legs.append((max(0.0, self._vp_d - math.hypot(self.viewpoint[0] - v.x, self.viewpoint[1] - v.y)),
+                                       v.t - self._vp_t))
                 self.viewpoint = None
         if self.viewpoint is None:
             cost = p.cost_map(v)
             reach = float(np.max(v.thermal_range_m)) if len(v.thermal_range_m) else 0.0
-            self.viewpoint = self.coverage.next_viewpoint(v.x, v.y, v.yaw, reach, lambda q: np.isfinite(cost[p._ij(*q)]))
+            self.viewpoint = self.coverage.next_viewpoint(v.x, v.y, v.yaw, reach, lambda q: np.isfinite(cost[p._ij(*q)]),
+                                                           p.turn_rate())
             if self.viewpoint is None and self._second_pass(v):
                 return self._go(v, "APPROACH", "second attempt at a spot that was given up")
+            if self.viewpoint is None:
+                self.viewpoint = self._recheck(v)
             if self.viewpoint is None:
                 return self._go(v, "RETURN", f"nothing left worth a visit, {100 * self.coverage.fraction:.0f}% seen")
             self._vp_t, self._vp_d = v.t, math.hypot(self.viewpoint[0] - v.x, self.viewpoint[1] - v.y)
         return p.act(v, self.viewpoint)
+
+    def _recheck(self, v) -> tuple[float, float] | None:
+        """Drive towards a listed spot, so that the sensor arc crosses it once more: it shows that the
+        list recognises its own entries, and it corrects the position before the way home."""
+        recs = list(self.registry.records.values())
+        if not recs or len(self.rejected) >= self.order.rechecks or self._rechecks >= 4:
+            return None
+        self._rechecks += 1
+        far = [q for q in recs if math.hypot(q.x - v.x, q.y - v.y) > 3.2]
+        if far:
+            q = min(far, key=lambda q: math.hypot(q.x - v.x, q.y - v.y))
+            return q.x, q.y
+        x0, y0, x1, y1 = self.order.area  # too close to see any: step back first
+        return max(((x, y) for x in (x0 + 1.5, 0.5 * (x0 + x1), x1 - 1.5) for y in (y0 + 1.5, y1 - 1.5)),
+                   key=lambda c: min(math.hypot(q.x - c[0], q.y - c[1]) for q in recs) - 0.3 * math.hypot(c[0] - v.x, c[1] - v.y))
 
     def _second_pass(self, v) -> bool:
         """The area is searched and time is left: try the spots that were given up once more."""
@@ -250,9 +340,10 @@ class SearchMission:
         u = min(left, key=lambda q: math.hypot(q["x"] - v.x, q["y"] - v.y))
         self.unconfirmed.remove(u)
         self.active = Candidate(u["track"], u["t"], [(*self._to_odom(v, (u["x"], u["y"])), u["peak_c"] - v.ambient_c)],
-                                last_hot_t=v.t - 60.0, map_xy=(u["x"], u["y"]), max_c=u["peak_c"] - v.ambient_c, second_pass=True)
+                                last_hot_t=v.t - 60.0, map_xy=(u["x"], u["y"]), max_c=u["peak_c"] - v.ambient_c,
+                                second_pass=True, settled=True)
         self.cands.append(self.active)
-        self._standoff, self._look = None, (v.t - 60.0, -1e9, v.yaw)
+        self._standoff = None
         return True
 
     def _confirm(self, v):
@@ -270,6 +361,7 @@ class SearchMission:
             hot = sum(s[2] >= WARM_C for s in k.samples)
             if hot < 3:
                 self.cands.remove(k)
+                self.loc.forget(k.track)
                 self.active = None
                 return self._go(v, "SEARCH", "not repeatable, dropped")
             self._standoff = None
@@ -294,7 +386,9 @@ class SearchMission:
 
     def _give_up(self, v, why: str):
         k = self.active
-        m = k.map_xy
+        k.last_hot_t = min(k.last_hot_t, v.t - LOOK_END_S)
+        self._settle(v, k)
+        m = k.map_xy = self.loc.where(k.track)
         self.unconfirmed.append({"track": k.track, "x": m[0], "y": m[1], "peak_c": round(k.max_c + v.ambient_c, 1),
                                  "why": why, "t": round(v.t, 2), "retry_left": not k.second_pass})
         self.cands = [q for q in self.cands if q is not k]
@@ -303,61 +397,70 @@ class SearchMission:
 
     def _approach(self, v):
         """Get in line, look at the spot once more as it crosses the sensor arc, then drive over it.
-        The last 2.5 m are blind for the thermal bins and the wheels may slip, so the stowed probe
+        The last 2.5 m are blind for the thermal bins and the rover may slide, so the stowed probe
         tip, which passes 4 cm above the ground, decides where to stop."""
         k = self.active
         if self._reserve_hit(v):
             return self._give_up(v, "time reserve")
-        if v.t - self._entered > 80.0:
+        if v.t - self._entered > self._patience:
             return self._retry(v, "approach took too long")
         if self._standoff is None:
             self._line_up(v, k)
             if self._standoff is None:
                 return self._give_up(v, "no clear way over it")
+            way = math.hypot(self._standoff[0] - v.x, self._standoff[1] - v.y)
+            self._patience = 60.0 + way / 0.1 + 4.0 / self.planner.turn_rate()
         if not self._servo:
             self.planner.arrive_m = 0.5
             cmd = self.planner.act(v, self._standoff)
             if self.planner.status == "arrived":
-                self._servo, self._best_probe, self._servo_odo = True, 0.0, v.odom_total_m
+                self._servo, self._align, self._best_probe, self._servo_odo = True, True, 0.0, v.odom_total_m
             elif self.planner.status == "no_route" and v.t - self._entered > 6.0:
                 return self._retry(v, "no route to the start of the approach")
             return cmd
         self.planner.cost_map(v)  # keep mapping
-        # Trust a look only while it is recent in time, distance and turning: every turn slides. Without
-        # one, drive through the remembered place at full speed; the sensor arc sweeps 3.6 m wide.
-        fresh = (v.t - k.last_hot_t < 25.0 and v.odom_total_m - self._look[1] < 4.0
-                 and abs(math.remainder(v.yaw - self._look[2], 2 * math.pi)) < 0.8)
-        c = k.centre() if fresh else self._to_odom(v, k.map_xy)
+        c = self._to_odom(v, k.map_xy) if self._from_filter(k) else k.centre()
+        rel = self.loc.spread(k.track) if self._from_filter(k) else 0.2  # how well we know where it is from here
         dx, dy = c[0] - v.odom_x, c[1] - v.odom_y
         fx = dx * math.cos(v.yaw) + dy * math.sin(v.yaw) - v.probe_x
-        dist, err = math.hypot(dx, dy), self._bearing(v, c)
         side = -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
+        dist, err = math.hypot(dx, dy), self._bearing(v, c)
         p = v.probe_c - v.ambient_c if v.probe_valid and math.isfinite(v.probe_c) else 0.0
         self._best_probe = max(self._best_probe, p)
         if p > 1.6 * (CONFIRM_PROBE_C - v.ambient_c) or (self._best_probe > 5.0 and p < 0.93 * self._best_probe):
             return self._go(v, "INSPECT", f"heat under the rover ({v.probe_c:.0f} C at the stowed tip)")
-        if (fresh and fx < -1.6) or v.odom_total_m - self._servo_odo > 2.2 * STANDOFF_M:
+        if self._align:  # at the start of the lane, facing anywhere
+            self._align = dist > 0.5 and abs(err) > 0.1
+            self._progress = (v.t, v.odom_total_m)
+            if self._align:
+                return self.planner.turn(v, err)
+        if fx < -0.7 - 1.5 * rel or v.odom_total_m - self._servo_odo > 2.2 * STANDOFF_M:
             return self._retry(v, "drove past without heat under the rover")
+        if v.odom_total_m - self._progress[1] > 0.1:
+            self._progress = (v.t, v.odom_total_m)
+        elif v.t - self._progress[0] > 6.0:
+            return self._retry(v, "wheels do not move the rover")
         if v.safety_reason == "obstacle_ahead":
             self._blocked_since = self._blocked_since or v.t
             if v.t - self._blocked_since > 2.0:
                 return self._retry(v, "blocked")
         else:
             self._blocked_since = None
-        if dist > 0.9 and (fresh or fx > 0) and abs(err) > (0.12 if self.planner._turning else 0.35):
-            self.planner._turning = True
-            return 0.0, math.copysign(TURN_RATE, err) / v.max_wz
-        self.planner._turning = False
-        if not fresh and (self._best_probe < 2.0):
-            return 1.0, (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if fx > 1.5 else 0.0)
-        near = fx < 0.6 or self._best_probe > 2.0
-        return (0.6 if near else 1.0), (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if fx > 0.7 else 0.0)
+        # Every turn slides the rover downhill, so correct only a miss that matters, and then fully.
+        if fx > 0.7:
+            self._trim = abs(side) > (0.1 if self._trim else 0.25)
+            if self._trim and abs(err) > 0.35:
+                self._align = True
+                return self.planner.turn(v, err)
+            return 1.0, (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if self._trim else 0.0)
+        return (0.6 if rel < 0.45 or self._best_probe > 2.0 else 1.0), 0.0
 
     def _line_up(self, v, k) -> None:
         """Choose the approach direction. Straight from here if the spot is in view and the way is clear."""
         m, cost = k.map_xy, self.planner.cost_map(v)
         here, dist = math.atan2(m[1] - v.y, m[0] - v.x), math.hypot(m[0] - v.x, m[1] - v.y)
-        self._servo = False
+        self._servo = self._trim = self._align = False
+        self._progress = (v.t, v.odom_total_m)
         if k.tries == 0 and dist > 1.5 and v.t - k.last_hot_t < 4.0 and abs(math.remainder(here - v.yaw, 2 * math.pi)) < 1.0 \
                 and self.planner._clear_line(cost, (v.x, v.y), m) < 3.0 * dist:
             self._servo, self._standoff, self._best_probe, self._servo_odo = True, (v.x, v.y), 0.0, v.odom_total_m
@@ -400,7 +503,7 @@ class SearchMission:
             self._reading = max(v.probe_c, self._reading or -math.inf)
             if v.t - self._dwell >= DWELL_S:
                 px, py = v.odom_x + v.probe_x * math.cos(v.yaw), v.odom_y + v.probe_x * math.sin(v.yaw)
-                self._probe_odom = (px, py)
+                self._probe_odom, self._contact_used = (px, py), False
                 if self._reading >= CONFIRM_PROBE_C:
                     return self._go(v, "REGISTER", f"probe reads {self._reading:.1f} C")
                 return self._go(v, "STOW", f"probe reads only {self._reading:.1f} C")
@@ -409,24 +512,45 @@ class SearchMission:
         return 0.0, 0.0
 
     def _register(self, v):
-        """Average a few position fixes while standing still, then commit. If the spot turns out to be
-        one that is already on the list, it is a repeat, not a new record."""
+        """Stand still while more position fixes could still change the decision "new or already listed",
+        then commit. The probe contact is one more measurement of where the spot is."""
         k = self.active
-        if v.pose_sigma_m > 0.35 and v.t - self._entered < 20.0:
+        if not self._contact_used:
+            if k.settled or sum(q[2] >= WARM_C for q in k.samples) >= 3:
+                k.last_hot_t = min(k.last_hot_t, v.t - LOOK_END_S)
+                self._settle(v, k)
+            self.loc.observe(k.track, (self._probe_odom[0] - v.odom_x, self._probe_odom[1] - v.odom_y), PROBE_SIGMA)
+            self._contact_used = k.settled = True
+        self._refresh()
+        dwell = min(40.0, max(1.0, (self._fix_sigma(v) / 0.4) ** 2))
+        if v.t - self._entered < dwell and (v.pose_sigma_m > 0.5 or self._undecided(k)):
             return 0.0, 0.0
-        x, y = self._to_map(v, self._probe_odom)  # where the heat was measured
-        old = self.registry.match(x, y, v.pose_sigma_m, v.t)
-        if old is not None:
-            self._repeat(v, old, k, (x, y))
-            self.cands = [q for q in self.cands if q is not k]
-            self.active = None
-            return self._go(v, "STOW", f"already on the list as {old.key}")
-        rec, new = self.registry.commit(k.track, x=x, y=y, sigma_m=v.pose_sigma_m, probe_c=self._reading, t=v.t,
-                                        evidence={"thermal_peak_c": k.max_c + v.ambient_c, "readings": len(k.samples),
-                                                  "tries": k.tries + 1})
+        x, y = k.map_xy
+        old = self.registry.match(x, y)
         self.cands = [q for q in self.cands if q is not k]
         self.active = None
+        if old is not None:
+            self._repeat(v, old, k, (x, y))
+            self.loc.join(old.track, k.track)
+            return self._go(v, "STOW", f"already on the list as {old.key}")
+        rec, new = self.registry.commit(k.track, x=x, y=y, sigma_m=self.loc.spot_sigma(k.track), probe_c=self._reading, t=v.t,
+                                        evidence={"thermal_peak_c": k.max_c + v.ambient_c, "readings": len(k.samples),
+                                                  "tries": k.tries + 1})
         return self._go(v, "STOW", f"{'registered' if new else 'already registered'} {rec.key}")
+
+    def _undecided(self, k) -> bool:
+        """Is the distance to the nearest record within 2 sigma of the limit between same and new?"""
+        for rec in self.registry.records.values():
+            if rec.track in self.loc.tracks:
+                d = math.hypot(rec.x - k.map_xy[0], rec.y - k.map_xy[1])
+                if abs(d - self.registry.gate_m) < 2.0 * self.loc.spread(k.track, rec.track):
+                    return True
+        return False
+
+    @staticmethod
+    def _fix_sigma(v) -> float:
+        """What the receiver says about its own accuracy; 2 m when it says nothing."""
+        return v.gnss_fix.sigma_m if v.gnss_fix is not None else 2.0
 
     def _stow(self, v):
         if v.probe_state == "STOWED":
@@ -443,6 +567,7 @@ class SearchMission:
         return self._go(v, "SEARCH", "continue")
 
     def _return(self, v):
+        self._reconcile(v)
         self.planner.arrive_m = 0.3
         cmd = self.planner.act(v, self.home)
         if self.planner.status == "arrived":
@@ -456,17 +581,35 @@ class SearchMission:
         return cmd
 
     def _home_check(self, v):
-        """Stand still and average position fixes, then close the remaining gap or finish."""
-        if not self._stopped(v, 2.0) or (v.pose_sigma_m > 0.3 and v.t - self._entered < 45.0):
+        """Stand still until the averaged position either proves the rover is home or shows how far it is
+        off. How long that takes follows from the accuracy the receiver reports."""
+        if self._shift is not None:
+            left = self._shift - (v.odom_x - self._shift_from[0]) * math.cos(v.yaw) - (v.odom_y - self._shift_from[1]) * math.sin(v.yaw)
+            if left * self._shift > 0.0 and abs(left) > 0.05 and v.t - self._entered < 12.0 \
+                    and v.safety_reason not in ("rear_unseen", "obstacle_ahead"):
+                return math.copysign(0.5, left), 0.0
+            self._shift = None
+            return self._go(v, "HOME_CHECK", "straight correction done")
+        if not self._stopped(v, 2.0):
             return 0.0, 0.0
-        gap = math.hypot(v.x - self.home[0], v.y - self.home[1])
-        if gap > self.order.home_tolerance_m and self._home_rounds < 8:
-            self._home_rounds += 1
-            return self._go(v, "RETURN", f"{gap:.2f} m off after averaging")
-        if gap > self.order.home_tolerance_m:
+        dx, dy = self.home[0] - v.x, self.home[1] - v.y
+        gap, sig = math.hypot(dx, dy), v.pose_sigma_m
+        if gap <= self.order.home_tolerance_m and gap + 2.2 * sig <= self.order.home_radius_m:
+            self._reconcile(v)
+            return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
+                                           f"rejected, {100 * self.coverage.fraction:.0f}% seen")
+        enough = max(5.0, min(90.0, (self._fix_sigma(v) / 0.2) ** 2))
+        if v.t - self._entered < enough and not (gap - 2.2 * sig > self.order.home_tolerance_m):
+            return 0.0, 0.0
+        if self._home_rounds >= 8:
             return self._go(v, "RETURN_FAILED", f"cannot settle closer than {gap:.2f} m; holding position")
-        return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
-                                       f"rejected, {100 * self.coverage.fraction:.0f}% seen")
+        self._home_rounds += 1
+        along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
+        if abs(side) < 0.4 and abs(along) < 2.0:  # no turn needed, and turning is what loses the position
+            self._go(v, "HOME_CHECK", f"{gap:.2f} m off after averaging; {along:+.2f} m straight")
+            self._shift, self._shift_from = along, (v.odom_x, v.odom_y)
+            return 0.0, 0.0
+        return self._go(v, "RETURN", f"{gap:.2f} m off after averaging")
 
     def report(self) -> dict:
         return {"mission_id": self.order.mission_id, "state": self.state, "reason": self.reason,
