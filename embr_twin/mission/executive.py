@@ -117,7 +117,7 @@ class SearchMission:
         achieved on its own legs so far, never better than 0.125 m/s. Averaging the position at the end
         depends on the receiver."""
         d, t = map(sum, zip(*self._legs)) if self._legs else (0.0, 0.0)
-        pace = min(0.125, (d + 1.25) / (t + 10.0))
+        pace = min(0.125, (d + 15.0) / (t + 120.0))  # starts as if 15 m had been driven at 0.125 m/s
         return math.hypot(self.home[0] - v.x, self.home[1] - v.y) / pace + 45.0 + min(90.0, (self._fix_sigma(v) / 0.2) ** 2)
 
     # ---- sensing ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ class SearchMission:
         # sample points on the ground plane: the bins tilt with the body
         c, s = r * np.cos(v.pitch), np.stack([np.cos(ang), np.sin(ang)], 1)
         pts = np.array([v.odom_x, v.odom_y]) + s * c[:, None]
-        self.coverage.observe(pts + np.array([v.x - v.odom_x, v.y - v.odom_y]))
+        self.coverage.observe(pts + np.array([v.x - v.odom_x, v.y - v.odom_y]), v.pose_sigma_m)
         x0, y0, x1, y1 = self.order.area
         for (px, py), temp in zip(pts, v.thermal_c):
             e = float(temp - v.ambient_c)
@@ -336,6 +336,9 @@ class SearchMission:
                 return 0.0, 0.0
             if self.viewpoint is None and self._second_pass(v):
                 return self._go(v, "APPROACH", "second attempt at a spot that was given up")
+            if self.viewpoint is None and self.coverage.todo is None and v.t - self.t0 < 0.5 * self.order.time_budget_s:
+                self.coverage.second_pass()  # plenty of time left
+                return 0.0, 0.0
             if self.viewpoint is None:
                 self.viewpoint = self._recheck(v)
             if self.viewpoint is None:
@@ -647,5 +650,5 @@ class SearchMission:
     def report(self) -> dict:
         return {"mission_id": self.order.mission_id, "state": self.state, "reason": self.reason,
                 "area": list(self.order.area), "coverage": self.coverage.fraction,
-                "deferred": self.coverage.deferred, "registered": [vars(r) for r in self.registry.records.values()],
+                "deferred": self.coverage.deferred_first + self.coverage.deferred, "registered": [vars(r) for r in self.registry.records.values()],
                 "rejected_repeats": self.rejected, "unconfirmed": self.unconfirmed, "log": self.log}

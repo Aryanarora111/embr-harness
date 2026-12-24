@@ -26,6 +26,18 @@ def test_coverage_needs_looks_not_distance():
         Coverage((0.0, 0.0, 0.0, 5.0))
 
 
+def test_second_pass_covers_what_was_seen_from_a_doubtful_position():
+    c = Coverage((-3.0, -3.0, 3.0, 3.0))
+    g = np.arange(-3, 3.1, 0.3)
+    c.observe(np.array([(x, y) for x in g for y in g if x < 0]), sigma=0.1)
+    c.observe(np.array([(x, y) for x in g for y in g if x >= 0]), sigma=0.6)
+    assert c.fraction > 0.98 and c.next_viewpoint(-3.0, 0.0, 0.0, 2.59, lambda p: True) is None
+    c.second_pass()
+    assert c.next_viewpoint(-3.0, 0.0, 0.0, 2.59, lambda p: True)[0] > -1.0  # only the doubtful half is left
+    c.observe(np.array([(x, y) for x in g for y in g]), sigma=0.6)
+    assert c.next_viewpoint(-3.0, 0.0, 0.0, 2.59, lambda p: True) is None  # and it ends
+
+
 def _look(k, t, cx, cy, off=(0.0, 0.0), peak=200.0, sig=0.4):
     for x in np.arange(-1.0, 1.01, 0.25):
         for y in (-0.4, 0.1, 0.6):
@@ -186,6 +198,13 @@ def test_a_miss_along_the_heading_is_closed_without_turning():
     m = _mission()
     t, out = _stand(m, -1.2, 0.5, 100)
     assert out[0] > 0 and out[1] == 0.0 and m.state == "HOME_CHECK"
+
+
+def test_one_slow_leg_does_not_send_the_rover_home():
+    m, v = _mission(), _view(10.0, x=10.0)
+    quick = m._return_time(v)
+    m._legs.append((0.0, 140.0))
+    assert quick < m._return_time(v) < 3.0 * quick
 
 
 def test_a_listed_spot_is_looked_at_again_before_going_home():
