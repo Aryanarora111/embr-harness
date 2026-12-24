@@ -42,7 +42,7 @@ function onMessage(m: StateMessage | { type: 'events'; items: SimEvent[] } | Cov
   } else if (m.type === 'coverage') {
     store.setState({ coverage: m });
   } else if (m.type === 'debug_truth') {
-    store.setState({ truth: m });
+    if (store.getState().layers.truth) store.setState({ truth: m }); // one may still be on its way after switching off
   } else if (m.type === 'error' && !/no fresh|stale sequence/.test(m.reason)) {
     store.getState().notify(m.reason);
   }
@@ -191,17 +191,17 @@ export function release(): void {
   }
 }
 
-const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && !!e.target.closest('input, textarea, select, [contenteditable]');
+const typing = (e: KeyboardEvent): boolean => e.target instanceof HTMLElement && !!e.target.closest('input:not([type=radio], [type=checkbox]), textarea, select, [contenteditable]');
 
 export function bindKeyboard(): () => void {
   const down = (e: KeyboardEvent) => {
-    if (e.code === 'Space' && store.getState().session && !(typing(e) && (e.target as HTMLInputElement).type === 'text')) {
+    if (e.code === 'Space' && store.getState().session && !(typing(e) && ['text', 'search', 'textarea'].includes((e.target as HTMLInputElement).type))) {
       e.preventDefault(); // never also "click" the focused button
       if (!e.repeat) estop();
       return;
     }
     const dir = DRIVE_KEYS[e.code];
-    if (!dir || typing(e) || e.ctrlKey || e.metaKey || e.altKey || store.getState().tab !== 'live' || !store.getState().session) return;
+    if (!dir || typing(e) || e.ctrlKey || e.metaKey || e.altKey || store.getState().tab !== 'live' || store.getState().state?.control.mode !== 'manual') return;
     e.preventDefault();
     press(dir, true);
   };

@@ -39,9 +39,9 @@ function Help({ onClose }: { onClose: () => void }) {
 }
 
 function Header() {
-  const { session, health, theme, link, tab, set, drawer } = useStore();
+  const { session, health, theme, link, offline, tab, set, drawer } = useStore();
   const [help, setHelp] = useState(false);
-  const status = link === 'live' ? 'Simulation' : link === 'lost' ? 'Reconnecting' : link === 'connecting' ? 'Connecting' : 'No session';
+  const status = offline ? 'No backend' : link === 'live' ? 'Simulation' : link === 'lost' ? 'Reconnecting' : link === 'connecting' ? 'Connecting' : 'No session';
   return (
     <header className="top">
       <a className="brand" href="#live" aria-label="EMBR Mission Control, live view"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 6h18v4.4H12v3.3h11v4.5H12v3.4h13V26H7z" /></svg><b>EMBR</b><span>Mission Control</span></a>
@@ -50,7 +50,7 @@ function Header() {
         {session && <><span className="title">{session.title}</span><Id>seed {session.seed}</Id><button className="quiet" onClick={() => void stop()} data-testid="end-session">End session</button></>}
       </div>
       {tab !== 'live' && session && <EStopButton compact />}
-      <span className={`link is-${link}`} data-testid="link"><i />{status}</span>
+      <span className={`link is-${offline ? 'lost' : link}`} data-testid="link"><i />{status}</span>
       {health?.commit && <Id title="Commit of the running backend">{health.commit.slice(0, 7)}</Id>}
       <button className="icon" aria-label={theme === 'dark' ? 'Light theme' : 'Dark theme'} onClick={() => set({ theme: theme === 'dark' ? 'light' : 'dark' })} data-testid="theme">{theme === 'dark' ? <Sun /> : <Moon />}</button>
       <button className="icon" aria-label="Keys and labels" onClick={() => setHelp(true)}><Info /></button>
@@ -89,16 +89,21 @@ export function App() {
       if (e.code === 'KeyH') void setMode('hold');
     };
     window.addEventListener('keydown', keys);
-    void (async () => {
+    let again = 0;
+    const load = async (): Promise<void> => {
       try {
         const [health, worlds, scenarios, sessions] = await Promise.all([get<Health>('/api/health'), get<Worlds>('/api/worlds'), get<Scenario[]>('/api/scenarios'), get<SessionInfo[]>('/api/sessions')]);
-        set({ health, worlds, scenarios });
+        set({ health, worlds, scenarios, offline: false });
         if (sessions.length && !useStore.getState().session) await attach(sessions[sessions.length - 1]);
       } catch (e) {
-        notify(e);
+        if (!useStore.getState().offline) notify(e);
+        set({ offline: true });
+        again = window.setTimeout(() => void load(), 3000);
       }
-    })();
+    };
+    void load();
     return () => {
+      clearTimeout(again);
       unbind();
       window.removeEventListener('keydown', keys);
     };

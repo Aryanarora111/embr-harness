@@ -13,3 +13,5 @@ function rendererName(): string {
 export const renderer = rendererName();
 export const software = /swiftshader|llvmpipe|software|basic render/i.test(renderer);
 export const high = forced ? forced === 'high' : !software;
+/** Pixel density for software rendering: every pixel costs CPU time there. */
+export const lowDpr = Number(new URLSearchParams(location.search).get('dpr') ?? 0.75);

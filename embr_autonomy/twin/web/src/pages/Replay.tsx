@@ -51,7 +51,7 @@ function Side({ which, d, time, t, camera }: { which: 'A' | 'B'; d: Loaded; time
   const from = { provenance: 'SENSOR', source: d.s.source } as const;
   return (
     <section className={`side-by s${which === 'A' ? 0 : 1}`} data-testid={`replay-${which}`}>
-      <header><h2><i className={which === 'A' ? 's0' : 's1'} />{which}: {sentence(d.r.controller)}</h2><Id>seed {d.r.seed}</Id>{d.r.result && <span className={d.r.result.success ? 'pill done' : 'pill failed'}>{sentence(d.r.result.success ? 'succeeded' : d.r.result.outcome)}</span>}</header>
+      <header><h2><i className={which === 'A' ? 's0' : 's1'} />{which}: {sentence(d.r.controller)}</h2><Id>seed {d.r.seed}</Id><span className="pill" data-testid="recording-label">Recording</span>{d.r.result && <span className={d.r.result.success ? 'pill done' : 'pill failed'}>{sentence(d.r.result.success ? 'succeeded' : d.r.result.outcome)}</span>}</header>
       <div className="view">
         <View id={`replay${which}`} label={`Recorded episode ${which}`} source={source} terrain={d.terrain} world={d.world} rover={d.rover} theme={theme} camera={camera} layers={layers} active={false}>
           <Path points={trail} color={which === 'A' ? '#257de0' : '#f47230'} width={3} opacity={0.9} />

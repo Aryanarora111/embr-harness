@@ -7,7 +7,7 @@ import type { RoverModel, StateMessage, Terrain, World } from '../api/client';
 import { ENU_ROOT_QUATERNION, enuToThree, wxyzToXyzw, yawOf } from '../lib/frame';
 import type { Camera, Layer, Theme } from '../store';
 import { WorldObjects } from './Objects';
-import { high } from './quality';
+import { high, lowDpr } from './quality';
 import { RoverMesh } from './Rover';
 import { TerrainMesh } from './Terrain';
 
@@ -138,7 +138,7 @@ interface Props {
 
 export function View({ id, label, source, terrain, world, rover, theme, camera, home = 0, layers, active, onRover, children }: Props) {
   return (
-    <Canvas key={theme} shadows={high ? 'percentage' : false} dpr={high ? [1, 2] : 1} frameloop={active ? 'always' : 'demand'} aria-label={label} role="img"
+    <Canvas key={theme} shadows={high ? 'percentage' : false} dpr={high ? [1, 2] : lowDpr} frameloop={active ? 'always' : 'demand'} aria-label={label} role="img"
       gl={{ antialias: high, powerPreference: 'high-performance' }} camera={{ fov: 42, near: 0.05, far: 400, position: [6, 5, 6] }}>
       <color attach="background" args={[SKY[theme]]} />
       <fog attach="fog" args={[SKY[theme], 45, 130]} />

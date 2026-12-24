@@ -36,7 +36,7 @@ export function Data() {
       <section>
         <header className="pagehead"><div><h1>Terrain</h1><p>Height data the worlds are cut from. The outline of the area of interest and its waypoints are estimated.</p></div></header>
         <div className="cards">{worlds?.terrains.map((t) => (
-          <article key={t.id}><h2>{t.sources[0].name}</h2>
+          <article key={t.id}><h2 data-id>{t.sources[0].name}</h2>
             <dl><div><dt>Posts every</dt><dd><Shared v={t.grid.dx} unit="m" from={t} digits={0} /></dd></div><div><dt>Grid system</dt><dd><Id>{t.frame.crs}</Id></dd></div>
               <div><dt>Height datum</dt><dd data-id>{t.frame.vertical_datum}</dd></div><div><dt>Flown</dt><dd data-id>{t.sources[0].acquired ?? 'not stated'}</dd></div><div><dt>Licence</dt><dd data-id>{t.sources[0].licence}</dd></div>
               <div><dt>Fingerprint</dt><dd><Id title={t.heights_sha256}>{t.heights_sha256.slice(0, 12)}</Id></dd></div></dl>

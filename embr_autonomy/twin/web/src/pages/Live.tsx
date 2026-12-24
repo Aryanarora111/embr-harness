@@ -50,7 +50,7 @@ function LayerMenu() {
           <hr />
           <label className="truth"><input type="checkbox" checked={layers.truth} onChange={(e) => setTruth(e.target.checked)} data-testid="truth-toggle" />Ground truth (debug)</label>
           <p className="fine">The rover, terrain and objects are drawn where the simulation has them. Contour lines are <span data-id>0.25 m</span> apart, the grid <span data-id>10 m</span>.</p>
-          {!high && <p className="fine">Software renderer: shadows and fine rover detail are off.</p>}
+          {!high && <p className="fine">Software renderer: shadows, fine rover detail and full sharpness are off.</p>}
         </div>
       )}
     </div>
@@ -58,12 +58,13 @@ function LayerMenu() {
 }
 
 function StartCard() {
-  const { scenarios, starting, worlds } = useStore();
+  const { scenarios, starting, worlds, offline } = useStore();
   const [id, setId] = useState('');
   const [seed, setSeed] = useState('11');
   const [mode, setMode] = useState<Mode>('classical');
   const s = scenarios.find((q) => q.id === id) ?? scenarios[0];
-  if (!s) return <p className="empty">Waiting for the backend</p>;
+  if (!s) return offline ? <div className="start" data-testid="offline"><h1>No backend</h1><p className="about">This page shows nothing until the simulation server answers. Start it with ./run_demo.sh, then wait here.</p></div>
+    : <p className="empty">Waiting for the backend</p>;
   const options = (worlds?.controllers[s.task] ?? []).filter((c) => c.available && c.name !== 'baseline');
   return (
     <form className="start" onSubmit={(e) => { e.preventDefault(); void start(s.id, Number(seed), mode); }}>

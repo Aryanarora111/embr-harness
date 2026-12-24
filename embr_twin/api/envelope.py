@@ -32,7 +32,7 @@ def unknown(unit: str, source: str) -> dict:
 
 
 # Protocol bookkeeping, not quantities. Every other number needs an envelope or a labelled block.
-PROTOCOL_KEYS = frozenset({"schema_version", "seq", "tick", "generation", "version", "t", "ref", "status", "nx", "ny",
+PROTOCOL_KEYS = frozenset({"schema_version", "scenario_version", "seq", "tick", "generation", "version", "t", "ref", "status", "nx", "ny",
                            "last_teleop_seq", "id", "seed", "seed_base", "index"})
 
 

@@ -23,6 +23,7 @@ interface State {
   rover: RoverModel | null;
   controllers: Controller[];
   link: 'none' | 'connecting' | 'live' | 'lost';
+  offline: boolean;
   state: StateMessage | null;
   events: SimEvent[];
   coverage: Coverage | null;
@@ -46,7 +47,7 @@ export const useStore = create<State>((set, get) => ({
   theme: (params.get('theme') ?? savedTheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) as Theme,
   tab: tabFromHash(),
   health: null, worlds: null, scenarios: [], session: null, terrain: null, world: null, rover: null, controllers: [],
-  link: 'none', state: null, events: [], coverage: null, truth: null, debrief: null,
+  link: 'none', offline: false, state: null, events: [], coverage: null, truth: null, debrief: null,
   camera: 'chase',
   layers: { lidar: true, thermal: true, tracks: true, route: true, coverage: true, estimate: true, contours: true, objects: true, collision: false, truth: false },
   notice: null, starting: false, drawer: null, focusReplay: null, focusCampaign: null,
