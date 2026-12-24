@@ -167,9 +167,14 @@ class SearchMission:
             slack = max(0.0, self.loc.odom_var - k.odom_var)
             rel, sigma = (cx - v.odom_x, cy - v.odom_y), math.sqrt(k.look_sigma() ** 2 + slack)
             if k.track in self.loc.tracks and not self.loc.agrees(k.track, rel, sigma):
-                self.loc.forget(k.track)  # not what was seen before: the newest look counts
-            self.loc.observe(k.track, rel, sigma)
-            k.settled = True
+                other = Candidate(self._next_track, k.t0, k.samples, k.last_hot_t, max_c=k.peak[2], settled=True)
+                self._next_track += 1  # this look shows another spot; keep the earlier one as it was
+                self.cands.append(other)
+                self.loc.observe(other.track, rel, sigma)
+                other.map_xy = self.loc.where(other.track)
+            else:
+                self.loc.observe(k.track, rel, sigma)
+            k.map_xy, k.settled = self.loc.where(k.track), True
 
     def _from_filter(self, k: Candidate) -> bool:
         """Use the filtered position, unless the look in progress already says more by itself."""
@@ -543,7 +548,8 @@ class SearchMission:
             rel = self._probe_odom[0] - v.odom_x, self._probe_odom[1] - v.odom_y
             if k.track in self.loc.tracks and math.dist(self._to_map(v, self._probe_odom), self.loc.where(k.track)) > self.registry.gate_m:
                 # Heat, but not where the target is: another spot was on the way. The target stays open.
-                k = self.active = Candidate(self._next_track, v.t, last_hot_t=v.t, tries=k.tries, max_c=self._reading - v.ambient_c)
+                e = self._reading - v.ambient_c
+                k = self.active = Candidate(self._next_track, v.t, [(*self._probe_odom, e)], v.t, max_c=e)
                 self.cands.append(k)
                 self._next_track += 1
             self.loc.observe(k.track, rel, PROBE_SIGMA)
@@ -621,7 +627,7 @@ class SearchMission:
             return 0.0, 0.0
         dx, dy = self.home[0] - v.x, self.home[1] - v.y
         gap, sig = math.hypot(dx, dy), v.pose_sigma_m
-        if gap <= self.order.home_tolerance_m and gap + 2.2 * sig <= self.order.home_radius_m:
+        if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m:
             self._reconcile(v)
             return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
                                            f"rejected, {100 * self.coverage.fraction:.0f}% seen")

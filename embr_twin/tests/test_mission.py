@@ -116,6 +116,51 @@ def test_double_entry_is_found_when_positions_improve():
     assert rep["rejected_repeats"][0]["record"] == "m1:1" and rep["rejected_repeats"][0]["merged"] == "m1:2"
 
 
+def _spot(m, v, x, y, track=None, peak=200.0):
+    """A finished look at a spot `x`, `y` from the rover; for an existing candidate if `track` is given."""
+    k = next((q for q in m.cands if q.track == track), None)
+    if k is None:
+        k = Candidate(m._next_track, v.t, last_hot_t=v.t)
+        m._next_track += 1
+        m.cands.append(k)
+    k.samples, k.settled = [], False
+    _look(k, v.t, x, y, peak=peak)
+    k.last_hot_t = v.t - 2.0
+    return k
+
+
+def test_a_look_at_another_spot_does_not_move_the_target():
+    m, v = _mission(), _view(10.0)
+    k = m.active = _spot(m, v, 4.0, 0.0)
+    m._sort_candidates(v)
+    _spot(m, v, 0.5, 0.0, track=k.track)  # readings of a neighbour were booked on the target
+    m._sort_candidates(v)
+    assert m.active is k and k.map_xy[0] == pytest.approx(4.0, abs=0.1)
+    assert sorted(round(q.map_xy[0], 1) for q in m.cands) == [0.5, 4.0]
+
+
+def test_heat_far_from_the_target_is_another_spot():
+    """The probe met a spot on the way. It is listed where it is, and the target stays open."""
+    m, v = _mission(), _view(10.0)
+    m.active = k = _spot(m, v, 4.0, 0.0)
+    m._sort_candidates(v)
+    m.state, m._reading, m._probe_odom, m._entered = "REGISTER", 120.0, (0.0, 0.0), 0.0
+    m._register(_view(10.0, pose_sigma_m=1.0))  # still averaging
+    assert m.state == "REGISTER"
+    m._sense(_view(10.2, thermal_c=np.full(9, 60.0)))  # warm readings go on while it stands there
+    m._entered = -100.0
+    m._register(v)
+    assert [round(q.x, 1) for q in m.registry.records.values()] == [0.0]
+    assert k in m.cands and k.map_xy[0] == pytest.approx(4.0, abs=0.1) and m._is_new(k)
+
+
+def test_two_candidates_for_one_spot_become_one():
+    m, v = _mission(), _view(10.0)
+    a, b = _spot(m, v, 3.0, 0.0), _spot(m, v, 3.8, 0.0)
+    m._sort_candidates(v)
+    assert m.cands == [a] and m.loc.tracks == [a.track]
+
+
 def _stand(m, x, sigma, seconds, seed=0):
     """Hold the rover at true x = `x` while it averages position fixes of accuracy `sigma`."""
     from embr_twin.sensors.gnss import GnssFix
