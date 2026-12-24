@@ -23,6 +23,7 @@ INFLATE_HARD = 0.62
 INFLATE_SOFT = 1.3
 MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
+TRIM_START = 0.25  # rad of heading error before steering while driving
 SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
@@ -54,7 +55,7 @@ class LocalPlanner:
         self._rate = 0.2  # rad/s achieved while turning in place, running average
         self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
         self._try, self._long, self._turn_t = None, None, 0.0  # side, t, yaw of the turn in progress; side of a detour
-        self._stalls = 0
+        self._stalls, self._trim = 0, False
 
     # ---- obstacle memory -------------------------------------------------------------------
     def _setup(self, view) -> None:
@@ -333,4 +334,7 @@ class LocalPlanner:
         wz = max(-TURN_RATE, min(TURN_RATE, 1.2 * err)) / v.max_wz
         if self.turning:
             return self.turn(v, err)
-        return max(0.5, math.cos(err)), 0.0 if abs(err) < 0.08 else wz
+        # On a slope the rover slides downhill whenever the wheels steer, and faster than it climbs. So
+        # hold the heading, let small errors be, and correct in one go when the error is worth it.
+        self._trim = abs(err) > (0.06 if self._trim else TRIM_START)
+        return max(0.5, math.cos(err)), wz if self._trim else 0.0
