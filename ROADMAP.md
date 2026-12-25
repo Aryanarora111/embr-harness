@@ -11,7 +11,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | ~~A2~~ | Done 2026-12-25: the emergency stop holds, 2 cm in 10 s on 20 degrees (was 60 cm). Assumes the stop keeps the drives powered | Left: ask whether the real stop cuts motor power; then the rover needs a brake | |
 | A2b | Wet ground: with friction 0.2 to 0.35 the rover slides off slopes of the same steepness, whatever it does. The planner should refuse such places instead of trying | `autonomy/planner.py`: slope limit from the friction it experiences; scenario `slippery` | Fewer `left_patch` and `no_progress` ends |
 | ~~A3~~ | Done 2026-12-25: mission on the 50 kg rover, 11 of 12 development worlds, all 36 hot spots found, none registered twice (`--seed-base 3100000`) | Left: the one failure (3100009) ran out of time on the way home, see A3b | |
-| A3b | Going home takes too long in some worlds: 3100009 with the 50 kg rover, and 3100002 without heat with the light `maxon_limited_2nm` | `mission/executive.py` `_return`, `autonomy/planner.py` | Both come home, and the 12 development worlds stay at 11 or better |
+| A3b | Going home takes too long in some worlds. The rover can now detour round an obstacle it is caught at (`autonomy/planner.py`); on 72 paired drives that changes nothing (57 against 58). Still open: ground where the wheels turn without moving it, 7000000 with the 50 kg rover and 3100002 without heat with the light `maxon_limited_2nm` | `mission/executive.py` `_return`, `_home_check` | Both come home, and the 12 development worlds stay at 11 or better |
 | A4 | Track contact: the simulated rover stands on its four outer wheels, not on the full tracks. It likely understates grip in turns | `embr_harness/knowledge/06_MECHANICAL_AND_PHYSICS.md`; needs a drive log or a pull test to settle | Turn rate in simulation matches a measured one |
 
 ## B. Just run it
@@ -23,7 +23,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | B4 | `python -m embr_twin train --recipe quail_ridge`, in its own git worktree ([signs to watch](embr_harness/state/handoffs/2026-12-24_policy_training.md)) | 10-12 h | The leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
 | B6 | Release it (`python -m embr_twin.rl.learned ...`), commit the folder in `embr_twin/policies/` | minutes | `policy:<name>` drives in the dashboard and in every command |
-| B7 | Mission claim on unused worlds: `python -m embr_twin mission --seeds 24 --seed-base 7000000 --out runs/missions/claim`, **once**, after A3 | 1-2 h | At least 70% succeed (gate G_mission); report the interval |
+| ~~B7~~ | Done 2026-12-25: 23 of 24 missions on unseen worlds succeed (95% interval 80-99%), 69 of 72 hot spots found, none registered twice: `docs/missions/README.md`. Gate G_mission asks for 70%; it is not signed | | |
 | B8 | Whole missions in each scenario: `python -m embr_twin forecast run --task mission --scenarios nominal --draws 20 --episodes 1 --out runs/forecast/missions` | 2 h | Odds of a complete mission, with their range |
 
 ## C. Make it smarter, over and over
@@ -51,7 +51,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 |---|---|
 | 1M, 2M, 5M, 6M | spent |
 | 3,000,000+ and 3,100,000+ | development: drives, missions |
-| 7,000,000+ | mission claim, unused |
+| 7,000,000 to 7,000,023 | mission claim, spent 2026-12-25 |
 | 8,200,000+ | policy claim, unused |
 | 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing |
 | 100,000,000+ and 200,000,000+ | teaching, practice |

@@ -7,7 +7,7 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 - Defaults (`embr_twin/defaults.py`): rover `embr_estimated` (about 50 kg, from the CAD, nothing weighed), world `quail_ridge_corridor_v2`.
 - Turning on slopes and the emergency stop were fixed on 2026-12-25: 58 of 72 paired drives succeed, 50 before.
 - Odds for one 8-25 m drive on Pine Trail with the slope fix (`docs/forecasts/quail_ridge_trail_v1`, 600 drives): dry day 83% (90% range 77-89), log across the way 67%, wet 72%, poor GPS 73%. The wider area (`quail_ridge_v1_drive`, 1,440 drives) is from before that fix: dry 79%, steep 55%, wet 53%, weak motors 2%.
-- Mission: 11 of 12 development worlds with the 50 kg rover (2026-12-25), all 36 hot spots found. Claim on unseen worlds 7,000,000+: running, see ROADMAP.md B7. Older held-out result with the light rovers: 8/12 and 7/12.
+- Mission with the 50 kg rover: 23 of 24 on unseen worlds (95% interval 80-99%), 69 of 72 hot spots found (`docs/missions/README.md`), before the obstacle detour was added. Older held-out result with the light rovers: 8/12 and 7/12.
 - Training pipeline works end to end. The long run is not done and there is no released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 

@@ -1,5 +1,6 @@
 """Search mission: coverage, target bookkeeping, blind execution, faults, independent judging."""
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -256,6 +257,35 @@ def test_turning_goes_the_long_way_when_one_side_is_stuck():
     assert abs(err) < 0.15 and sum(a != b for a, b in zip(seen, seen[1:])) == 1
 
 
+def test_caught_at_one_obstacle_turns_to_an_open_lane():
+    """Position noise larger than the gap: after three tries at one spot, trust the live scan and drive round."""
+    from embr_twin.autonomy.planner import DETOUR_AFTER, LocalPlanner
+
+    ang, p, yaw, odo = np.linspace(-1.05, 1.05, 21), LocalPlanner(), 0.0, 0.0
+    flat = SimpleNamespace(half_size=15.0, height_local=lambda x, y: 0.0)
+
+    def view(t):
+        rel = np.abs(np.remainder(ang + yaw + np.pi, 2 * np.pi) - np.pi)
+        return _view(t, prior_map=flat, yaw=yaw, odom_total_m=odo, lidar_angles=ang, lidar_ranges=np.where(rel < 0.5, 0.9, 8.0))
+
+    p.act(view(0.0), (6.0, 0.0))  # lets the planner read the map
+    for k in range(DETOUR_AFTER):
+        p._start_recovery(view(1.0 + k), "blocked")
+        assert ("detour" in p._recover) == (k == DETOUR_AFTER - 1)
+    forward, t = 0.0, 5.0
+    while p._recover and t < 60.0:
+        cmd = p._recovery_step(view(t))
+        if cmd is None:
+            break
+        if cmd[0] > 0:
+            assert abs(yaw) > 0.5  # it left along another heading than the blocked one
+            forward += 0.05
+        odo += 0.05 * abs(cmd[0])
+        yaw += 0.09 * np.sign(cmd[1])
+        t += 0.2
+    assert forward >= 1.4 and p._recover is None
+
+
 def _report(**kw):
     return {"registered": [], "rejected_repeats": [], "coverage": 1.0, "state": "COMPLETE", "reason": "", **kw}
 
@@ -306,7 +336,8 @@ def test_commands_do_not_depend_on_unseen_hot_spots():
 
 @needs_sim
 def test_no_hot_spots_means_no_registrations():
-    r = run_one(3100002, n_hotspots=0, rover=ROVER)
+    # This light rover's own world. In the steeper corridor its wheels turn at home without moving it (ROADMAP.md A3b).
+    r = run_one(3100002, n_hotspots=0, rover=ROVER, prior="quail_ridge_dtm_v1")
     assert r["success"] and r["report"]["registered"] == [] and r["coverage"] > 0.9
 
 

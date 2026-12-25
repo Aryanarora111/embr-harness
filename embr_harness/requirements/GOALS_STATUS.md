@@ -17,7 +17,6 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 |---|---|---|---|
 | A learned driver that beats the classical one (ppo_flat, ppo_curriculum, sac, hybrid) | the long training run, exam and release | run | ROADMAP B3-B6 |
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
-| Mission above 70% on unseen worlds with the 50 kg rover (mission_classical) | tuning on development worlds, then one claim | code, then run | ROADMAP A3, B7 |
 | Reliable driving on slippery ground (physics, classical) | the planner should turn down places it would slide off; steep dry ground improved on 2026-12-25 | code | ROADMAP A2b |
 | Drive the whole corridor (corridor_drive) | follow Pine Trail (`geo/paths.py`) leg by leg over 1.2 km; the simulator has one 80 m patch at a time | code | forecast study `quail_ridge_trail_v1` has the legs |
 | Compare alternative routes | score several routes with the forecast legs | code | `forecast/`, `geo/paths.py` |
@@ -47,7 +46,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | api | BUILT | `embr_twin/api/app.py`: FastAPI and WebSocket, versioned messages, provenance on every number, replay, campaigns (acceptance test G_api). |
 | god_view | BUILT | Mission control in `embr_autonomy/twin/web` (live, scenario lab, forecast, replay and compare, data), started by `run_demo.sh`. Acceptance tests G_frontend, G_frame_parity. The older Viser viewer still works. |
 | manual_auto | BUILT | Keyboard and stick, dead-man, takeover from autonomy, latched emergency stop (G_manual_override). The stop holds on 20 degree slopes, assuming powered drives. |
-| mission_classical | PARTIAL | Built and blind. 39 of 39 development worlds with the old light rovers; last unseen worlds 8/12 and 7/12 (2026-12-22). Not measured on the 50 kg rover. |
+| mission_classical | BUILT | Blind search, probe, register and return. 50 kg rover on unseen worlds: 23 of 24 (95% interval 80-99%), `docs/missions/README.md`. Gate not signed. |
 | duplicate | BUILT | `mission/targets.py`; repeats rejected by distance, checked against the hidden spots in `eval/mission.py`. |
 | demo_release | PARTIAL | `run_demo.sh` starts it from a clean checkout and `--smoke` checks it. No release tag. |
 | ppo_flat | PARTIAL | Pipeline ready (`rl/pipeline.py`: teach, practise with parallel seeds, exam, keep the best). The long run is not done; no released policy. |

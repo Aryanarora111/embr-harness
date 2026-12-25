@@ -1,0 +1,40 @@
+{
+  "rover": "embr_estimated",
+  "prior": "quail_ridge_corridor_v2",
+  "seed_base": 7000000,
+  "hotspots_per_world": 3,
+  "seeds": 24,
+  "successes": 23,
+  "seed_success_rate": 0.9583333333333334,
+  "ci95_wilson": [
+    0.7975819352134406,
+    0.9926065438344942
+  ],
+  "min_unique_hotspots_in_a_success": 3,
+  "min_repeat_rejections_in_a_success": 3,
+  "home_reached": 23,
+  "hotspots": 72,
+  "found": 69,
+  "false_registrations": 0,
+  "double_registrations": 0,
+  "false_merges": 2,
+  "median_time_s": 671.9,
+  "median_coverage": 0.9985119047619048,
+  "worst_location_error_m": 0.478,
+  "states": {
+    "RETURN_FAILED": 1,
+    "COMPLETE": 23
+  },
+  "failures": [
+    {
+      "seed": 7000000,
+      "state": "RETURN_FAILED",
+      "reason": "out of time on the way home; holding position",
+      "found": 0,
+      "repeats": 0,
+      "missed_buried": 0,
+      "coverage": 0.23
+    }
+  ],
+  "note": "conditional on the simulator, its priors and this controller version"
+}
