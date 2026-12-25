@@ -157,7 +157,7 @@ def main(argv=None) -> int:
     done = model.num_timesteps - start
     write_config(done)
     t0 = time.time()
-    ckpt = CheckpointCallback(save_freq=max(1, 25_000 // a.n_envs), save_path=str(out / "checkpoints"),
+    ckpt = CheckpointCallback(save_freq=max(1, 10_000 // a.n_envs), save_path=str(out / "checkpoints"),
                               name_prefix=a.algo)
     if done < a.timesteps:
         model.learn(total_timesteps=a.timesteps - done, callback=ckpt, progress_bar=False,

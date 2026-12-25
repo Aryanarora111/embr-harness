@@ -42,6 +42,20 @@ of the long recipe is 3 million steps, about 5 to 6 hours on 4 such cores. An M2
 | `rollout/success_rate` falls steadily for 200,000 steps | stop, lower `learning_rate` in the recipe to 3e-5 |
 | `sim_error` drives in `exam.json` | a bug, not a bad policy; the row holds the traceback |
 
+## Is it getting better?
+Trust the exam, not the training reward. In `leaderboard.md`, "Against the planner" compares both on the same rovers and places;
+`exams/<code>/<policy>/exam.md` has the interval and the state of each target. With 330 drives per exam, treat changes of a few
+percentage points as noise. `state.json` under `history` lists each cycle's gain and whether it was kept.
+
+## If it stalls (two cycles without a kept candidate)
+Change one thing at a time, and log it with `python3 embr_harness/harness.py exp add`. These are suggestions, not tested here:
+1. Read the scenario table in `exam.md` and watch failed drives (their scenario and draw are in `episodes.jsonl`). Bugs come first.
+2. If one scenario drags, copy the study, keep that scenario and `nominal`, and practise on it for one cycle.
+3. Learning rate 3e-5 if scores jump about, 3e-4 if nothing moves.
+4. More teaching rounds or episodes if the taught policy is far below the planner before PPO starts.
+5. If slopes stay the problem, compare with `hybrid:<policy>`, where the planner takes over after a stall.
+6. Reward last (`rl/env.py`, `step`): a new reward makes old and new training curves incomparable; exams stay comparable.
+
 ## When a good policy exists
 ```bash
 python -m embr_twin.rl.exam --policy runs/pipeline/quail_ridge/<best> --seed-base 8200000 --draws 40 --out runs/exam/final
