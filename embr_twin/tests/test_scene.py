@@ -172,3 +172,11 @@ def test_v1_objects_rest_on_the_true_ground():
         assert min(gaps) == pytest.approx(0.0, abs=1e-6)  # touches, never sinks past its bedding
     for r in s.rocks:
         assert r.z - r.rz < h(r.x, r.y)  # the anchored height is always partly in the ground
+
+
+@needs_sim
+def test_visuals_match_physics_on_a_sampled_world():
+    """Drawn ground, trees, logs and rocks are where the physics has them, and nothing floats or is sunk."""
+    from embr_twin.checks.visual_physics import check_world
+
+    assert [k for k, ok in check_world(3)["checks"].items() if not ok] == []
