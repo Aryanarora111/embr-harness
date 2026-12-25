@@ -6,7 +6,8 @@ released policy yet. Nothing here is VERIFIED; every number is a simulation resu
 ## Start here
 Setup: `HANDOFF.md` section 2. Then, from the repo root with the venv active:
 ```bash
-python -m embr_twin.rl.pipeline --recipe proof          # first: does the chain work on this machine?
+python -m embr_twin.rl.pipeline --recipe proof          # first: does the chain work on this machine? (its policies are bad, that is fine)
+python -m embr_twin.rl.pipeline --recipe taught         # then: is the taught starting policy good? about an hour on 4 cores
 caffeinate -i python -m embr_twin.rl.pipeline --recipe quail_ridge     # the long run (drop caffeinate on Linux)
 ```
 Stop it whenever you like; the same command continues. **Run it from its own checkout**
@@ -75,6 +76,9 @@ World range 8,200,000+ is unused: use it **once**, for the claim. The second com
 - A "does this log come from a rover in our range" check using wheel speed and turn rate on level ground: dropped. It could not tell the 4 kg
   rover from the 50 kg one, because the speed loop hides mass, and it rejected our own mid-range rover. It needs motor current in the log, or
   a slope or coast-down test.
+- **Copying itself.** The first proof run reached 0 of 22 goals although its error on recordings was tiny (0.03): the network repeated its own
+  last request instead of looking at the ground. Shuffling those four inputs raised the error to 0.5, which proves it. They are now hidden while
+  imitating (`rl/imitate.py`, `fit`); PPO gets them. A very low `action_error` is a warning, not a success: judge by the exam.
 - Imitation of the 2026-12-24 planner (first observation version): 59 of 80 on development worlds 3,000,000+. No planner score on the same
   80 worlds exists, so this is not a comparison.
 - Skipping thermal readings and rewriting the control tick made simulation about 30% faster with equal states. The rest is MuJoCo itself

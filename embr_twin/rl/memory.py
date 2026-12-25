@@ -24,6 +24,8 @@ import numpy as np
 
 N_OBSTACLE, N_STALL, N_SCALAR = 24, 12, 15
 SIZE = N_OBSTACLE + N_STALL + N_SCALAR
+# Positions that hold what the policy itself asked for (last request, mean request over 3 s).
+REQUEST_INPUTS = tuple(N_OBSTACLE + N_STALL + k for k in (0, 1, 12, 13))
 RANGE_M = 8.0
 CELL_M = 0.25
 FORGET_S = 60.0  # the position estimate drifts, so old points end up in the wrong place
