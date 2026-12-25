@@ -95,3 +95,26 @@ def test_rover_budget_gives_a_new_body_each_episode():
     env = QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_dtm_v1", fast_ticks=True))
     mass = [env.reset(seed=s)[1]["rover"]["mass_kg"] for s in (3_000_001, 3_000_002, 3_000_001)]
     assert mass[0] == mass[2] != mass[1] and all(35 < m < 70 for m in mass)
+
+
+def test_hybrid_hands_over_near_obstacles():
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.rl.evaluate import load_policy
+    from embr_twin.rl.hybrid import HybridDriver
+
+    class Forward:
+        request = (1.0, 0.0)
+
+        def reset(self):
+            pass
+
+        def act(self, view):
+            return 1.0, 0.0
+
+    env = QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_dtm_v1", fast_ticks=True))
+    env.reset(seed=3_000_001)
+    h = HybridDriver(Forward(), load_policy("planner"), near_m=0.0, final_approach_m=0.0)
+    assert h.act(env.view()) == (1.0, 0.0) and h.status == "learned"
+    h.near_m = 100.0
+    h.act(env.view())
+    assert h.status == "planner" and h.classical_steps == 1

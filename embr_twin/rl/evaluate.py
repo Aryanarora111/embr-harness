@@ -30,9 +30,9 @@ def load_policy(spec: str):
 
         return LocalPlanner()
     if spec.startswith("hybrid:"):
-        from embr_twin.rl.hybrid import HybridPolicy
+        from embr_twin.rl.hybrid import HybridDriver
 
-        return HybridPolicy(load_policy(spec.split(":", 1)[1]))
+        return HybridDriver(load_policy(spec.split(":", 1)[1]), load_policy("planner"))
     from embr_twin.rl.learned import load_driver
 
     return load_driver(spec)
