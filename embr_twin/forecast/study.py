@@ -52,7 +52,12 @@ class Study:
     @classmethod
     def load(cls, name_or_path: str | Path = "quail_ridge_v1") -> "Study":
         p = Path(name_or_path)
-        return cls(json.loads((p if p.suffix else STUDIES / f"{name_or_path}.json").read_text()))
+        p = p if p.suffix else STUDIES / f"{name_or_path}.json"
+        spec = json.loads(p.read_text())
+        if "extends" in spec:  # another study in the same folder, with these top-level keys replaced
+            base = cls.load(p.parent / f"{spec.pop('extends')}.json").spec
+            spec = {**base, **spec, "leg": {**base["leg"], **spec.get("leg", {})}}
+        return cls(spec)
 
     @property
     def scenarios(self) -> list[str]:

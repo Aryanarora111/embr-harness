@@ -122,3 +122,21 @@ def test_the_setup_covers_every_input_and_unknown_keys_are_refused(tmp_path, mon
         runner.policy_hash("hybrid:no_such_policy")
     with pytest.raises(ValueError, match="zone"):
         Study({**Study.load().spec, "zone": "somewhere"})
+
+
+def test_trail_study_puts_both_ends_of_every_leg_on_the_route():
+    from embr_twin.forecast.site import LegSampler
+    from embr_twin.geo.dem import DEM
+    from embr_twin.geo.paths import Paths
+
+    base, s = Study.load(), Study.load("quail_ridge_trail_v1")
+    assert s.scenarios == base.scenarios and s.leg("nominal")["min_m"] == base.leg("nominal")["min_m"]
+    paths = Paths.load(s.spec["site"])
+    dem = DEM.load(name="hrdem1m@campus_to_quail_ridge")
+    sampler = LegSampler(dem, s.spec["site"], s.leg("nominal"))
+    route = paths.route("pine_trail", step=1.0)
+    for i in range(10):
+        leg = sampler.sample(np.random.default_rng(i))
+        for x, y in ((0, 0), leg["goal"]):
+            assert np.linalg.norm(route - (leg["centre"][0] + x, leg["centre"][1] + y), axis=1).min() < 1.0
+        assert 8.0 <= leg["leg_m"] <= 25.0
