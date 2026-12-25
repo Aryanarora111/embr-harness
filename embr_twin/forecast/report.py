@@ -11,7 +11,12 @@ NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_1
          "rover.wheel_torque_nm": "Wheel torque", "rover.motion_resistance": "Track drag", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
+         "sensors.encoder_noise_rad": "Wheel sensor noise", "sensors.gyro_noise_rad_s": "Gyro noise", "sensors.accel_noise_m_s2": "Accelerometer noise",
          "trees.recall": "Trees the lidar found", "trees.precision": "Lidar trees that are real"}
+
+ENDS = {"no_progress": "ran out of time without getting closer", "could_not_move": "never got 1 m away", "timeout": "ran out of time on the way",
+        "slid_at_start": "slid before it could start", "left_patch": "left the simulated area", "tipped": "tipped over", "fault_stop": "stopped on a sensor fault",
+        "not_home": "did not get home", "missed_hotspot": "missed a hot spot", "wrong_report": "reported a hot spot that is not there"}
 
 
 def pct(q) -> str:
@@ -19,7 +24,7 @@ def pct(q) -> str:
 
 
 def markdown(summary: dict[str, Any], titles: dict[str, str]) -> str:
-    L = ["| Scenario | Success, all plausible rovers | Success, the one real rover | Hits something | Gets stuck | Versus nominal | Episodes |",
+    L = ["| Scenario | Success, all plausible rovers | Success, the one real rover | Hits something | Stalls or slips at some point | Versus nominal | Episodes |",
          "|---|---|---|---|---|---|---|"]
     ref = next((v for k, v in summary.items() if k.startswith("against_")), {})
     for name, o in summary["scenarios"].items():
@@ -29,6 +34,10 @@ def markdown(summary: dict[str, Any], titles: dict[str, str]) -> str:
         diff = f"{100 * d['difference']:+.0f} pts ({100 * d['ci90'][0]:+.0f} to {100 * d['ci90'][1]:+.0f})" if d else ""
         L.append(f"| {titles.get(name, name)} | {pct(o['success']['average_p05_p50_p95'])} | {pct(o['success']['one_rover_p05_p50_p95'])} | "
                  f"{pct(o['events']['collision']['average_p05_p50_p95'])} | {pct(o['events']['got_stuck']['average_p05_p50_p95'])} | {diff} | {o['success_count']}/{o['counted']} |")
+    L += ["", "| Scenario | How the failed runs ended |", "|---|---|"]
+    for name, o in summary["scenarios"].items():
+        bad = [f"{round(v * o['counted'])} {ENDS.get(k, k)}" for k, v in (o.get("ends") or {}).items() if k != "success"]
+        L.append(f"| {titles.get(name, name)} | {', '.join(bad) or 'none failed'} |")
     L += ["", "Middle value with a 90% range. All odds hold for this simulator, these assumed ranges and this controller; they are not measured on the real rover.", "",
           "| What moves the odds | Low third | High third | Difference (90% range, all factors at once) |", "|---|---|---|---|"]
     for r in summary["drivers"][:12]:
