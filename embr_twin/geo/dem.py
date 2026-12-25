@@ -1,4 +1,4 @@
-"""Load the committed Quail Ridge grid and cut local terrain patches for the simulator.
+"""Load a terrain grid made by geo/import_terrain.py and cut local terrain patches for the simulator.
 
 Local frame (knowledge/05_TERRAIN_NORMALIZATION.md): x east, y north, z up, metres, with the
 origin at the patch centre and z = 0 at the DEM height there.
@@ -16,7 +16,35 @@ from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slo
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DATA = DATA_DIR / "quail_ridge_cop30.npz"
-DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+SHORT_NAMES = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+
+
+def dataset_path(name: str | Path) -> Path:
+    """A short name, the stem of any grid in embr_twin/data, or a path to an .npz anywhere."""
+    if str(name) in SHORT_NAMES:
+        return SHORT_NAMES[str(name)]
+    p = Path(name)
+    p = p if p.suffix == ".npz" else DATA_DIR / f"{name}.npz"
+    if not p.exists():
+        raise FileNotFoundError(f"no terrain {str(name)!r}; import it with python -m embr_twin.geo.import_terrain")
+    return p
+
+
+def zone_bounds(zone: str) -> tuple[float, float, float, float]:
+    """West, south, east, north of a named zone in any site file (geo/sites/*.json)."""
+    for p in sorted((Path(__file__).resolve().parent / "sites").glob("*.json")):
+        z = json.loads(p.read_text()).get("zones", {}).get(zone)
+        if z:
+            return tuple(float(v) for v in z["bounds_EN"])
+    raise KeyError(f"no site defines a zone {zone!r}")
+
+
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def encode_cm(h: np.ndarray) -> np.ndarray:
@@ -37,10 +65,12 @@ class DEM:
 
     @classmethod
     def load(cls, path: Path | None = None, verify_hash: bool = True, name: str = "cop30") -> "DEM":
-        path = path or DATASETS[name]
+        """`name` may end in "@<zone>" to keep only a named zone of the site, e.g. "hrdem1m@campus_to_quail_ridge"."""
+        name, _, zone = str(name).partition("@")
+        path = path or dataset_path(name)
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())
         if verify_hash:
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            digest = file_sha256(path)
             if digest != manifest["npz_sha256"]:
                 raise ValueError(f"{path.name} hash {digest} != manifest {manifest['npz_sha256']}")
         z = np.load(path)
@@ -53,7 +83,20 @@ class DEM:
             nrow=h.shape[0],
             ncol=h.shape[1],
         )
-        return cls(h, grid, manifest)
+        dem = cls(h, grid, manifest)
+        return dem.crop(*zone_bounds(zone)) if zone else dem
+
+    def crop(self, west: float, south: float, east: float, north: float) -> "DEM":
+        """The grid cells inside a box. Heights are untouched."""
+        g = self.grid
+        c0, c1 = round((west - g.west_center_E) / g.dx), round((east - g.west_center_E) / g.dx)
+        r0, r1 = round((g.north_center_N - north) / g.dy), round((g.north_center_N - south) / g.dy)
+        if min(c0, r0) < 0 or c1 >= g.ncol or r1 >= g.nrow or c1 <= c0 or r1 <= r0:
+            raise ValueError("the box reaches outside the terrain")
+        h = self.heights[r0: r1 + 1, c0: c1 + 1]
+        grid = GridSpec(west_center_E=g.west_center_E + c0 * g.dx, north_center_N=g.north_center_N - r0 * g.dy,
+                        dx=g.dx, dy=g.dy, nrow=h.shape[0], ncol=h.shape[1])
+        return DEM(h, grid, {**self.manifest, "cropped_to_EN": [west, south, east, north]})
 
     # --- queries -----------------------------------------------------------------------
     def height(self, E: float, N: float) -> float:

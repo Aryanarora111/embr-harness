@@ -91,6 +91,8 @@ For the autonomous loop: `claude --agent embr-chief` (supervised first, see READ
 - Linux only: don't load OSMesa rendering and torch in one process (segfault); render separately.
 
 ## 6. CI
-`.github/workflows/ci.yml` runs on every push: kit checks on Ubuntu and macOS, and a job that
+`.github/workflows/macos.yml` is started by hand: GitHub never gave this repository a macOS machine, so
+run `embr_harness/ci_check.sh` and `python -m pytest -q embr_twin/tests` on the Mac itself.
+`.github/workflows/ci.yml` runs on every pull request and push to main: kit checks on Ubuntu, and a job that
 installs the kit into a fresh EMBR-AutoBot checkout and runs all tests, a 20-episode baseline,
 physics traces and renders, uploaded as the `quail-ridge-visuals-and-eval` artifact.

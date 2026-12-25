@@ -1,0 +1,13 @@
+{
+  "id": "terrain_tiles",
+  "name": "Terrain Tiles on AWS (Mapzen/Tilezen composite), zoom 14",
+  "url": "https://elevation-tiles-prod.s3.amazonaws.com/geotiff/{z}/{x}/{y}.tif",
+  "tiles": "xyz",
+  "zoom": 14,
+  "spacing_m": 5.0,
+  "surface": "mixed (depends on the national source used at each place)",
+  "vertical_datum": "mixed, UNKNOWN per tile",
+  "licence": "see https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+  "attribution": "Terrain Tiles were accessed from https://registry.opendata.aws/terrain-tiles. See the attribution page of the Tilezen joerd project.",
+  "limits": "Worldwide and easy, but the real resolution varies; check it against a better grid before trusting slopes."
+}

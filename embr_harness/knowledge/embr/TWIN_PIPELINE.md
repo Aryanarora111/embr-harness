@@ -34,7 +34,7 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
 - Upstream wheel loop is proportional-only: sags uphill, overspeeds downhill; weak turning.
 
 ## Additions (2026-12-22, audit fixes)
-- Terrain `hrdem1m`: NRCan HRDEM 2018 lidar DTM, 1 m, cropped to the AOI (`geo/build_hrdem.py`). Against it
+- Terrain `hrdem1m`: NRCan HRDEM 2018 lidar DTM, 1 m, cropped to the AOI (`geo/import_terrain.py`). Against it
   the Copernicus surface is off by 0.55 m RMS (median patch, plane removed) and hides steepness: the median
   steepest slope of a patch is 18.6 deg in the lidar and 7.4 deg in Copernicus (`checks/dem_compare.py`).
 - Priors are versioned: v0 unchanged; `quail_ridge_v1` fixes object support; `quail_ridge_dtm_v1` = v1 on `hrdem1m`.

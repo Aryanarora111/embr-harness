@@ -17,27 +17,10 @@ from typing import Any
 
 import numpy as np
 
+from embr_twin.distributions import draw
 from embr_twin.geo.dem import Patch
 
 PRIORS = Path(__file__).resolve().parent / "priors"
-
-
-def draw(spec: dict[str, Any], rng: np.random.Generator, size=None):
-    kind = spec["dist"]
-    if kind == "fixed":
-        v = spec["value"]
-        return v if size is None else np.full(size, v, dtype=float)
-    if kind == "uniform":
-        v = rng.uniform(spec["low"], spec["high"], size)
-    elif kind == "lognormal":
-        v = spec["median"] * np.exp(spec["sigma"] * rng.standard_normal(size))
-    elif kind == "normal":
-        v = rng.normal(spec["mean"], spec["sd"], size)
-    else:
-        raise ValueError(f"unknown dist {kind}")
-    if "min" in spec or "max" in spec:
-        v = np.clip(v, spec.get("min", -np.inf), spec.get("max", np.inf))
-    return float(v) if size is None else v
 
 
 @dataclass
@@ -127,6 +110,7 @@ class ScenePrior:
     def __init__(self, spec: dict[str, Any]) -> None:
         self.spec = spec
         self.name = spec["name"]
+        self._objects = None  # mapped trees, loaded on first use
 
     @classmethod
     def load(cls, name_or_path: str | Path = "quail_ridge_v0") -> "ScenePrior":
@@ -219,6 +203,8 @@ class ScenePrior:
 
     def _trees(self, scene, slope, aspect, area_ha, clear, rng) -> None:
         t = self.spec["trees"]
+        if "inventory" in t:
+            return self._mapped_trees(scene, area_ha, clear, rng)
         dens = draw(t["density_per_ha"], rng)
         gain = draw(t["north_aspect_gain"], rng)
         scene.params["tree_density_per_ha"] = dens
@@ -238,6 +224,31 @@ class ScenePrior:
             placed.append(Tree(float(x), float(y), _bilinear(scene.truth.heights_local, scene.truth, x, y),
                                float(dbh), float(height)))
         scene.trees = placed
+
+    def _mapped_trees(self, scene, area_ha, clear, rng) -> None:
+        """Trees where the lidar saw them, with its errors: some are not trees, some trees were missed."""
+        t, b = self.spec["trees"], scene.belief
+        if self._objects is None:
+            from embr_twin.geo.canopy import SiteObjects
+
+            self._objects = SiteObjects.load(t["inventory"])
+        found = self._objects.trees_near(b.centre_E, b.centre_N, b.half_size - 1.0)
+        recall, precision = draw(t["recall"], rng), draw(t["precision"], rng)
+        real = found[rng.uniform(size=len(found)) < precision]
+        n_missed = rng.poisson(len(real) * (1 - recall) / recall)
+        lim = b.half_size - 1.0
+        # Missed trees are mostly small ones under taller neighbours: heights from the lower half of the stand.
+        low = np.sort(found[:, 2])[: max(len(found) // 2, 1)] if len(found) else np.array([5.0])
+        missed = np.column_stack([rng.uniform(-lim, lim, (n_missed, 2)), rng.choice(low, n_missed)])
+        hm, jitter, clear_r = t["height_m"], draw(t["position_sd_m"], rng), draw(t["clear_radius_m"], rng)
+        for x, y, height in np.vstack([real, missed]):
+            x, y = x + rng.normal(0, jitter), y + rng.normal(0, jitter)
+            if _near(x, y, clear, clear_r) or max(abs(x), abs(y)) > lim:
+                continue
+            dbh = (height / hm["a"]) ** (1 / hm["b"]) * math.exp(hm["noise_sigma"] / hm["b"] * rng.standard_normal())
+            scene.trees.append(Tree(float(x), float(y), _bilinear(scene.truth.heights_local, scene.truth, x, y),
+                                    float(np.clip(dbh, 0.04, 1.2)), float(height)))
+        scene.params["tree_density_per_ha"] = len(scene.trees) / area_ha
 
     def _rocks(self, scene, slope, area_ha, clear, rng) -> None:
         r = self.spec["rocks"]

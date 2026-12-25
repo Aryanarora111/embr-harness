@@ -41,10 +41,13 @@ from embr_twin.scene.priors import ScenePrior
 from embr_twin.autonomy.view import MissionView
 from embr_twin.control.drive_loop import DriveLoop
 from embr_twin.rl.estimator import PoseEstimator
+from embr_twin.rl.observation import UNKNOWN_RANGE, ObservationBuilder  # noqa: F401  (UNKNOWN_RANGE: public)
 from embr_twin.rl.safety import SafetyInput, SafetySupervisor, scan_fault
 from embr_twin.sensors.frames import roll_pitch
 from embr_twin.sensors.gnss import GnssReceiver
+from embr_twin.rover.budget import RoverBudget
 from embr_twin.rover.config import RoverConfig
+from embr_twin.sim import fast_tick
 from embr_twin.sim.terrain_sim import TerrainSim
 
 # "Stuck" (a metric, never seen by the policy): less than this net displacement over this window
@@ -53,13 +56,12 @@ STUCK_WINDOW_S = 10.0
 STUCK_DISPLACEMENT_M = 0.3
 FAULT_END_S = 2.0  # an autonomous episode ends this long after the supervisor latched a fault
 PROBE_X_M = -0.074  # deployed probe tip in the body frame, from the rover model (test_mission checks it)
-UNKNOWN_RANGE = -1.0  # observation value of a lidar ray without a valid measurement (never "clear")
 
 
 @dataclass
 class EnvConfig:
     task: str = "goal"  # "goal": drive to a point. "mission": no point goal, the mission decides when it is over
-    rover: str = "upstream_default"  # preset name or JSON path (embr_twin/rover/presets)
+    rover: str = "upstream_default"  # preset name, JSON path, or "budget:<name>" for a new body per episode
     rover_overrides: dict | None = None  # drivetrain fields, e.g. {"gear_ratio": 35.0}
     chassis_mass_kg: float | None = None  # overrides the preset's chassis mass
     patch_half: float = 40.0
@@ -85,6 +87,8 @@ class EnvConfig:
     gnss: bool = True  # False: odometry-only dead reckoning
     gnss_sigma_m: float = 1.0  # used when the scene prior gives none
     drive_loop: bool = True  # integral speed loop (control/drive_loop.py); False: upstream P-only loop
+    fast_ticks: bool = False  # training speed-up without thermal readings (sim/fast_tick.py); same physics
+    obs: str = "v1"  # "v2" appends what the rover remembers (rl/memory.py); its first 77 values equal v1
 
 
 class QuailRidgeNavEnv(gym.Env):
@@ -94,24 +98,23 @@ class QuailRidgeNavEnv(gym.Env):
         super().__init__()
         self.cfg = config or EnvConfig()
         self.n_lidar = 21
-        n_obs = 7 + self.cfg.hmap_n ** 2 + self.n_lidar
-        self.obs_layout = {"goal": slice(0, 3), "attitude": slice(3, 5), "motion": slice(5, 7),
-                           "heightmap": slice(7, 7 + self.cfg.hmap_n ** 2),
-                           "lidar": slice(7 + self.cfg.hmap_n ** 2, n_obs)}
+        self.observer = ObservationBuilder(self.cfg.obs, self.cfg.hmap_n, self.cfg.hmap_spacing, self.n_lidar,
+                                           self.cfg.goal_max)
+        self.obs_layout = self.observer.layout
         self.prior = ScenePrior.load(self.cfg.scene_prior) if self.cfg.scene_prior else None
         self.dem = dem or DEM.load(name=self.cfg.terrain or (self.prior.spec.get("terrain", "cop30") if self.prior else "cop30"))
         self.scene = None
+        self._budget = (RoverBudget.load(self.cfg.rover.split(":", 1)[1]) if self.cfg.rover.startswith("budget:")
+                        else None)
+        self.rover_facts: dict | None = None  # what this episode's body is like; logs only, never observed
         self.supervisor = SafetySupervisor()
         self._spawn = (0.0, 0.0, 0.0)
-        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(n_obs,), dtype=np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.observer.size,), dtype=np.float32)
         self.action_space = spaces.Box(-1.0, 1.0, shape=(2,), dtype=np.float32)
         w, s, e, n = self.dem.bounds_EN()
         m = self.cfg.patch_half + 5.0
         self._centre_box = (w + m, s + m, e - m, n - m)
         self._tsim: TerrainSim | None = None
-        k = (self.cfg.hmap_n - 1) / 2
-        g = (np.arange(self.cfg.hmap_n) - k) * self.cfg.hmap_spacing
-        self._hx, self._hy = [a.ravel() for a in np.meshgrid(g, g)]
         self.goal = np.zeros(2)
         self.t = 0.0
 
@@ -134,6 +137,7 @@ class QuailRidgeNavEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         o = options or {}
+        self._draw_rover()
         patch = self._sample_patch(o.get("centre"), o.get("roughness"))
         yaw = float(o.get("yaw", self.np_random.uniform(-math.pi, math.pi)))
         if "goal" in o:
@@ -157,7 +161,7 @@ class QuailRidgeNavEnv(gym.Env):
             heat = [{"x": h.x, "y": h.y, "z": h.z + 0.02, "peak_c": h.peak_c, "sigma": h.sigma, "kind": "smolder",
                      "buried": h.buried, "reveal_m": 1.0 if h.buried else 0.0, "leak": 0.1 if h.buried else 1.0,
                      "provenance": f"sampled:{self.prior.name}"} for h in self.scene.hotspots]
-            if self.scene.rover_scale:
+            if self.scene.rover_scale and self._budget is None:  # a budget already covers mass and torque
                 from embr_local_sim.body import apply_body
                 from embr_local_sim.model import RobotParams
 
@@ -171,12 +175,16 @@ class QuailRidgeNavEnv(gym.Env):
                 extra["floor_friction"] = (self.scene.ground_friction, 0.005, 0.0001)
         else:
             self.scene, truth, xml = None, patch, ""
-        if self._tsim is None or self.prior is not None or self._tsim.objects_xml:
+        if self._tsim is None or self.prior is not None or self._budget is not None or self._tsim.objects_xml:
             self._tsim = TerrainSim(truth, rover=self.rover_config(), seed=int(seed or 0),
                                     settle_s=self.cfg.settle_s, placement=self.cfg.placement,
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
         else:
             self._tsim.set_patch(truth)
+        if self.cfg.fast_ticks:
+            if self.cfg.task != "goal":
+                raise ValueError("fast_ticks has no thermal readings; use it for goal driving only")
+            fast_tick.enable(self._tsim.sim)
         if self.scene is not None and self.scene.sensor_noise:
             sm = self._tsim.sim.sensors
             sm.encoder_noise_std = self.scene.sensor_noise.get("encoder_noise_rad", 0.0)
@@ -198,12 +206,14 @@ class QuailRidgeNavEnv(gym.Env):
         self.supervisor.reset()
         self.t = 0.0
         self.last_applied = (0.0, 0.0)
+        self._request = (0.0, 0.0)
+        self.observer.reset()
         gt = self._tsim.sim.snapshot()[0]
         self._prev_dist = self._dist(gt)
         self.patch = patch
         info = {"patch_centre_EN": (patch.centre_E, patch.centre_N), "goal": self.goal.tolist(),
                 "roughness_m": patch.roughness_m, "max_patch_slope_deg": patch.max_slope_deg(),
-                "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict()}
+                "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict(), "rover": self.rover_facts}
         self._contact_steps = 0
         self._max_tilt, self._path_len, self._stuck = 0.0, 0.0, False
         self._trail = collections.deque(maxlen=int(round(STUCK_WINDOW_S / self.cfg.action_period_s)) + 1)
@@ -247,6 +257,7 @@ class QuailRidgeNavEnv(gym.Env):
     def coast(self, hold: bool = True) -> np.ndarray:
         """Zero demand for one action period without touching the episode record (after it is over,
         or while nobody has authority). `hold=False` also drops the speed loop, as an e-stop does."""
+        self._request = (0.0, 0.0)
         gt, _ = self._advance(0.0, 0.0, "hold", hold)
         return self._obs(gt)
 
@@ -263,6 +274,7 @@ class QuailRidgeNavEnv(gym.Env):
             raise RuntimeError("episode is over; call reset() (use coast() to keep the physics running)")
         a = np.asarray(action, dtype=float)
         a = np.clip(a, -1.0, 1.0) if np.isfinite(a).all() else np.zeros(2)
+        self._request = (float(a[0]), float(a[1]))
         gt, hits = self._advance(float(a[0]) * self._tsim.request_max_vx, float(a[1]) * self._tsim.request_max_wz, source)
         self.t += self.cfg.action_period_s
         d = self._dist(gt)
@@ -357,26 +369,19 @@ class QuailRidgeNavEnv(gym.Env):
         return r
 
     def _obs(self, gt=None) -> np.ndarray:
-        sens = self._sens
-        x, y, yaw = self.estimator.pose
-        roll, pitch = roll_pitch(sens.imu_quat_wxyz)
-        vx, wz = self.estimator.v, float(sens.imu_angvel_body[2])
-        c, s = math.cos(yaw), math.sin(yaw)
-        dx, dy = self.goal[0] - x, self.goal[1] - y
-        gx, gy = c * dx + s * dy, -s * dx + c * dy
-        gm = self.cfg.goal_max
-        wx = x + c * self._hx - s * self._hy
-        wy = y + s * self._hx + c * self._hy
-        b = self.belief  # what the rover was told, not the true ground
-        hm = np.array([b.height_local(a, bb) for a, bb in zip(wx, wy)]) - b.height_local(x, y)
-        head = [gx / gm, gy / gm, math.hypot(dx, dy) / gm, roll, pitch, vx, wz]
-        # A missing or invalid scan is unknown space: UNKNOWN_RANGE, never max range.
-        lid = (np.full(self.n_lidar, UNKNOWN_RANGE) if self.lidar_fault()
-               else np.asarray(sens.lidar_ranges, dtype=float) / max(sens.lidar_max_range, 1e-6))
-        return np.clip(np.concatenate([head, hm, lid]), -10, 10).astype(np.float32)
+        return self.observer.build(self.view(), self._request)
+
+    def _draw_rover(self) -> None:
+        """With a rover budget every episode gets another consistent body (rover/budget.py)."""
+        if self._budget is not None:
+            d = self._budget.sample(np.random.default_rng(int(self.np_random.integers(1 << 62))), "episode")
+            self._rover, self.rover_facts = d.config, {k: v for k, v in d.facts.items() if not k.startswith("part_")}
 
     def rover_config(self) -> RoverConfig:
-        rc = RoverConfig.load(self.cfg.rover)
+        budget = self.cfg.rover.startswith("budget:")
+        rc = getattr(self, "_rover", None) if budget else RoverConfig.load(self.cfg.rover)
+        if rc is None:
+            rc = RoverBudget.load(self.cfg.rover.split(":", 1)[1]).nominal().config
         if self.cfg.rover_overrides:
             rc = rc.with_drivetrain(**self.cfg.rover_overrides)
         if self.cfg.chassis_mass_kg is not None:
