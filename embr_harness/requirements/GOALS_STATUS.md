@@ -59,11 +59,11 @@ B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 |---|---|---|
 | Reconstruct real terrain | BUILT | 1 m bare-earth lidar DTM and Copernicus 30 m DSM at Quail Ridge (`embr_twin/geo`). |
 | Import other mountains/regions via a reusable pipeline | BUILT | `geo/import_terrain.py` (`--source`, `--bbox`, `--crs`, `--name`; or `--file` for any GeoTIFF), multi-tile mosaics included. |
-| Simulate the actual EMBR rover in MuJoCo | BUILT | Upstream CAD rover unchanged; mass/COM provisional. |
+| Simulate the actual EMBR rover in MuJoCo | BUILT | Upstream CAD rover; mass, COM, inertia and torque estimated as ranges from the CAD parts (`rover/budget.py`, about 50 kg). Not weighed. |
 | Manually drive uphill, downhill, uneven terrain | BUILT | Manual mode + e-stop in the viewer and API; slope traces in `checks/rover_traces.py`. |
 | Run classical and learned controllers | PARTIAL | Classical runs; PPO/SAC/hybrid train (smoke in CI). Competent policies need the Mac run. |
 | Obstacles and environmental uncertainty | BUILT | Scene priors: terrain error, trees, rocks, logs, blocked trail, friction, sensor noise, motor torque, mass. |
-| Hundreds of randomised simulations | BUILT | `python -m embr_twin.montecarlo --episodes 500 --workers 8`. |
+| Hundreds of randomised simulations | BUILT | `python -m embr_twin.montecarlo --episodes 500 --workers 8`; per scenario and with rover unknowns: `python -m embr_twin.forecast run` (resumable). |
 | Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | PARTIAL | Success, collision, stuck, unsafe tilt, tipped with Wilson CIs, travel-time and path-length quantiles. Mission completion / return home needs the mission (P7). |
 | Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: need the digitised route. |
 | Polished interactive 3D God's-eye dashboard | PARTIAL | Viser viewer (terrain, rover, objects, controls). The React mission-control UI of 14_FRONTEND_DESIGN is not built. |
@@ -76,9 +76,9 @@ Other explicit asks in B1/B2:
 | Audit every V4 file (B1 s.3), deep research with real sources (s.4-5), agent team with configs (s.6, B2 s.5), bounded loop with signed evidence (s.7, B2 s.11-12), requirements files (B2 s.2), routing index (B2 s.13), roadmaps, review, V5 zip (s.21-22) | DELIVERED 2026-12-04 (H1-H16 in REQUIREMENTS_TRACEABILITY.md); kit tests 45 pass in CI. |
 | Investigate the existing rover and PRs 13/84/88/90/92 (B1 s.8, B2 s.9) | DONE read-only in the cloud: sim is on main (PR 60), 141 tests pass. Cursor comparison = MAC. |
 | Manufacturing parameter registry with provenance (B1 s.9) | SEEDED (`spec/parameter_registry.seed.json`); real CAD/BOM not available. |
-| Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. Soil type beyond friction, COM shift, actuator delay, battery: NOT BUILT (no data; listed in ROADMAP). |
+| Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. COM shift and battery: BUILT as estimated ranges (`rover/budget.py`, `rover/endurance.py`). Soil type beyond friction, actuator delay: NOT BUILT. |
 | Sensor dropout and latency (B1 s.12) | Lidar dropout, stale scans and GNSS outage stop or degrade the rover (tested). Latency: NOT BUILT. |
-| Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: success by tercile of each sampled parameter; spatial risk heatmap not built. |
+| Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: `forecast/analysis.py` ranks what moves the odds, corrected for looking at many factors; spatial risk heatmap not built. |
 | Sim-to-real calibration workflow (B1 s.15) | DESIGNED in the knowledge base; needs the robot. |
 | Backend API, no frontend coupled to stepping (B1 s.17) | BUILT (stdlib HTTP, runner thread); FastAPI/WebSocket upgrade optional. |
 | Earlier conversation transcript (B2 s.1) | NOT UPLOADED: requirements known only where V4/RD restate them. |

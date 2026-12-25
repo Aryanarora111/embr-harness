@@ -44,17 +44,21 @@ def drive(case: dict[str, Any]) -> dict[str, Any]:
         _, info = env.reset(seed=case["seed"], options={"centre": leg["centre"], "goal": leg["goal"]})
         policy = load_policy(case["policy"])
         start_episode(policy)
-        obs, over, touched = env._obs(), False, set()
+        obs, over, touched, reach = env._obs(), False, set(), 0.0
+        start = np.array(env._tsim.sim.snapshot()[0].root_pos[:2])
         while not over:
             obs, _, term, trunc, step = env.step(choose_action(policy, env, obs))
             touched.update(n.rstrip("0123456789")[4:] for n in step["obstacle_contacts"])
+            reach = max(reach, float(np.linalg.norm(np.array(env._tsim.sim.snapshot()[0].root_pos[:2]) - start)))
             over = term or trunc
         env.close()
-    outcome = {"timeout": "stuck" if step["stuck"] else "timeout", "invalid_start": "slid_at_start"}.get(step["outcome"], step["outcome"])
+    # Out of time and no longer getting closer: pinned near the start, or driving around without progress.
+    no_progress = "could_not_move" if reach < 1.0 else "no_progress"
+    outcome = {"timeout": no_progress if step["stuck"] else "timeout", "invalid_start": "slid_at_start"}.get(step["outcome"], step["outcome"])
     if step["outcome"] == "invalid_start" and info["start"]["status"] != "sliding":
         outcome = "bad_start"  # put down on a rock or a tree: the scenario is void, not the rover
     s = info["scene"]
-    return {"outcome": outcome, "time_s": step["sim_time"], "path_m": step["path_length_m"], "left_m": step["distance"],
+    return {"outcome": outcome, "time_s": step["sim_time"], "path_m": step["path_length_m"], "left_m": step["distance"], "reach_m": reach,
             "collision": step["contact_steps"] > 0, "touched": sorted(touched), "max_tilt_deg": float(np.degrees(step["max_tilt_rad"])),
             "got_stuck": bool(step["stuck"]), "position_error_m": step["odometry_error_m"],
             "place": {**{k: leg[k] for k in ("area_slope_deg", "leg_m", "climb_m")}, "centre_E": leg["centre"][0],

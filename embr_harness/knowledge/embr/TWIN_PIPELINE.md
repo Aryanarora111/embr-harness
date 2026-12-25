@@ -46,5 +46,18 @@ Code: `embr_twin/` (see its README). Read before touching terrain, training or v
 - Turn rate on flat ground is about 0.2 rad/s whatever the torque (`checks/turning.py`): lateral scrub, not motor power.
 - Dev seeds: 3,000,000+ (drives), 3,100,000+ (missions). Held-out: 5,000,000+ and 6,000,000+, used on 2026-12-22;
   take a new range for the next claim.
+
+## Additions (2026-12-24, forecasts)
+- Rover estimate: `rover/budget.py` adds up the parts found in the CAD (`rover/budgets/embr_cad_v1.json`), each with a
+  range and its basis. One draw is one consistent rover (mass, COM, inertia, torque, battery). Middle: about 50 kg.
+  Preset `embr_estimated`, or `rover="budget:embr_cad_v1"` on the training branch. Nothing has been weighed.
+- `sim/upstream_adapter.py` `rover_body(...)`: real COM and inertia, springs scaled to the mass, wheel drag, elliptic
+  friction cone. Without the last two a parked rover crept 4-5 cm/s on slopes. Old presets keep upstream's body.
+- Forecast (`forecast/`): `study` (what is unknown) -> `runner` (resumable, refuses to mix code versions) -> `tasks`
+  (the only part that knows the simulator) -> `analysis` (statistics only) -> `report`.
+  Two numbers per scenario: the average over plausible rovers, and the wider range for the one real rover.
+- World: prior `quail_ridge_corridor_v2` with trees and buildings from the 2018 lidar (`geo/canopy.py`). Quail Ridge is
+  north-northwest of campus; the old waypoint in the fields to the east was wrong.
+- Forecast seeds are 9,100,000+. Resume note: `embr_harness/state/handoffs/2026-12-24_forecast.md`.
 - Status of every V4 gate and R0-R7: `embr_harness/requirements/GOALS_STATUS.md`.
   Next steps: `ROADMAP.md` at the repo root.

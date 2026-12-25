@@ -1,0 +1,13 @@
+{
+ "id": "quail-drive-low-traction",
+ "title": "Drive to a point on slippery ground",
+ "description": "The same drive with ground friction drawn from the low end of the assumed range.",
+ "task": "drive",
+ "terrain_id": "hrdem1m",
+ "prior": "quail_ridge_dtm_v1",
+ "rover": "maxon_limited_2nm",
+ "random_parameters": [
+  {"name": "ground.friction", "distribution": "uniform", "low": 0.35, "high": 0.45, "source": "ASSUMED: low end of the prior's range (dry grass, needles)"}
+ ],
+ "time_budget_s": 150
+}

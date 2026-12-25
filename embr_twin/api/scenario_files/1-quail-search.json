@@ -1,0 +1,13 @@
+{
+ "id": "quail-search",
+ "title": "Quail Ridge hot-spot search",
+ "description": "Search a 14 m by 12 m area for three hidden hot spots, confirm each with the probe, reject repeats and come home. Start patch, hot spots, obstacles and ground are sampled from the seed.",
+ "task": "search",
+ "terrain_id": "hrdem1m",
+ "prior": "quail_ridge_dtm_v1",
+ "rover": "maxon_limited_2nm",
+ "goal": {"mode": "none"},
+ "hotspot_count": 3,
+ "search_area": [-7, -6, 7, 6],
+ "time_budget_s": 1500
+}

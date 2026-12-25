@@ -157,7 +157,7 @@ def score(out: Path, parent: str | None, cfg: EnvConfig, episodes: int) -> dict:
 
     who = {"policy": str(out), **({"parent": parent} if parent else {}), "baseline": "baseline", "planner": "planner"}
     rows = {k: run(spec, episodes, cfg.scene_prior, cfg.rover, os.cpu_count() or 1, DEV_SEED_BASE,
-                   {**asdict(cfg), "roughness_max_m": 0.0}) for k, spec in who.items()}
+                   env_options={**asdict(cfg), "roughness_max_m": 0.0}) for k, spec in who.items()}
     res = {k: {x: s[x] for x in ("episodes", "success", "success_rate", "success_ci95_wilson", "outcomes")}
            for k, s in ((k, summarise(r)) for k, r in rows.items())}
     return {"seed_base": DEV_SEED_BASE, **res,
