@@ -71,7 +71,11 @@ class RoverConfig:
         p = Path(name_or_path)
         if not p.suffix:
             p = PRESETS / f"{name_or_path}.json"
-        d = json.loads(p.read_text())
+        return cls.from_dict(json.loads(p.read_text()))
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "RoverConfig":
+        d = dict(d)
         dt = d.pop("drivetrain", None)
         return cls(drivetrain=DrivetrainSpec(**dt) if dt else None, **d)
 

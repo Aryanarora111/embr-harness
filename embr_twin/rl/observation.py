@@ -2,7 +2,7 @@
 
 The training environment and a trained policy that drives use this same code, so a policy sees at
 run time exactly what it was trained on. Version "v1" is the 77 values described in rl/env.py,
-"v2" appends the 48 values of rl/memory.py.
+"v2" appends the 51 values of rl/memory.py.
 """
 from __future__ import annotations
 

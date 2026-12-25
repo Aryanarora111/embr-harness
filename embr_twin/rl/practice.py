@@ -11,14 +11,15 @@ import collections
 import gymnasium as gym
 import numpy as np
 
-PRACTICE_SEED_BASE = 200_000_000  # away from recordings, development and evaluation worlds
+PRACTICE_SEED_BASE = 200_000_000  # away from recordings, exams and forecasts
 
 
 class PracticeWorlds(gym.Wrapper):
-    def __init__(self, env, repeat_failed: float = 0.5, keep: int = 64) -> None:
-        super().__init__(env)
+    def __init__(self, worlds, repeat_failed: float = 0.5, keep: int = 64) -> None:
+        super().__init__(worlds.env)
+        self.worlds = worlds
         self.repeat_failed, self.failed = repeat_failed, collections.deque(maxlen=keep)
-        self.rng, self.world = np.random.default_rng(), 0
+        self.rng, self.world = np.random.default_rng(), None
 
     def reset(self, *, seed=None, options=None):
         if seed is not None:
@@ -29,8 +30,8 @@ class PracticeWorlds(gym.Wrapper):
                 self.world = self.failed[k]
                 del self.failed[k]  # it comes back if it fails again
             else:
-                self.world = PRACTICE_SEED_BASE + int(self.rng.integers(100_000_000))
-            obs, info = self.env.reset(seed=self.world, options=options)
+                self.world = self.worlds.pick(self.rng)
+            obs, info = self.worlds.start(self.world)
             if self.env.unwrapped.start.valid:  # a refused start teaches nothing
                 return obs, info
 

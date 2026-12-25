@@ -108,9 +108,9 @@ def summarise(rows: list[dict]) -> dict:
 
 
 def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE,
-        env_options: dict | None = None, on_row=None, should_stop=None) -> list[dict]:
-    """`env_options`: further EnvConfig fields, for callers that need other than the defaults.
-    The hooks (progress and cancel) work in-process, so they need `workers=1`."""
+        on_row=None, should_stop=None, env_options: dict | None = None) -> list[dict]:
+    """The hooks (progress and cancel) work in-process, so they need `workers=1`. `env_options`:
+    further EnvConfig fields, for callers that need other than the defaults."""
     if (on_row or should_stop) and workers != 1:
         raise ValueError("progress and cancel hooks need workers=1")
     seeds = list(range(seed_base, seed_base + episodes))
