@@ -22,7 +22,7 @@ from embr_twin.forecast.study import Study
 TWIN = Path(__file__).resolve().parents[1]
 SITES = TWIN / "geo" / "sites"
 # Parts of the code that cannot change an episode's result.
-NOT_HASHED = ("tests", "viz", "api", "checks", "data")
+NOT_HASHED = ("tests", "viz", "api", "checks", "data", "logs")
 
 
 def code_hash() -> str:

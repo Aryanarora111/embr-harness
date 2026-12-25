@@ -20,7 +20,7 @@ def one(args) -> dict:
     seed, placement = args
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
-    env = QuailRidgeNavEnv(EnvConfig(placement=placement))
+    env = QuailRidgeNavEnv(EnvConfig(placement=placement, rover="upstream_default", scene_prior="quail_ridge_v0"))
     env.reset(seed=seed)
     gt, rep = env._tsim.sim.snapshot()[0], env._tsim.start_report
     ex, ey, _ = env.estimated_pose()

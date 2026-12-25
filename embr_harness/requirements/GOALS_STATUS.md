@@ -32,10 +32,10 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | mission_classical | PARTIAL | Built and blind (`mission/`, `eval/mission.py`). Held-out: 8/12 and 7/12 full successes, below the 70% gate. |
 | duplicate | BUILT | `mission/targets.py`; repeats rejected by distance, checked against the hidden spots in `eval/mission.py`. |
 | demo_release | PARTIAL | Everything runs from the README; no packaged release tag. |
-| ppo_flat | PARTIAL | PPO trainer runs (smoke in CI). Competence needs the long run on the Mac. |
-| ppo_curriculum | PARTIAL | Domain randomisation via scene priors; no staged curriculum schedule yet. |
-| sac | PARTIAL | SAC trainer runs (smoke in CI); fair benchmark = paired Monte Carlo (`montecarlo compare`). |
-| hybrid | BUILT (untrained) | `rl/hybrid.py` (learned + classical takeover); needs a trained policy. |
+| ppo_flat | PARTIAL | Pipeline ready (`rl/pipeline.py`: teach, practise with parallel seeds, exam, keep the best). The long run is not done; no released policy. |
+| ppo_curriculum | PARTIAL | Practice covers 11 scenarios of `rover_readiness_v1` and repeats failed worlds; scored per scenario by `rl/exam.py`. Needs the long run. |
+| sac | PARTIAL | `rl/train.py --algo sac` trains and resumes (smoke in CI); not part of the pipeline, no long run. |
+| hybrid | BUILT (untrained) | `rl/hybrid.py` `HybridDriver`: learned driver with planner takeover near obstacles, at the goal and after a stall; needs a trained policy. |
 | corridor_drive | BLOCKED | Needs the digitised route and a long-horizon planner over the full corridor. |
 | mission_learned | NOT BUILT | Depends on mission_classical + trained policy. |
 | full_release | NOT BUILT | Depends on all above. |
