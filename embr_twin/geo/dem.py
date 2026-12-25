@@ -1,4 +1,4 @@
-"""Load the committed Quail Ridge grid and cut local terrain patches for the simulator.
+"""Load a terrain grid made by geo/import_terrain.py and cut local terrain patches for the simulator.
 
 Local frame (knowledge/05_TERRAIN_NORMALIZATION.md): x east, y north, z up, metres, with the
 origin at the patch centre and z = 0 at the DEM height there.
@@ -16,7 +16,26 @@ from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slo
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DATA = DATA_DIR / "quail_ridge_cop30.npz"
-DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+SHORT_NAMES = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+
+
+def dataset_path(name: str | Path) -> Path:
+    """A short name, the stem of any grid in embr_twin/data, or a path to an .npz anywhere."""
+    if str(name) in SHORT_NAMES:
+        return SHORT_NAMES[str(name)]
+    p = Path(name)
+    p = p if p.suffix == ".npz" else DATA_DIR / f"{name}.npz"
+    if not p.exists():
+        raise FileNotFoundError(f"no terrain {str(name)!r}; import it with python -m embr_twin.geo.import_terrain")
+    return p
+
+
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def encode_cm(h: np.ndarray) -> np.ndarray:
@@ -37,10 +56,10 @@ class DEM:
 
     @classmethod
     def load(cls, path: Path | None = None, verify_hash: bool = True, name: str = "cop30") -> "DEM":
-        path = path or DATASETS[name]
+        path = path or dataset_path(name)
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())
         if verify_hash:
-            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            digest = file_sha256(path)
             if digest != manifest["npz_sha256"]:
                 raise ValueError(f"{path.name} hash {digest} != manifest {manifest['npz_sha256']}")
         z = np.load(path)

@@ -1,0 +1,12 @@
+{
+  "id": "hrdem1m_dsm",
+  "name": "NRCan HRDEM lidar DSM, project BC-Okanagan_2018-1m",
+  "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dsm.tif",
+  "spacing_m": 1.0,
+  "resampling": "nearest",
+  "surface": "DSM (first returns: trees and buildings included)",
+  "vertical_datum": "CGVD2013 (SOURCE-REPORTED, not encoded in the file)",
+  "licence": "Open Government Licence - Canada",
+  "attribution": "Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada, HRDEM CanElevation Series).",
+  "limits": "Not ground. Use it with the DTM to find trees and buildings (geo/canopy.py), not to drive on."
+}

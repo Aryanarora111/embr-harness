@@ -1,0 +1,14 @@
+{
+  "id": "quail_ridge",
+  "aoi_id": "upper_cascades_quail_ridge",
+  "status": "ESTIMATED",
+  "status_note": "Not digitised from a licensed map; waypoints are uncertain by roughly 300 m. The box is generous so the true route lies inside it. Gate G_geo_aoi stays open until they come from a cited source.",
+  "bbox_wgs84": [-119.410, 49.928, -119.355, 49.957],
+  "crs": "EPSG:2955",
+  "crs_note": "NAD83(CSRS) / UTM zone 11N, knowledge/05_TERRAIN_NORMALIZATION.md",
+  "waypoints_wgs84": {
+    "ubco_campus_centre": [-119.3956, 49.9398],
+    "upper_cascades_residence_est": [-119.3925, 49.9408],
+    "quail_ridge_est": [-119.3720, 49.9460]
+  }
+}

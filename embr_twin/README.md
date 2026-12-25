@@ -57,7 +57,7 @@ python -m embr_twin.montecarlo compare runs/montecarlo runs/mc_ppo   # paired, s
 python -m embr_twin.montecarlo --policy hybrid:runs/rl/ppo_seed0/model.zip --out runs/mc_hybrid
 ```
 Options: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-torque 1.2 --chassis-mass 45`,
-`--prior none` (exact DEM, no objects). New region: `python -m embr_twin.geo.build_dem --bbox LON0 LAT0 LON1 LAT1 --crs EPSG:xxxx --name my_area --out embr_twin/data/my_area.npz`.
+`--prior none` (exact DEM, no objects). New region: `python -m embr_twin.geo.import_terrain --source cop30 --bbox LON0 LAT0 LON1 LAT1 --crs EPSG:xxxx --name my_area` (`--list` shows the sources; a new one is one JSON file in `geo/sources/`).
 
 ## Measured in the cloud (2026-12-22)
 Held-out drives: 38/50 (was 27/50 on the same worlds). Held-out search missions: 8/12 with `maxon_limited_2nm`,
