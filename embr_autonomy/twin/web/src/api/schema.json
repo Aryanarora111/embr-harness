@@ -2535,6 +2535,30 @@
     "summary": "Message Types"
    }
   },
+  "/api/forecasts": {
+   "get": {
+    "description": "Finished scenario forecasts (docs/forecasts), newest first.",
+    "operationId": "forecast_list_api_forecasts_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Forecast List Api Forecasts Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Forecast List"
+   }
+  },
   "/api/health": {
    "get": {
     "operationId": "health_api_health_get",
@@ -3981,6 +4005,47 @@
      }
     },
     "summary": "Terrain Patch"
+   }
+  },
+  "/api/trails/{site}": {
+   "get": {
+    "operationId": "trails_api_trails__site__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "site",
+      "required": true,
+      "schema": {
+       "title": "Site",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Trails Api Trails  Site  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Trails"
    }
   },
   "/api/worlds": {

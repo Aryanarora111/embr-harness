@@ -23,6 +23,11 @@
    "low": 0.5,
    "high": 1.0,
    "basis": "ASSUMED: continuous motor torque lost to heat, battery sag and the unset ESCON2 current limit"
+  },
+  "independent_pods": {
+   "value": true,
+   "basis": "The CAD and upstream PR 90 have one Maxon motor and gearhead per pod. ASSUMED that the motor controllers can be given four separate speeds; set false if both pods of a side share one.",
+   "ask": "electrical team (Q4, Q5)"
   }
  },
  "max_speed_cap_m_s": {

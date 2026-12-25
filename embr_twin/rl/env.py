@@ -228,7 +228,7 @@ class QuailRidgeNavEnv(gym.Env):
         self._trail.append(tuple(gt.root_pos[:2]))
         return self._obs(gt), info
 
-    def _advance(self, vx: float, wz: float, source: str, hold: bool = True):
+    def _advance(self, vx: float, wz: float, source: str):
         """Run one action period. Safety, the speed loop and the estimator run every control tick."""
         sim, p = self._tsim.sim, self._tsim.params
         dt, acted, hits = 1.0 / p.control_hz, False, set()
@@ -240,11 +240,11 @@ class QuailRidgeNavEnv(gym.Env):
                                                 manual=source == "manual")
                 acted |= not (math.isclose(ax, asked[0]) and math.isclose(aw, asked[1]))
             allowed = ax, aw
-            if self.cfg.drive_loop and hold:
+            if self.cfg.drive_loop:
                 ax, aw = self.drive.step(ax, aw, sens, dt)
             else:
                 self.drive.reset()
-            sim.drive(ax, aw, source=source)
+            self._tsim.drive(ax, aw, self.drive.counter, source=source)
             gt = sim.step_control_tick()
             self._sens = sim.snapshot()[1]
             self.estimator.predict(self._sens)
@@ -270,11 +270,13 @@ class QuailRidgeNavEnv(gym.Env):
     def over(self) -> bool:
         return self._over
 
-    def coast(self, hold: bool = True) -> np.ndarray:
-        """Zero demand for one action period without touching the episode record (after it is over,
-        or while nobody has authority). `hold=False` also drops the speed loop, as an e-stop does."""
+    def coast(self) -> np.ndarray:
+        """Zero demand for one action period without touching the episode record (after it is over, or while nobody
+        has authority, or in an emergency stop). The speed loop keeps holding the rover: DESIGN, a stop with the drives
+        powered. Dropping it let the rover roll back 0.6 m in 10 s on 20 degrees. If the real emergency stop cuts the
+        motor power, the rover needs a brake; ask the electrical team."""
         self._request = (0.0, 0.0)
-        gt, _ = self._advance(0.0, 0.0, "hold", hold)
+        gt, _ = self._advance(0.0, 0.0, "hold")
         return self._obs(gt)
 
     def request_probe(self, command: str) -> None:

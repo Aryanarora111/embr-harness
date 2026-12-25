@@ -41,7 +41,7 @@ export function HeightMap({ heights, nrow, ncol, spacing, theme, label, contour,
   const W = (ncol - 1) * spacing;
   const H = (nrow - 1) * spacing;
   return (
-    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
+    <div className="map" style={{ aspectRatio: `${W} / ${H}`, maxWidth: `${(72 * W) / H}vh` }}>
       <canvas ref={ref} aria-label={label} role="img" />
       <svg viewBox={`0 0 ${W} ${H}`} className={onPick ? 'pick' : ''} onClick={(e) => { if (!onPick) return; const r = e.currentTarget.getBoundingClientRect(); onPick(((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H); }}>{children}</svg>
     </div>

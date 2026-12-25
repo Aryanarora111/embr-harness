@@ -83,7 +83,7 @@ class SimRunner:
             d = self.control.decide(self.sim_time(), lambda: choose_action(self.policy, self.env, self.obs))
             self.last_decision = d
             if d.source in ("terminal", "estop") or self.env.over:
-                self.obs = self.env.coast(hold=d.source != "estop")
+                self.obs = self.env.coast()
             else:
                 self.assisted |= d.source == "manual"
                 self.obs, _, term, trunc, self.last_info = self.env.step((d.vx, d.wz), source=d.source)

@@ -122,7 +122,7 @@ class Session(SimRunner):
                 # A latched fault parks the rover without running the episode clock, so that the
                 # operator can look, re-arm and continue.
                 k = recording.COAST_STOP if d.source == "estop" else recording.COAST_HOLD
-                self.obs = self.env.coast(hold=d.source != "estop")
+                self.obs = self.env.coast()
             else:
                 k = {"auto": recording.STEP_AUTO, "manual": recording.STEP_MANUAL}.get(d.source, recording.STEP_HOLD)
                 self.assisted |= d.source == "manual"

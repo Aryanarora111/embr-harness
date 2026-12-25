@@ -30,7 +30,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
 
-from embr_twin.api import gates, recording, rover_model
+from embr_twin.api import gates, published, recording, rover_model
 from embr_twin.api.envelope import env
 from embr_twin.api.jobs import JobManager, campaign_view
 from embr_twin.api.models import (SCHEMA_VERSION, CampaignRequest, ClientMessage, ControlRequest, CoverageMessage, DebugTruthMessage,
@@ -174,6 +174,18 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
                 "rovers": [{"name": p, "notes": RoverConfig.load(p).notes} for p in RoverConfig.presets()],
                 "controllers": {t: gates.controllers(t) for t in ("drive", "search")},
                 "patch_half_size": env(PATCH_HALF, "m", "SOURCE", "EnvConfig.patch_half")}
+
+    @app.get("/api/forecasts")
+    def forecast_list() -> list[dict]:
+        """Finished scenario forecasts (docs/forecasts), newest first."""
+        return published.forecasts()
+
+    @app.get("/api/trails/{site}")
+    def trails(site: str) -> dict:
+        try:
+            return published.trails(site)
+        except FileNotFoundError:
+            raise KeyError(f"no trails for {site!r}") from None
 
     @app.get("/api/registry")
     def registry() -> dict:

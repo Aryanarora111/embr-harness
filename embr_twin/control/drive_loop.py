@@ -18,6 +18,7 @@ from embr_twin.sensors.frames import roll_pitch
 class DriveLoop:
     MAX_SPIN = 0.45  # m/s of wheel surface speed a turn may use; DESIGN
     BRAKE_S = 0.4
+    COUNTER = 0.45  # m/s between a side's pods and their mean in a turn on a slope (control/pods.py); DESIGN
     MU_ASSUMED = 0.6  # only scales the slope compensation below; DESIGN, not a measurement
 
     def __init__(self, params, ki_v: float = 3.0, ki_w: float = 3.0) -> None:
@@ -30,6 +31,16 @@ class DriveLoop:
     def reset(self) -> None:
         self.iv = self.iw = self.stopping = 0.0
         self.was_moving = False
+        self.counter = (0.0, 0.0)  # for PodController, left and right
+
+    def _counter(self, vx: float, wz: float, pitch: float) -> tuple[float, float]:
+        """Which side to loosen in a turn: the one driven downhill, more so the steeper the rover stands."""
+        if wz == 0.0:
+            return 0.0, 0.0
+        steep = min(1.0, max(0.0, (abs(math.sin(pitch)) - 0.10) / 0.07))  # from 6 degrees, all of it at 10
+        amount = self.COUNTER * steep * max(0.0, 1.0 - abs(vx) / 0.15)  # a turn on the spot, not a curve
+        nose_up = pitch < 0
+        return (amount, 0.0) if (wz > 0) == nose_up else (0.0, amount)
 
     def wheel_speed(self, sens) -> float:
         return self.p.hinge_from_ground_speed * self.p.wheel_radius * sum(sens.encoder_vel.values()) / len(sens.encoder_vel)
@@ -49,6 +60,7 @@ class DriveLoop:
         # back the along-body part of gravity (nose up is negative pitch here).
         spin = 0.5 * abs(out_w) * self.p.wheel_separation if wz != 0.0 else 0.0
         target = vx - spin * math.sin(pitch) / self.MU_ASSUMED
+        self.counter = self._counter(vx, wz, pitch)
         # For the first moments of a stop, keep the integral (it holds the slope) and let the
         # proportional loop brake. Integrating the braking error would overshoot and stretch the stop.
         stop = vx == 0.0 and wz == 0.0

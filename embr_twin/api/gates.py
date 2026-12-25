@@ -37,6 +37,15 @@ def gate_status(gate: str, ttl_s: float = 30.0) -> str:
 
 
 def model_path(name: str) -> Path:
+    """The newest released policy of that algorithm (embr_twin/policies), else one trained on this machine."""
+    from embr_twin.rl.learned import RELEASED
+
+    algo, found = "ppo" if name == "hybrid" else name, []
+    for c in RELEASED.glob("*/config.json"):
+        if json.loads(c.read_text()).get("algo") == algo and (c.parent / "model.zip").exists():
+            found.append((c.stat().st_mtime, c.parent / "model.zip"))
+    if found:
+        return max(found)[1]
     return runs_dir().parent / "policies" / ("ppo" if name == "hybrid" else name) / "model.zip"
 
 

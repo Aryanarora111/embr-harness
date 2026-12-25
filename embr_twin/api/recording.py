@@ -128,7 +128,7 @@ def reexecute(meta: dict, rows: np.ndarray, should_stop=None, on_progress=None) 
                 break
             e.step((vx[i], wz[i]), source=SOURCE[k])
         else:
-            e.coast(hold=k == COAST_HOLD)
+            e.coast()
         rec.add(k, vx[i], wz[i], e)
     e.close()
     return rec.array(), sha

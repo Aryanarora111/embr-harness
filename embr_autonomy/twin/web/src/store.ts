@@ -44,7 +44,7 @@ interface State {
 let noticeTimer = 0;
 
 export const useStore = create<State>((set, get) => ({
-  theme: (params.get('theme') ?? savedTheme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) as Theme,
+  theme: (params.get('theme') ?? savedTheme ?? 'dark') as Theme,
   tab: tabFromHash(),
   health: null, worlds: null, scenarios: [], session: null, terrain: null, world: null, rover: null, controllers: [],
   link: 'none', offline: false, state: null, events: [], coverage: null, truth: null, debrief: null,

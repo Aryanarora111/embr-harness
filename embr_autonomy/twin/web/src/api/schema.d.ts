@@ -76,6 +76,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast List
+         * @description Finished scenario forecasts (docs/forecasts), newest first.
+         */
+        get: operations["forecast_list_api_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/health": {
         parameters: {
             query?: never;
@@ -611,6 +631,23 @@ export interface paths {
          * @description The prior map around a point, for placing things in the scenario lab.
          */
         get: operations["terrain_patch_api_terrain__tid__patch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trails/{site}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trails */
+        get: operations["trails_api_trails__site__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1556,6 +1593,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StateMessage"] | components["schemas"]["EventsMessage"] | components["schemas"]["CoverageMessage"] | components["schemas"]["DebugTruthMessage"] | null;
+                };
+            };
+        };
+    };
+    forecast_list_api_forecasts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
                 };
             };
         };
@@ -2645,6 +2704,39 @@ export interface operations {
             header?: never;
             path: {
                 tid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trails_api_trails__site__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site: string;
             };
             cookie?: never;
         };

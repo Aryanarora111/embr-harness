@@ -202,7 +202,10 @@ def test_estop_wins_over_arrival():
     r.set_estop(True)
     r.control.end_episode("success")
     r.tick()
-    assert r.last_decision.source == "estop" and r.env.last_applied == (0.0, 0.0)
+    assert r.last_decision.source == "estop" and r.env._request == (0.0, 0.0)
+    for _ in range(5):
+        r.tick()
+    assert abs(r.env.estimator.v) < 0.02  # stopped; the wheels may still be asked for torque that holds the slope
 
 
 @needs_sim

@@ -18,7 +18,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | A learned driver that beats the classical one (ppo_flat, ppo_curriculum, sac, hybrid) | the long training run, exam and release | run | ROADMAP B3-B6 |
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
 | Mission above 70% on unseen worlds with the 50 kg rover (mission_classical) | tuning on development worlds, then one claim | code, then run | ROADMAP A3, B7 |
-| Reliable driving on steep and slippery ground (physics, classical) | turning across the slope; emergency stop that holds at 20 degrees | code | ROADMAP A1, A2 |
+| Reliable driving on slippery ground (physics, classical) | the planner should turn down places it would slide off; steep dry ground improved on 2026-12-25 | code | ROADMAP A2b |
 | Drive the whole corridor (corridor_drive) | follow Pine Trail (`geo/paths.py`) leg by leg over 1.2 km; the simulator has one 80 m patch at a time | code | forecast study `quail_ridge_trail_v1` has the legs |
 | Compare alternative routes | score several routes with the forecast legs | code | `forecast/`, `geo/paths.py` |
 | Risk map of the area (B1 s.14) | odds per place drawn on the terrain | code and run | `docs/forecasts/*/episodes.jsonl.gz` has the places |
@@ -40,13 +40,13 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer; sensor faults and e-stop latch (test_authority). |
 | classical | BUILT | Local planner on lidar and odometry: 38/50 held-out drives (95% CI 0.63-0.86), was 27/50. |
 | geo_reuse | BUILT | `geo/import_terrain.py`: any source file x any site file, multi-tile mosaics included. |
-| corridor_visual | PARTIAL | 1 m ground of the corridor and Pine Trail from OpenStreetMap (`geo/routes/`). Drawing the trail in the dashboard is not done. |
+| corridor_visual | PARTIAL | 1 m ground of the corridor and Pine Trail from OpenStreetMap (`geo/routes/`). The scenario lab draws the trail; the live view does not yet. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |
 | scenario_lab | BUILT | Versioned, seeded scene priors: terrain error, trees, rocks (movable/anchored), logs, blocked trail, low traction, hotspots, sensor noise. |
 | calibration_ready | PARTIAL | Measurement sheet to rover, world, study and recipe (`rover/measure.py`), one drive log format (`logs/`). Fitting to a real log is not built. |
 | api | BUILT | `embr_twin/api/app.py`: FastAPI and WebSocket, versioned messages, provenance on every number, replay, campaigns (acceptance test G_api). |
 | god_view | BUILT | Mission control in `embr_autonomy/twin/web` (live, scenario lab, forecast, replay and compare, data), started by `run_demo.sh`. Acceptance tests G_frontend, G_frame_parity. The older Viser viewer still works. |
-| manual_auto | BUILT | Keyboard and stick, dead-man, takeover from autonomy, latched emergency stop (G_manual_override). The stop does not hold on 20 degree slopes yet. |
+| manual_auto | BUILT | Keyboard and stick, dead-man, takeover from autonomy, latched emergency stop (G_manual_override). The stop holds on 20 degree slopes, assuming powered drives. |
 | mission_classical | PARTIAL | Built and blind. 39 of 39 development worlds with the old light rovers; last unseen worlds 8/12 and 7/12 (2026-12-22). Not measured on the 50 kg rover. |
 | duplicate | BUILT | `mission/targets.py`; repeats rejected by distance, checked against the hidden spots in `eval/mission.py`. |
 | demo_release | PARTIAL | `run_demo.sh` starts it from a clean checkout and `--smoke` checks it. No release tag. |

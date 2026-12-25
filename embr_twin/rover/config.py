@@ -58,6 +58,7 @@ class RoverConfig:
     #                                           None: upstream's box at the body origin. Needs chassis_mass_kg.
     wheel_drag_nm: float | None = None        # dry friction on each wheel axle: belt, bearings, gearbox, soft ground
     friction_impratio: float | None = None    # firmer simulated grip (elliptic cone); None = upstream's contacts
+    independent_pods: bool = False            # each pod's motor takes its own speed (control/pods.py); False: as upstream
     notes: str = ""
     extra_overrides: dict[str, Any] = field(default_factory=dict)
 

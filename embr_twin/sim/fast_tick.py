@@ -39,6 +39,7 @@ def _wheel_control(sim):
     act = [sim._act_id[n] for n in WHEEL_JOINTS]
     side = [-1.0 if n in LEFT_WHEELS else 1.0 for n in WHEEL_JOINTS]
     scale = p.hinge_from_ground_speed / p.wheel_radius
+    front = [1.0 if "front" in n else -1.0 for n in WHEEL_JOINTS]
     qadr, pact = sim._probe_qpos, sim._probe_act
 
     def control(dt: float, wall_now: float) -> dict[str, float]:
@@ -50,8 +51,9 @@ def _wheel_control(sim):
         wz = max(-p.max_wz, min(p.max_wz, ctl.target_wz))
         half, step, limit, kp = p.wheel_separation * 0.5, p.max_wheel_accel * dt, p.max_wheel_torque, p.velocity_kp
         qvel, slewed, tau = d.qvel, ctl.slewed_wheel, {}
-        for name, i, a, s in zip(WHEEL_JOINTS, dof, act, side):
-            want = (vx - wz * half if s < 0 else vx + wz * half) * scale
+        left, right = getattr(ctl, "counter", (0.0, 0.0)) if ctl.target_wz != 0.0 else (0.0, 0.0)  # control/pods.py
+        for name, i, a, s, f in zip(WHEEL_JOINTS, dof, act, side, front):
+            want = (vx - wz * half + f * left if s < 0 else vx + wz * half + f * right) * scale
             now = slewed[name]
             delta = want - now
             now = now + step if delta > step else now - step if delta < -step else want

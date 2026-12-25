@@ -3,6 +3,8 @@ import { get, post } from '../api/client';
 import type { Campaign } from '../api/client';
 import { OutcomeChart } from '../components/Chart';
 import type { OutcomeRow } from '../components/Chart';
+import { Published } from '../components/Published';
+import type { PublishedForecast } from '../components/Published';
 import { Badge, Id, Num } from '../components/Value';
 import { num, sentence } from '../lib/format';
 import { useStore } from '../store';
@@ -56,6 +58,7 @@ function Result({ c, onCancel }: { c: Campaign; onCancel: () => void }) {
 export function Forecast() {
   const { scenarios, worlds, notify, focusCampaign, set } = useStore();
   const [list, setList] = useState<Campaign[]>([]);
+  const [studies, setStudies] = useState<PublishedForecast[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [id, setId] = useState(focusCampaign?.scenario ?? 'quail-drive');
   const [n, setN] = useState('20');
@@ -64,7 +67,7 @@ export function Forecast() {
   const load = useCallback(() => get<Campaign[]>('/api/campaigns').then(setList).catch(notify), [notify]);
   const s = scenarios.find((q) => q.id === id) ?? scenarios[0];
   const busy = list.some((c) => ACTIVE.includes(c.state));
-  useEffect(() => { set({ focusCampaign: null }); void load(); }, [load, set]);
+  useEffect(() => { set({ focusCampaign: null }); void load(); get<PublishedForecast[]>('/api/forecasts').then(setStudies).catch(notify); }, [load, set, notify]);
   useEffect(() => {
     if (!busy) return;
     const t = setInterval(() => void load(), 1200);
@@ -81,7 +84,8 @@ export function Forecast() {
       notify(e);
     }
   };
-  const shown = list.find((c) => c.id === sel) ?? list[0];
+  const study = studies.find((f) => f.name === sel) ?? (sel ? undefined : studies[0]);
+  const shown = study ? undefined : list.find((c) => c.id === sel) ?? list[0];
   return (
     <main className="page split">
       <div className="rail">
@@ -96,12 +100,14 @@ export function Forecast() {
               onChange={(e) => setWho(e.target.checked ? [...chosen, o.name] : chosen.filter((w) => w !== o.name))} />{o.label}{o.gate && !o.available && <small data-id>off: {o.gate} not verified</small>}</label>)}</fieldset>
           <button className="primary" disabled={!s || !chosen.length} data-testid="campaign-run">Run campaign</button>
         </form>
+        {studies.length > 0 && <><h2>Finished studies</h2>
+          <ul className="list">{studies.map((f) => <li key={f.name}><button className={study?.name === f.name ? 'on' : ''} onClick={() => setSel(f.name)} data-testid="study"><b data-id>{f.name.replace(/_/g, ' ')}</b><span data-id>{f.started.slice(0, 10)}, {f.controller}</span></button></li>)}</ul></>}
         <h2>Campaigns</h2>
         {list.length === 0 && <p className="empty">None yet. Run one to see how often a controller succeeds.</p>}
         <ul className="list">{list.map((c) => <li key={c.id}><button className={shown?.id === c.id ? 'on' : ''} onClick={() => setSel(c.id)}><b>{c.title}</b>
           <span>{sentence(c.state)}, {c.results.map((r, i) => <span key={r.controller}>{i > 0 && ' and '}<Num e={r.finished} /></span>)} of <Num e={c.results[0]?.requested} /></span></button></li>)}</ul>
       </div>
-      <div className="body">{shown ? <Result c={shown} onCancel={() => void post(`/api/campaigns/${shown.id}/cancel`).then(load).catch(notify)} />
+      <div className="body">{study ? <Published f={study} /> : shown ? <Result c={shown} onCancel={() => void post(`/api/campaigns/${shown.id}/cancel`).then(load).catch(notify)} />
         : <div className="blank"><h1>How often would it work?</h1><p>A campaign repeats a scenario in many sampled worlds. You get the share of episodes that end well, with an interval that shows how sure the count is. It says nothing about the real rover until the model is calibrated.</p></div>}</div>
     </main>
   );

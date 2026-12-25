@@ -129,7 +129,7 @@ class RoverBudget:
             inertial={"com_m": [float(v) for v in com],
                       "inertia_kg_m2": [float(v) for v in (ixx, iyy, izz, tensor[0, 1], tensor[0, 2], tensor[1, 2])]},
             wheel_drag_nm=float(resistance * total * 9.80665 * r / 4),
-            friction_impratio=FRICTION_IMPRATIO,
+            friction_impratio=FRICTION_IMPRATIO, independent_pods=bool(d.get("independent_pods", {}).get("value", False)),
             extra_overrides={"wheel_mass": float(roller_mass),
                              "rotor_inertia_scale": float(spin / (0.5 * roller_mass * r * r))},
             notes=f"ESTIMATED from budget {self.name}; {weighed}.")

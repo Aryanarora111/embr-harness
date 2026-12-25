@@ -5,14 +5,15 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 ## Where things stand
 - The whole chain runs headless and connected: `python -m embr_twin check` (7 of 7 steps, about 2.5 minutes). Dashboard: `./run_demo.sh`.
 - Defaults (`embr_twin/defaults.py`): rover `embr_estimated` (about 50 kg, from the CAD, nothing weighed), world `quail_ridge_corridor_v2`.
-- Forecast with the current planner (interim, 1058 of 1440 drives): dry day 79% (70-86), steep 56%, slippery 55%, weak motors 3%.
+- Turning on slopes and the emergency stop were fixed on 2026-12-25: 58 of 72 paired drives succeed, 50 before.
+- Forecast from before that fix (interim, 1058 of 1440 drives): dry day 79% (70-86), steep 56%, slippery 55%, weak motors 3%.
 - Mission: 39 of 39 development worlds with the old light rovers. Not yet measured on the 50 kg rover, and not on unseen worlds. Last held-out result: 8/12 and 7/12 (2026-12-22).
 - Training pipeline works end to end. The long run is not done and there is no released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
 ## Next 3 actions
-1. ROADMAP.md A1 and A2: turning and holding on steep slopes. Everything in section B depends on it.
-2. ROADMAP.md A3, then B1 to B7 in order.
+1. ROADMAP.md B1, B3, B4: new odds and the long training run.
+2. ROADMAP.md A3 and B7: the mission on the 50 kg rover; then A2b.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 
 ## Read before touching

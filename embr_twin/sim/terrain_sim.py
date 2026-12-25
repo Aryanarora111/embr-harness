@@ -16,6 +16,7 @@ from embr_local_sim.physics import Simulator
 from embr_local_sim.types import ROOT_BODY
 
 from embr_twin.control.drive_loop import DriveLoop
+from embr_twin.control.pods import PodController
 from embr_twin.geo.dem import Patch
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim.reset import StartReport, place, settle
@@ -42,6 +43,8 @@ class TerrainSim:
                         self.rover.friction_impratio):
             self.sim = Simulator(RobotParams(morphology=self.rover.morphology), world, seed=seed)
         self.params = self.sim.params
+        if self.rover.independent_pods:
+            self.sim.controller = PodController(params=self.sim.controller.params)
         # Requests are limited to the rover's rated speed. The speed loop needs room above that in
         # the inner (upstream) loop to build torque; the wheel torque limit is unchanged.
         self.request_max_vx, self.request_max_wz = self.params.max_vx, self.params.max_wz
@@ -59,6 +62,12 @@ class TerrainSim:
         self.patch: Patch | None = None
         self.on_patch_change = []  # callbacks (e.g. renderers re-uploading the heightfield)
         self.set_patch(patch)
+
+    def drive(self, vx: float, wz: float, counter: tuple[float, float] = (0.0, 0.0), source: str = "auto") -> None:
+        """One request to the wheels. `counter` (control/pods.py) needs a rover with independent pods."""
+        if self.rover.independent_pods:
+            self.sim.controller.counter = counter
+        self.sim.drive(vx, wz, source=source)
 
     def set_patch(self, patch: Patch) -> None:
         h = patch.heights_local

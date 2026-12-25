@@ -38,6 +38,8 @@ export function Lab() {
   const open = (s: Scenario) => { setBase(s); setD(spec(s)); pick(null); setTool('select'); };
   useEffect(() => { if (!d && scenarios.length) open(scenarios[0]); }, [scenarios, d]);
   const terrainId = d?.terrain_id;
+  const [trails, setTrails] = useState<{ attribution: string; licence: string; routes: { name: string; xy: number[][] }[] } | null>(null);
+  useEffect(() => { get<typeof trails>('/api/trails/quail_ridge').then(setTrails).catch(() => setTrails(null)); }, []);
   useEffect(() => { if (terrainId) loadTerrain(terrainId, `?stride=${terrainId === 'cop30' ? 1 : 10}`).then(setAoi).catch(notify); }, [terrainId, notify]);
   const E = d?.start?.mode === 'fixed' ? d.start.E : null;
   const N = d?.start?.mode === 'fixed' ? d.start.N : null;
@@ -84,6 +86,7 @@ export function Lab() {
   const h = picked?.kind === 'hotspot' ? spots[picked.i] : null;
   const setO = (p: Partial<PlacedObstacle>) => patchD({ obstacles: things.map((q, i) => (i === picked!.i ? { ...q, ...p } : q)) });
   const g = aoi?.manifest.grid;
+  const line = (xy: number[][]) => xy.map(([e, n]) => `${e - g!.west_center_E},${g!.north_center_N - n}`).join(' ');
 
   return (
     <main className="page lab">
@@ -97,11 +100,12 @@ export function Lab() {
             {d.start?.mode === 'fixed' && <button onClick={() => patchD({ start: { mode: 'sampled' }, obstacles: [], hotspots: [], goal: d.task === 'drive' ? { mode: 'sampled' } : { mode: 'none' }, ...(d.task === 'search' && spots.length ? { hotspot_count: spots.length } : {}) })}>Sample the start</button>}</header>
           {aoi && g && (
             <HeightMap heights={aoi.heights} nrow={g.nrow} ncol={g.ncol} spacing={g.dx} theme={theme} label="Map of the area of interest" onPick={(u, v) => patchD({ start: { mode: 'fixed', E: round(g.west_center_E + u, 1), N: round(g.north_center_N - v, 1), yaw_deg: null } })}>
+              {trails?.routes.map((r) => <polyline key={r.name} className="trail" points={line(r.xy)}><title>{sentence(r.name)}</title></polyline>)}
               {aoi.manifest.waypoints.map((w) => { const x = w.E - g.west_center_E; const y = g.north_center_N - w.N; return <g key={w.name} className="way"><circle cx={x} cy={y} r="26" /><text x={x + 42} y={y + 24}>{sentence(w.name.replace('_est', ''))}</text></g>; })}
               {E != null && N != null && <g className="startpt"><circle cx={E - g.west_center_E} cy={g.north_center_N - N} r="60" /><circle className="dot" cx={E - g.west_center_E} cy={g.north_center_N - N} r="16" /></g>}
             </HeightMap>
           )}
-          <p className="fine">{aoi && <><Num e={{ value: ((g!.ncol - 1) * g!.dx) / 1000, unit: 'km', provenance: 'SOURCE', source: aoi.manifest.source }} digits={1} /> wide. </>}Waypoints are estimated, not surveyed.</p>
+          <p className="fine">{aoi && <><Num e={{ value: ((g!.ncol - 1) * g!.dx) / 1000, unit: 'km', provenance: 'SOURCE', source: aoi.manifest.source }} digits={1} /> wide. </>}Waypoints are estimated, not surveyed.{trails && <span data-id data-testid="trail-credit"> Pine Trail (line): {trails.attribution}, {trails.licence}.</span>}</p>
         </section>
         <section>
           <header className="pagehead"><div><h1>What stands there</h1><p>{patch ? <>Steepest slope on this patch <Num e={patch.max_slope} digits={0} />. Sampled trees and rocks are added on top.</> : 'Fix the start to place things by hand.'}</p></div></header>

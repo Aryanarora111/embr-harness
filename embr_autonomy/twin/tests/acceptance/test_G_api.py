@@ -59,7 +59,7 @@ def test_messages_match_the_schema_and_carry_provenance(srv):
 def test_every_read_endpoint_labels_its_numbers(srv):
     with srv.session() as s:
         sid = s["session_id"]
-        for p in ("/api/health", "/api/worlds", "/api/registry", "/api/sessions", f"/api/sessions/{sid}/state", f"/api/sessions/{sid}/world",
+        for p in ("/api/health", "/api/worlds", "/api/registry", "/api/forecasts", "/api/trails/quail_ridge", "/api/sessions", f"/api/sessions/{sid}/state", f"/api/sessions/{sid}/world",
                   f"/api/sessions/{sid}/debrief", f"/api/terrain/session-{sid}/manifest", "/api/terrain/hrdem1m/manifest"):
             assert numbers_without_provenance(srv.get(p)) == [], p
     reg = srv.get("/api/registry")["parameters"]

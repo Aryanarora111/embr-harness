@@ -18,3 +18,5 @@
 | Q14 | GNSS receiver model and typical error under trees. Mission success depends strongly on it (assumed white noise, 0.3-2.0 m) | mission, G_sensors | electrical team |
 | Q15 | ANSWERED 2026-12-24 from public sources: north-west. UBC describes Quail Ridge as "atop a ridge and surrounded by golf courses", 25 minutes on foot along the forested Pine Trail; the 2018 lidar shows exactly that north-northwest of campus, and flat fields at the old waypoint `quail_ridge_est`. The corridor is zone `campus_to_quail_ridge` in `embr_twin/geo/sites/quail_ridge.json`. Still open: the exact trail line (Q9) | G_geo_aoi | done / Aryan to confirm |
 | Q16 | The audit's evidence pack (evidence/, toolkit/, chapters 01-10, 12, 13) was not uploaded. Regressions here are rebuilt, not the audit's originals | audit comparison | Aryan |
+| Q17 | Can the four track motors be given four separate speeds? The simulation assumes yes; without it the rover cannot turn when facing up or down a slope of about 12 degrees or more | steep ground, drivetrain | electrical team |
+| Q18 | Does the emergency stop cut motor power? If so, what holds the rover on a slope? | safety | electrical team |
