@@ -18,7 +18,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | # | Run | Time | Good result |
 |---|---|---|---|
 | B1 | `python -m embr_twin forecast run --out runs/forecast/qr1_new` then `report`, then `compare` with the committed run ([how](embr_harness/state/handoffs/2026-12-24_forecast.md)) | 90 min | Better than the committed run on dry and steep ground |
-| B2 | `python -m embr_twin forecast run --study quail_ridge_trail_v1 --out runs/forecast/trail_v1` | 90 min | Better than B1: Pine Trail is mostly under 7 degrees |
+| ~~B2~~ | Done 2026-12-25: Pine Trail odds, 600 drives, dry day 83% (77-89): `docs/forecasts/quail_ridge_trail_v1/report.md` | | |
 | B3 | `python -m embr_twin train --recipe proof` | under 1 h | Finishes with a leaderboard; the score does not matter |
 | B4 | `python -m embr_twin train --recipe quail_ridge`, in its own git worktree ([signs to watch](embr_harness/state/handoffs/2026-12-24_policy_training.md)) | 10-12 h | The leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
