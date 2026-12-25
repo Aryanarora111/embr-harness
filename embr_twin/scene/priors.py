@@ -17,27 +17,10 @@ from typing import Any
 
 import numpy as np
 
+from embr_twin.distributions import draw
 from embr_twin.geo.dem import Patch
 
 PRIORS = Path(__file__).resolve().parent / "priors"
-
-
-def draw(spec: dict[str, Any], rng: np.random.Generator, size=None):
-    kind = spec["dist"]
-    if kind == "fixed":
-        v = spec["value"]
-        return v if size is None else np.full(size, v, dtype=float)
-    if kind == "uniform":
-        v = rng.uniform(spec["low"], spec["high"], size)
-    elif kind == "lognormal":
-        v = spec["median"] * np.exp(spec["sigma"] * rng.standard_normal(size))
-    elif kind == "normal":
-        v = rng.normal(spec["mean"], spec["sd"], size)
-    else:
-        raise ValueError(f"unknown dist {kind}")
-    if "min" in spec or "max" in spec:
-        v = np.clip(v, spec.get("min", -np.inf), spec.get("max", np.inf))
-    return float(v) if size is None else v
 
 
 @dataclass
