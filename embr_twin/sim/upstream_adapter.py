@@ -1,10 +1,12 @@
 """The only module that reaches into upstream `embr_local_sim` internals.
 
-Two narrow hooks, both inactive unless asked for:
+Three narrow hooks, all inactive unless asked for:
   * build_mjcf: a WorldSpec with extras["hfield"] gets a MuJoCo heightfield instead of the
     flat floor plane.
   * apply_body: parameters set with `param_overrides(...)` are applied after the body's own
     defaults (the CAD body otherwise resets torque, mass and gains to its bundled values).
+  * chassis_inertial(...): the CAD body gets a real COM and inertia tensor instead of a box centred
+    on the wheel axles, and the roller springs scale with the mass (see _with_inertial).
 
 If upstream changes these functions, this file and its tests are what break.
 """
@@ -27,12 +29,40 @@ TEXTURE_PX = 512
 
 _FLOOR_RE = re.compile(r'<geom name="floor" type="plane"[^>]*/>', re.S)
 _overrides: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar("embr_param_overrides", default={})
+_inertial: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("embr_chassis_inertial", default=None)
 _orig_build_mjcf = _physics.build_mjcf
 _orig_apply_body = _body.apply_body
 
 
+_INERTIAL_RE = re.compile(r'(<freejoint name="root_free"/>\s*)<inertial [^>]*/>')
+_SUSP_RE = re.compile(r'(<joint name="susp_[^>]*?stiffness=")([\d.]+)("[^>]*?damping=")([\d.]+)(")')
+UPSTREAM_CAD_MASS_KG = 4.2  # chassis + rollers the upstream roller springs were chosen for
+
+
+def _with_inertial(xml: str, robot: RobotParams, spec: dict[str, Any]) -> str:
+    """Put a measured or estimated chassis COM and inertia into the model.
+
+    The tensor is given for `mass_kg` and scales with whatever mass the run uses. Upstream's roller
+    springs (ASSUMED, 700 N/m) hold a 4 kg chassis; under 30-50 kg they bottom out and the belly plate
+    rests on the ground. Springs and dampers therefore scale with mass, which keeps the sag and the
+    bounce frequency upstream chose. The real rover's compliance is unknown either way.
+    """
+    k = robot.chassis_mass / float(spec["mass_kg"])
+    com = " ".join(f"{float(v):.6f}" for v in spec["com_m"])
+    tensor = " ".join(f"{k * float(v):.8e}" for v in spec["inertia_kg_m2"])
+    xml, n = _INERTIAL_RE.subn(rf'\g<1><inertial pos="{com}" mass="{robot.chassis_mass}" fullinertia="{tensor}"/>', xml)
+    r = (robot.chassis_mass + 4 * robot.wheel_mass) / UPSTREAM_CAD_MASS_KG
+    xml, m = _SUSP_RE.subn(lambda g: f"{g[1]}{float(g[2]) * r:.3f}{g[3]}{float(g[4]) * r:.3f}{g[5]}", xml)
+    if n != 1 or m != 4:
+        raise RuntimeError("the upstream CAD body changed: chassis inertial or roller springs not found")
+    return xml
+
+
 def _build_mjcf(robot: RobotParams, world: WorldSpec | None = None) -> str:
     xml = _orig_build_mjcf(robot, world)
+    inertial = _inertial.get()
+    if inertial:
+        xml = _with_inertial(xml, robot, inertial)
     spec = (world.extras or {}).get("hfield") if world is not None else None
     if not spec:
         return xml
@@ -87,6 +117,16 @@ def param_overrides(values: dict[str, Any]) -> Iterator[None]:
         yield
     finally:
         _overrides.reset(token)
+
+
+@contextlib.contextmanager
+def chassis_inertial(mass_kg: float | None, inertial: dict[str, Any] | None) -> Iterator[None]:
+    """Use this COM and tensor for any Simulator constructed inside the block. None: upstream's box."""
+    token = _inertial.set({"mass_kg": mass_kg, **inertial} if inertial else None)
+    try:
+        yield
+    finally:
+        _inertial.reset(token)
 
 
 _physics.build_mjcf = _build_mjcf

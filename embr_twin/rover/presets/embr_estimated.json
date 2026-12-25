@@ -1,0 +1,35 @@
+{
+  "name": "embr_estimated",
+  "morphology": "cad",
+  "drivetrain": {
+    "motor_torque_nm": 0.729,
+    "motor_speed_rad_s": 397.93506945470716,
+    "gear_ratio": 20.951417004048583,
+    "gear_efficiency": 0.835,
+    "gear_torque_limit_nm": 22.5,
+    "source": "budget embr_cad_v1"
+  },
+  "chassis_mass_kg": 46.23081,
+  "max_speed_cap_m_s": 0.35,
+  "software_torque_limit_nm": null,
+  "inertial": {
+    "com_m": [
+      0.004378249074633514,
+      0.0,
+      0.015449333675624006
+    ],
+    "inertia_kg_m2": [
+      3.951751546337791,
+      4.113355529542177,
+      7.891559423059671,
+      0.0,
+      0.0048171436292830565,
+      0.0
+    ]
+  },
+  "notes": "ESTIMATED, nothing weighed: middle of every range in rover/budgets/embr_cad_v1.json (about 50 kg). Regenerate with python -m embr_twin.rover.budget --nominal.",
+  "extra_overrides": {
+    "wheel_mass": 0.88,
+    "rotor_inertia_scale": 6.445266347832033
+  }
+}
