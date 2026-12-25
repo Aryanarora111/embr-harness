@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import checker, jobs
 from .common import (
-    HARNESS_DIR, NOMINATIONS_FILE, PROTECTED_GLOBS, RUNS_DIR, STATE_DIR, STOP_FILE, HarnessError,
+    FROZEN_TESTS, HARNESS_DIR, NOMINATIONS_FILE, PROTECTED_GLOBS, RUNS_DIR, STATE_DIR, STOP_FILE, HarnessError,
     git, git_dirty, git_head, hash_globs, is_git_repo, load_json, utc_now, write_json_atomic,
 )
 
@@ -32,6 +32,10 @@ LIMIT_PATTERNS = re.compile(
     r"(usage limit|limit reached|rate[_ ]limit|resets? at|out of (extra )?usage|quota exceeded|too many requests|\b429\b)",
     re.IGNORECASE)
 AUTH_PATTERNS = re.compile(r"(authentication_failed|not logged in|please run /login|invalid api key|oauth)", re.IGNORECASE)
+
+MAX_NOMINATIONS = 4  # signed verifications per iteration
+BOOKKEEPING = ("embr_harness/state/", "embr_harness/runs/")  # rewriting notes is not progress ...
+WORK_RECORDS = ("embr_harness/state/tasks.json", "embr_harness/state/experiments.jsonl")  # ... but these record work
 
 EXIT_TARGET, EXIT_BUDGET, EXIT_ERROR, EXIT_LIMIT, EXIT_TAMPER, EXIT_STOPPED = 0, 1, 2, 3, 4, 5
 
@@ -122,6 +126,31 @@ def protected_snapshot(root: Path) -> dict[str, str]:
     return hash_globs(root, PROTECTED_GLOBS)
 
 
+def frozen_snapshot(root: Path) -> dict[str, dict]:
+    """The locked test hashes per gate."""
+    return {g: e.get("files", {}) for g, e in load_json(root / FROZEN_TESTS, default={}).items()}
+
+
+def refrozen(before: dict[str, dict], after: dict[str, dict]) -> list[str]:
+    """Gates whose existing lock was changed or dropped. A first freeze is normal work and is not listed."""
+    return sorted(g for g, files in before.items() if after.get(g) != files)
+
+
+def made_progress(root: Path, before: str, after: str) -> bool:
+    """True when commits since `before` changed anything besides the agent's own notes."""
+    changed = git(root, "diff", "--name-only", before, after).splitlines()
+    return any(p in WORK_RECORDS or not p.startswith(BOOKKEEPING) for p in changed)
+
+
+def why_not_verified(res: dict) -> str:
+    """One line on what stopped a signed verification."""
+    parts = [f"{c['id']}: {c['detail']}" for c in res["checks"] if not c["ok"]]
+    parts += [res[k]["detail"] for k in ("frozen", "inputs_found", "verifier") if not res[k]["ok"]]
+    if res["deps_unverified"]:
+        parts.append("dependencies not verified: " + ", ".join(res["deps_unverified"]))
+    return "; ".join(parts).replace("|", "/").replace("\n", " ")[:400]
+
+
 def build_prompt(root: Path, cfg: LoopConfig, iteration: int, remaining_s: int, status: dict, ready: list[str]) -> str:
     base = (root / HARNESS_DIR / "prompts" / "ITERATION.md").read_text()
     counts: dict[str, int] = {}
@@ -171,9 +200,12 @@ def write_report(root: Path, run_dir: Path, rows: list[dict], final: dict) -> Pa
     path.parent.mkdir(parents=True, exist_ok=True)
     out = [f"# Loop run {run_dir.name}", "", f"Generated {utc_now()} by the harness (not by Claude).", "",
            "| # | exit | turns | cost est. USD | commit | verified now | note |", "|---|---|---|---|---|---|---|"]
+    refused = [f"- iteration {r['i']}, `{g}`: {why}" for r in rows for g, why in r.get("refused", {}).items()]
     for r in rows:
         out.append(f"| {r['i']} | {r.get('exit')} | {r.get('turns')} | {r.get('cost')} | {str(r.get('commit') or '')[:10]} | "
                    f"{', '.join(r.get('verified', [])) or '-'} | {r.get('note', '')} |")
+    if refused:
+        out += ["", "## Nominated but not verified", "", *refused]
     out += ["", "## Final gate status", ""]
     for g, info in final.items():
         out.append(f"- `{g}`: **{info['status']}** ({info.get('reason', '')})")
@@ -211,6 +243,7 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
         run_dir = root / RUNS_DIR / "loop" / time.strftime("%Y%m%d-%H%M%S")
         run_dir.mkdir(parents=True, exist_ok=False)
         protected = protected_snapshot(root)
+        frozen = frozen_snapshot(root)
         rows: list[dict] = []
         no_progress = failures = 0
         code = EXIT_BUDGET
@@ -266,7 +299,7 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
                             continue
                     rc = -9
             info = parse_stream(log_path.read_text(errors="replace"))
-            row = {"i": i, "exit": rc, "turns": info["num_turns"], "cost": info["cost_usd"], "verified": []}
+            row = {"i": i, "exit": rc, "turns": info["num_turns"], "cost": info["cost_usd"], "verified": [], "refused": {}}
             # 1. tamper check before trusting anything else
             now_protected = protected_snapshot(root)
             if now_protected != protected:
@@ -276,6 +309,18 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
                 print("[embr-loop] protected files changed during iteration; halting for human review:", row["note"])
                 code = EXIT_TAMPER
                 break
+            try:
+                now_frozen = frozen_snapshot(root)
+                changed_locks = refrozen(frozen, now_frozen)
+            except (HarnessError, AttributeError):
+                changed_locks = ["(lock file unreadable)"]
+            if changed_locks:
+                row["note"] = "FROZEN TESTS RE-FROZEN: " + ", ".join(changed_locks)
+                rows.append(row)
+                print("[embr-loop] acceptance tests that were already frozen changed; halting for human review:", row["note"])
+                code = EXIT_TAMPER
+                break
+            frozen = now_frozen
             if info["auth_error"]:
                 row["note"] = "authentication problem; sign in again (claude /login)"
                 rows.append(row)
@@ -287,19 +332,25 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
             except HarnessError:
                 noms = []
             (root / NOMINATIONS_FILE).unlink(missing_ok=True)  # consumed; never committed
-            pre_commit = commit_iteration(root, f"embr-loop: iteration {i} work (pre-verification)")
-            for gid in [g for g in noms if isinstance(g, str)][:4]:
+            commit_iteration(root, f"embr-loop: iteration {i} work (pre-verification)")
+            noms = [g for g in noms if isinstance(g, str)] if isinstance(noms, list) else []
+            for gid in noms[MAX_NOMINATIONS:]:
+                row["refused"][gid] = f"not run: at most {MAX_NOMINATIONS} verifications per iteration; nominate it again"
+            for gid in noms[:MAX_NOMINATIONS]:
                 if gid not in status:
+                    row["refused"][gid] = "unknown gate"
                     continue
                 try:
                     res = checker.verify_gate(root, gid)
                     if res["passed"]:
                         row["verified"].append(gid)
                     else:
+                        row["refused"][gid] = why_not_verified(res)
                         (run_dir / f"verify-{i:02d}-{gid}.json").write_text(json.dumps(res, indent=2))
                 except HarnessError as exc:
+                    row["refused"][gid] = f"verification could not run: {exc}"
                     (run_dir / f"verify-{i:02d}-{gid}.err").write_text(str(exc))
-            post_commit = commit_iteration(root, f"embr-loop: iteration {i} signed verification records")
+            commit_iteration(root, f"embr-loop: iteration {i} signed verification records")
             head = git_head(root)
             row["commit"] = head if head != before_head else None
             if row["commit"]:
@@ -307,7 +358,7 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
             if not cfg.keep_jobs:
                 jobs.reap_overdue(root)
             after_status = {g: s["status"] for g, s in checker.compute_status(root).items()}
-            progressed = bool(pre_commit or post_commit) or after_status != before_status
+            progressed = made_progress(root, before_head, head) or after_status != before_status
             no_progress = 0 if progressed else no_progress + 1
             if info["limit_hit"]:
                 row["note"] = "usage/rate limit detected"
@@ -319,9 +370,10 @@ def run_loop(root: Path, cfg: LoopConfig) -> int:
                 print("[embr-loop] usage limit reached; state saved. Re-run later (limits reset on Anthropic's schedule).")
                 code = EXIT_LIMIT
                 break
-            if rc != 0 or info["is_error"]:
+            if rc != 0 or info["is_error"] is not False:
                 failures += 1
-                row["note"] = f"claude exit {rc}, subtype {info['subtype']}" + (" (timeout)" if rc == -9 else "")
+                row["note"] = (f"claude exit {rc}, subtype {info['subtype']}" + (" (timeout)" if rc == -9 else "")
+                               + (", no result event" if info["is_error"] is None else ""))
             else:
                 failures = 0
                 row.setdefault("note", "ok")
