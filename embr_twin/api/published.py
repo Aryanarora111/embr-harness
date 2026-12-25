@@ -33,7 +33,7 @@ def _forecast(folder: Path, _stamp: float) -> dict:
             "code": m["git"], "started": m["started_utc"], "task": m["task"], "scenarios": rows,
             "drivers": [{"name": known.get(d["factor"], d["factor"]), "clear": d["clear"], "difference": env(d["difference"], "1", "COMPUTED", src),
                          "ci90": env(d["ci90_all_factors"], "1", "COMPUTED", src)} for d in s["drivers"] if d["clear"]],
-            "note": "Share of simulated legs that succeed over all plausible rovers and places, with a 90% range. It holds for this simulator, "
+            "note": f"Share of simulated {'missions' if m['task'] == 'mission' else 'drives'} that succeed over all plausible rovers and places, with a 90% range. It holds for this simulator, "
                     "its assumed ranges and this controller at this version. It is not the chance that the real rover succeeds."}
 
 

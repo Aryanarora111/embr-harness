@@ -39,7 +39,7 @@ All of it is headless except the dashboard. Long runs stop with Ctrl-C and conti
 | Check the whole chain | `python -m embr_twin check` |
 | Run a search mission | `python -m embr_twin mission --seeds 4` |
 | Get the odds of scenarios | `python -m embr_twin forecast run --out runs/forecast/NAME`, then `report` |
-| Train and keep the better policy | `python -m embr_twin train --recipe proof`, then `--recipe quail_ridge` |
+| Train and keep the better policy | `python -m embr_twin train --recipe proof`, then `--recipe quail_ridge` (not yet: ROADMAP.md B4) |
 | Enter measured rover values | `python -m embr_twin rover template`, see section 6 |
 | Let Claude Code work through the goals | `python3 embr_harness/harness.py loop --branch embr/auto-1 --minutes 30 --iterations 1` |
 
@@ -61,7 +61,7 @@ every goal, item by item.
 > Read AGENTS.md and the files it names. Then the same as above.
 
 **Only keep training:**
-> Read embr_harness/state/handoffs/2026-12-24_policy_training.md and continue the long recipe. Do not change the planner or the simulator.
+> Read embr_harness/state/handoffs/2026-12-24_policy_training.md and do ROADMAP.md B4: first the short trial, then the long recipe. Do not change the planner or the simulator.
 
 **The physical rover has arrived:**
 > Read section 6 of HANDOFF.md. Ask me for each value in rover/measurements/template.json that I can measure, one at a time, with how to

@@ -12,6 +12,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | A2b | Wet ground: with friction 0.2 to 0.35 the rover slides off slopes of the same steepness, whatever it does. The planner should refuse such places instead of trying | `autonomy/planner.py`: slope limit from the friction it experiences; scenario `slippery` | Fewer `left_patch` and `no_progress` ends |
 | ~~A3~~ | Done 2026-12-25: mission on the 50 kg rover, 11 of 12 development worlds, all 36 hot spots found, none registered twice (`--seed-base 3100000`) | Left: the one failure (3100009) ran out of time on the way home, see A3b | |
 | A3b | Going home takes too long in some worlds. The rover can now detour round an obstacle it is caught at (`autonomy/planner.py`); on 72 paired drives that changes nothing (57 against 58), and the 12 development worlds stay at 11: 3100009 now comes home but misses a hot spot. Still open: ground where the wheels turn without moving it, 7000000 with the 50 kg rover and 3100002 without heat with the light `maxon_limited_2nm` | `mission/executive.py` `_return`, `_home_check` | Both come home, and the 12 development worlds stay at 11 or better |
+| A2c | Coming home with poor GPS (3 to 6 m error): 24 of 30 missions find the hot spots but cannot confirm they are home. Do not loosen what counts as home in `eval/mission.py`; give the rover something better to find it by, such as a marker at the start that the lidar or camera sees. The team has to agree to the marker (Q19) | `mission/executive.py` `_home_check`; scenario `poor_gps` with `--task mission` | Well above 5 of 30 on development worlds, the other scenarios unchanged |
 | A4 | Track contact: the simulated rover stands on its four outer wheels, not on the full tracks. It likely understates grip in turns | `embr_harness/knowledge/06_MECHANICAL_AND_PHYSICS.md`; needs a drive log or a pull test to settle | Turn rate in simulation matches a measured one |
 
 ## B. Just run it
@@ -19,12 +20,12 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 |---|---|---|---|
 | ~~B1~~ | Done 2026-12-25: 960 drives with the slope fix, dry day 80% (73-87), steep 70% (was 55%): `docs/forecasts/quail_ridge_v1_drive_pods/report.md` | | |
 | ~~B2~~ | Done 2026-12-25: Pine Trail odds, 600 drives, dry day 83% (77-89): `docs/forecasts/quail_ridge_trail_v1/report.md` | | |
-| B3 | `python -m embr_twin train --recipe proof` | under 1 h | Finishes with a leaderboard; the score does not matter |
-| B4 | `python -m embr_twin train --recipe quail_ridge`, in its own git worktree ([signs to watch](embr_harness/state/handoffs/2026-12-24_policy_training.md)) | 10-12 h | The leaderboard's best policy beats the planner on the same worlds |
+| B3 | `python -m embr_twin train --recipe proof`, once on a new machine. Done in the cloud 2026-12-25, and `--recipe taught` too: starting policy 30 of 88, planner 52 of 88 | under 1 h | Finishes with a leaderboard; the score does not matter |
+| B4 | **Wait: practice makes the policy worse.** After 100,000 PPO steps it reached 16 and 17 of 88 goals, before practice 30, the planner 52. First show that practice helps: `teacher_steps` in the recipe keeps rehearsing the teaching ([how and why](embr_harness/state/handoffs/2026-12-24_policy_training.md)). Then `python -m embr_twin train --recipe quail_ridge`, in its own git worktree | trial 2 h, long run 10-12 h | The trial beats 30 of 88; then the leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
 | B6 | Release it (`python -m embr_twin.rl.learned ...`), commit the folder in `embr_twin/policies/` | minutes | `policy:<name>` drives in the dashboard and in every command |
 | ~~B7~~ | Done 2026-12-25: 23 of 24 missions on unseen worlds succeed (95% interval 80-99%), 69 of 72 hot spots found, none registered twice: `docs/missions/README.md`. Gate G_mission asks for 70%; it is not signed | | |
-| B8 | Whole missions in each scenario: `python -m embr_twin forecast run --task mission --scenarios nominal --draws 20 --episodes 1 --out runs/forecast/missions` | 2 h | Odds of a complete mission, with their range |
+| ~~B8~~ | Done 2026-12-25: 120 whole missions, succeeded: dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5: `docs/forecasts/quail_ridge_missions_v1/report.md` | | |
 
 ## C. Make it smarter, over and over
 1. Look at which scenario of the exam is worst (`leaderboard.md`, then `exam.json`).

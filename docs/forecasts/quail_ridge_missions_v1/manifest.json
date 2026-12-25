@@ -1,0 +1,1446 @@
+{
+ "study": {
+  "name": "quail_ridge_v1",
+  "status": "ESTIMATED",
+  "summary": "Scenario odds for the current EMBR body in the campus-to-Quail-Ridge corridor. Outer loop: things that have one true value nobody has measured yet (the rover, average friction, how rocky the site is, sensor quality). Inner loop: things that differ from place to place (where you start, each rock, each log).",
+  "site": "quail_ridge",
+  "weather": {
+   "dry": "nominal",
+   "wet": "slippery"
+  },
+  "prior": "quail_ridge_corridor_v2",
+  "rover_budget": "embr_cad_v1",
+  "seed_base": 9100000,
+  "leg": {
+   "min_m": 8.0,
+   "max_m": 25.0,
+   "max_start_slope_deg": 15.0,
+   "max_goal_slope_deg": 20.0,
+   "building_clearance_m": 28.0,
+   "basis": "One autonomous leg between operator-chosen points. Start and goal are on ground a person would pick: not a bank, not next to a building."
+  },
+  "prior_set": {
+   "ground.friction": {
+    "dist": "normal",
+    "mean": null,
+    "sd": 0.06,
+    "min": 0.1,
+    "max": 1.1,
+    "basis": "ASSUMED spread between places; the mean is an unknown below"
+   },
+   "rocks.density_per_100m2.sigma": 0.5,
+   "logs.density_per_ha.sigma": 0.5
+  },
+  "hold_per_draw": [
+   "terrain_error.sigma_m",
+   "terrain_error.corr_length_m",
+   "terrain_error.micro_roughness_m",
+   "trees.recall",
+   "trees.precision",
+   "sensors.encoder_noise_rad",
+   "sensors.gyro_noise_rad_s",
+   "sensors.accel_noise_m_s2",
+   "sensors.gnss_sigma_m"
+  ],
+  "unknowns": {
+   "ground.friction.mean": {
+    "dist": "uniform",
+    "low": 0.4,
+    "high": 0.8,
+    "basis": "ASSUMED average for rubber on dry grass, needles and soil",
+    "estimate_by": "drag the rover (or a track section with a known weight) with a luggage scale on the trail"
+   },
+   "rocks.density_per_100m2.median": {
+    "dist": "lognormal",
+    "median": 1.5,
+    "sigma": 0.6,
+    "basis": "ASSUMED, as quail_ridge_v0",
+    "estimate_by": "count rocks over 10 cm in ten 10 x 10 m squares"
+   },
+   "rocks.diameter_m.median": {
+    "dist": "uniform",
+    "low": 0.15,
+    "high": 0.3,
+    "basis": "ASSUMED around 0.22",
+    "estimate_by": "same squares: measure the long side"
+   },
+   "logs.density_per_ha.median": {
+    "dist": "lognormal",
+    "median": 8.0,
+    "sigma": 0.6,
+    "basis": "ASSUMED, as quail_ridge_v0",
+    "estimate_by": "count logs along the trail"
+   }
+  },
+  "scenarios": {
+   "nominal": {
+    "title": "Dry day, typical ground"
+   },
+   "slippery": {
+    "title": "Wet or loose ground",
+    "unknowns": {
+     "ground.friction.mean": {
+      "dist": "uniform",
+      "low": 0.2,
+      "high": 0.35,
+      "basis": "ASSUMED: wet grass, mud, loose needles"
+     }
+    }
+   },
+   "steep": {
+    "title": "Steep stretch",
+    "leg": {
+     "min_area_slope_deg": 13.0,
+     "basis": "steepest quarter of the corridor or so"
+    }
+   },
+   "deadfall": {
+    "title": "Many fallen logs",
+    "unknowns": {
+     "logs.density_per_ha.median": {
+      "dist": "lognormal",
+      "median": 40.0,
+      "sigma": 0.3,
+      "basis": "ASSUMED: five times the normal amount, e.g. after a windstorm or fire"
+     }
+    }
+   },
+   "blocked_trail": {
+    "title": "Log across the direct line",
+    "prior_set": {
+     "scenarios.blocked_trail_probability.value": 1.0
+    }
+   },
+   "poor_gps": {
+    "title": "Poor GPS under trees",
+    "unknowns": {
+     "sensors.gnss_sigma_m": {
+      "dist": "uniform",
+      "low": 3.0,
+      "high": 6.0,
+      "basis": "ASSUMED: consumer receiver under dense canopy"
+     }
+    }
+   },
+   "weak_drive": {
+    "title": "Weak drive (hot motors, low battery)",
+    "budget_set": {
+     "drivetrain.torque_derating": {
+      "dist": "uniform",
+      "low": 0.1,
+      "high": 0.25,
+      "basis": "ASSUMED severe derating"
+     }
+    }
+   },
+   "extra_payload": {
+    "title": "10 kg carried on top",
+    "add_parts": [
+     {
+      "name": "payload",
+      "shape": "box",
+      "size_m": [
+       0.3,
+       0.3,
+       0.2
+      ],
+      "at_m": [
+       [
+        0,
+        0,
+        0.3
+       ]
+      ],
+      "mass_kg": {
+       "dist": "fixed",
+       "value": 10.0
+      },
+      "position_sd_m": 0.02,
+      "basis": "DESIGN what-if"
+     }
+    ]
+   }
+  }
+ },
+ "task": "mission",
+ "policy": "planner",
+ "policy_sha256": null,
+ "site_sha256": "9c4db985dd593dc2dc7d9b287eba1a6329e9c6ecf5b7c4be1f057ff8c2c70844",
+ "objects_sha256": "65084296ae77a2fbd44dae2ab49169cbf9aefa5a7f8c64b60f9b3d0da98de77c",
+ "rover_code_sha256": "904ed2029a123bea8110258e07ea54dca6faff01a87a869c78f979ca33fac52a",
+ "prior": {
+  "name": "quail_ridge_corridor_v2",
+  "status": "MIXED",
+  "summary": "The campus-to-Quail-Ridge corridor: 1 m lidar ground, and trees where the 2018 lidar shows them instead of an assumed density. Rocks, logs, friction and sensors are still ASSUMED (from quail_ridge_dtm_v1).",
+  "terrain_error": {
+   "sigma_m": {
+    "dist": "uniform",
+    "low": 0.03,
+    "high": 0.2,
+    "basis": "ASSUMED: local relative error of a lidar bare-earth grid under grass and open forest, plus change since the 2018 flight",
+    "estimate_by": "RTK GNSS profile along the route against the grid"
+   },
+   "corr_length_m": {
+    "dist": "uniform",
+    "low": 2.0,
+    "high": 10.0,
+    "basis": "ASSUMED: ground-classification errors span vegetation clumps",
+    "estimate_by": "variogram of the RTK residuals"
+   },
+   "micro_roughness_m": {
+    "dist": "uniform",
+    "low": 0.0,
+    "high": 0.03,
+    "basis": "ASSUMED: tussocks and ruts below the 1 m grid; longer waves are already in the grid",
+    "estimate_by": "rover IMU on a known path"
+   }
+  },
+  "trees": {
+   "inventory": "quail_ridge_objects2018",
+   "recall": {
+    "dist": "uniform",
+    "low": 0.7,
+    "high": 0.95,
+    "basis": "Share of real trees a lidar canopy search finds: 0.76 (dense) to 0.96 (open) in longleaf pine, 0.5 m canopy model (Silva et al. 2016, https://www.fs.usda.gov/rm/pubs_journals/2016/rmrs_2016_silva_c002.pdf); lower end widened because our grid is 1 m",
+    "estimate_by": "count trees in three 20 m plots along Pine Trail"
+   },
+   "precision": {
+    "dist": "uniform",
+    "low": 0.75,
+    "high": 0.95,
+    "basis": "0.85 in the same study, widened",
+    "estimate_by": "as recall"
+   },
+   "position_sd_m": {
+    "dist": "fixed",
+    "value": 0.5,
+    "basis": "half a grid cell; the stem is not always under the top"
+   },
+   "height_m": {
+    "dist": "allometric",
+    "a": 38.0,
+    "b": 0.55,
+    "noise_sigma": 0.15,
+    "basis": "ASSUMED height = a * dbh^b with lognormal noise; used backwards here, trunk diameter from lidar height",
+    "estimate_by": "CHM heights vs. measured DBH"
+   },
+   "clear_radius_m": {
+    "dist": "fixed",
+    "value": 3.0,
+    "basis": "keeps the start and goal reachable; not a property of the site"
+   }
+  },
+  "rocks": {
+   "density_per_100m2": {
+    "dist": "lognormal",
+    "median": 1.5,
+    "sigma": 0.8,
+    "basis": "ASSUMED scattered surface rock on grassland",
+    "estimate_by": "count rocks > 10 cm in quadrats along the route, or from drone imagery"
+   },
+   "slope_gain_per_10deg": {
+    "dist": "fixed",
+    "value": 0.7,
+    "basis": "ASSUMED: more exposed rock on steeper ground (log-density gain per 10 deg slope)",
+    "estimate_by": "rock counts vs. DTM slope"
+   },
+   "diameter_m": {
+    "dist": "lognormal",
+    "median": 0.22,
+    "sigma": 0.6,
+    "min": 0.08,
+    "max": 1.6,
+    "basis": "ASSUMED right-skewed size distribution (many small, few boulders)",
+    "estimate_by": "measure long axis of rocks in quadrats; fit lognormal"
+   },
+   "flatness": {
+    "dist": "uniform",
+    "low": 0.45,
+    "high": 0.9,
+    "basis": "ASSUMED height/diameter ratio"
+   },
+   "embedment": {
+    "dist": "uniform",
+    "low": 0.15,
+    "high": 0.5,
+    "basis": "ASSUMED fraction of rock height below the surface"
+   },
+   "free_below_m": {
+    "dist": "fixed",
+    "value": 0.35,
+    "basis": "rocks smaller than this are free bodies the rover can push or climb; larger are anchored"
+   },
+   "density_kg_m3": {
+    "dist": "fixed",
+    "value": 2650.0,
+    "basis": "typical granite/gneiss"
+   },
+   "friction": {
+    "dist": "uniform",
+    "low": 0.5,
+    "high": 0.9,
+    "basis": "ASSUMED rock-rubber sliding friction"
+   }
+  },
+  "logs": {
+   "density_per_ha": {
+    "dist": "lognormal",
+    "median": 8.0,
+    "sigma": 0.8,
+    "basis": "ASSUMED fallen trees / deadfall",
+    "estimate_by": "count in orthophoto or walk-through"
+   },
+   "length_m": {
+    "dist": "uniform",
+    "low": 2.0,
+    "high": 8.0
+   },
+   "diameter_m": {
+    "dist": "lognormal",
+    "median": 0.25,
+    "sigma": 0.3,
+    "min": 0.1,
+    "max": 0.6
+   }
+  },
+  "ground": {
+   "friction": {
+    "dist": "uniform",
+    "low": 0.35,
+    "high": 0.9,
+    "basis": "ASSUMED rubber/track on dry grass, loose soil, pine needles (low end ~ low-traction scenario)",
+    "estimate_by": "drag-pull test of the rover on the route surfaces, or slip from wheel odometry vs. RTK GNSS"
+   }
+  },
+  "scenarios": {
+   "blocked_trail_probability": {
+    "dist": "fixed",
+    "value": 0.15,
+    "basis": "ASSUMED share of episodes with a fallen log across the direct start-goal line (blocked trail scenario)",
+    "estimate_by": "trail-condition reports / walk-through counts along Pine Trail"
+   },
+   "blocked_log_length_m": {
+    "dist": "uniform",
+    "low": 4.0,
+    "high": 8.0
+   }
+  },
+  "hotspots": {
+   "count_mean": {
+    "dist": "fixed",
+    "value": 1.0,
+    "basis": "ASSUMED Poisson mean number of residual hotspots in an 80 m patch after a burn",
+    "estimate_by": "thermal drone survey of a mop-up area"
+   },
+   "peak_c": {
+    "dist": "lognormal",
+    "median": 250.0,
+    "sigma": 0.5,
+    "min": 60.0,
+    "max": 700.0,
+    "basis": "ASSUMED surface temperature of smouldering material",
+    "estimate_by": "handheld IR readings at mop-up"
+   },
+   "sigma_m": {
+    "dist": "uniform",
+    "low": 0.15,
+    "high": 0.6,
+    "basis": "ASSUMED spatial spread of the warm area"
+   },
+   "buried_probability": {
+    "dist": "fixed",
+    "value": 0.3,
+    "basis": "ASSUMED share under rock/duff that only shows up close (upstream buried-ember model)"
+   }
+  },
+  "sensors": {
+   "encoder_noise_rad": {
+    "dist": "uniform",
+    "low": 0.0,
+    "high": 0.002,
+    "basis": "ASSUMED",
+    "estimate_by": "static encoder log on the bench"
+   },
+   "gyro_noise_rad_s": {
+    "dist": "uniform",
+    "low": 0.0,
+    "high": 0.01,
+    "basis": "ASSUMED consumer IMU",
+    "estimate_by": "Allan variance of a static IMU log"
+   },
+   "accel_noise_m_s2": {
+    "dist": "uniform",
+    "low": 0.0,
+    "high": 0.08,
+    "basis": "ASSUMED",
+    "estimate_by": "static IMU log"
+   },
+   "gnss_sigma_m": {
+    "dist": "uniform",
+    "low": 0.3,
+    "high": 2.0,
+    "basis": "ASSUMED: single-band GNSS on open slopes ~1-2 m; SBAS/RTK better. Canopy degradation not modelled.",
+    "estimate_by": "log the rover's receiver at a surveyed point (static) and along the route"
+   }
+  },
+  "rover": {
+   "torque_scale": {
+    "dist": "uniform",
+    "low": 0.8,
+    "high": 1.1,
+    "basis": "ASSUMED: wheel torque limit is itself ASSUMED (0.5 N*m upstream); +-~15% covers motor constant tolerance, gearbox efficiency 0.8-0.92 and supply sag",
+    "estimate_by": "stall-torque / slope-climb test per wheel; current logging at known load"
+   },
+   "mass_scale": {
+    "dist": "uniform",
+    "low": 0.9,
+    "high": 1.25,
+    "basis": "ASSUMED: CAD chassis mass is provisional; payload (probe, battery, sensors) mostly adds mass",
+    "estimate_by": "weigh the assembled rover; corner weights for COM"
+   }
+  },
+  "support": {
+   "free_max_slope_deg": {
+    "dist": "fixed",
+    "value": 10.0,
+    "basis": "DESIGN: small rocks on steeper true ground are anchored, because a smooth ellipsoid creeps downhill there in simulation. Reclassified rocks are listed per scene.",
+    "estimate_by": "walk the route and note the slope above which stones are bedded in rather than loose"
+   },
+   "rolling_coeff": {
+    "dist": "fixed",
+    "value": 0.5,
+    "basis": "ASSUMED effective rolling resistance (length / radius) of an angular stone, about tan 27 deg",
+    "estimate_by": "tilt a board of site soil with stones on it until they roll"
+   },
+   "anchor_sink_m": {
+    "dist": "fixed",
+    "value": 0.03,
+    "basis": "DESIGN: slack for heightfield interpolation so an anchored rock never floats"
+   }
+  },
+  "terrain": "hrdem1m@campus_to_quail_ridge"
+ },
+ "rover_budget": {
+  "name": "embr_cad_v1",
+  "status": "ESTIMATED",
+  "summary": "Bottom-up mass budget of the current EMBR CAD (final FULL CAD.step as shipped in EMBR-AutoBot at b5c751fd). Body frame: x forward, y left, z up, origin midway between the four outer track wheels at axle height. One draw per part type, so four equal parts share the same unknown. Nothing here was weighed; replace a part's entry with its weighed mass and rerun.",
+  "rollers": {
+   "part": "track_wheels_outer",
+   "basis": "the four outer track wheels are separate spinning bodies in the simulator, so they leave the chassis"
+  },
+  "drivetrain": {
+   "motor_torque_nm": 0.972,
+   "motor_speed_rad_s": 397.93506945470716,
+   "gear_ratio": 20.951417004048583,
+   "gear_torque_limit_nm": 22.5,
+   "rotor_inertia_kg_m2": 1.7e-05,
+   "gear_efficiency": {
+    "dist": "uniform",
+    "low": 0.75,
+    "high": 0.92,
+    "basis": "GPX 52 maximum 0.92 (datasheet); lower end ASSUMED for part load, cold grease and belt loss"
+   },
+   "torque_derating": {
+    "dist": "uniform",
+    "low": 0.5,
+    "high": 1.0,
+    "basis": "ASSUMED: continuous motor torque lost to heat, battery sag and the unset ESCON2 current limit"
+   },
+   "independent_pods": {
+    "value": true,
+    "basis": "The CAD and upstream PR 90 have one Maxon motor and gearhead per pod. ASSUMED that the motor controllers can be given four separate speeds; set false if both pods of a side share one.",
+    "ask": "electrical team (Q4, Q5)"
+   }
+  },
+  "max_speed_cap_m_s": {
+   "dist": "fixed",
+   "value": 0.35,
+   "basis": "upstream operating cap; DESIGN, not a limit of the motors (about 1.7 m/s)"
+  },
+  "battery": {
+   "cells": 40,
+   "cell_voltage_v": 3.6,
+   "cell_capacity_ah": {
+    "dist": "uniform",
+    "low": 2.5,
+    "high": 3.5,
+    "basis": "Samsung 25R 2.5 Ah to LG MJ1 3.5 Ah; cell model UNKNOWN"
+   },
+   "usable_fraction": {
+    "dist": "uniform",
+    "low": 0.7,
+    "high": 0.9,
+    "basis": "ASSUMED depth of discharge and cold loss"
+   }
+  },
+  "parts": [
+   {
+    "name": "base_plate",
+    "shape": "box",
+    "size_m": [
+     0.70612,
+     0.508,
+     0.00635
+    ],
+    "at_m": [
+     [
+      0,
+      0,
+      -0.0359
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 2650,
+     "high": 2810
+    },
+    "volume_m3": {
+     "dist": "fixed",
+     "value": 0.0022778018959999998
+    },
+    "position_sd_m": 0.006,
+    "basis": "Size: registry geom.base_plate.* (CAD). Material ASSUMED aluminium, as the frame angles are named 'Angle aluminum'."
+   },
+   {
+    "name": "side_walls_long",
+    "shape": "box",
+    "size_m": [
+     0.72,
+     0.004,
+     0.144
+    ],
+    "at_m": [
+     [
+      0,
+      0.255,
+      0.03
+     ],
+     [
+      0,
+      -0.255,
+      0.03
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "choice",
+     "weights": [
+      0.6,
+      0.4
+     ],
+     "options": [
+      {
+       "dist": "uniform",
+       "low": 2650,
+       "high": 2810
+      },
+      {
+       "dist": "uniform",
+       "low": 1040,
+       "high": 1300
+      }
+     ]
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.000165888,
+     "high": 0.0006583679999999999
+    },
+    "position_sd_m": 0.006,
+    "basis": "Outline from the CAD mesh; the mesh is rounded to 6 mm, so thickness 1.6-6.35 mm and material (metal or plastic) are ASSUMED ranges."
+   },
+   {
+    "name": "side_walls_short",
+    "shape": "box",
+    "size_m": [
+     0.004,
+     0.504,
+     0.144
+    ],
+    "at_m": [
+     [
+      0.357,
+      0,
+      0.03
+     ],
+     [
+      -0.357,
+      0,
+      0.03
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "choice",
+     "weights": [
+      0.6,
+      0.4
+     ],
+     "options": [
+      {
+       "dist": "uniform",
+       "low": 2650,
+       "high": 2810
+      },
+      {
+       "dist": "uniform",
+       "low": 1040,
+       "high": 1300
+      }
+     ]
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.00011612160000000001,
+     "high": 0.0004608576
+    },
+    "position_sd_m": 0.006,
+    "basis": "As side_walls_long."
+   },
+   {
+    "name": "angles_long",
+    "shape": "box",
+    "size_m": [
+     0.72517,
+     0.0286,
+     0.0286
+    ],
+    "at_m": [
+     [
+      0,
+      0.249,
+      -0.027
+     ],
+     [
+      0,
+      -0.249,
+      -0.027
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 2650,
+     "high": 2810
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 6.636755840000001e-05,
+     "high": 0.0001991026752
+    },
+    "position_sd_m": 0.006,
+    "basis": "'15.75 in Angle' parts, legs 28.6 mm (cad_geometry.json). Leg thickness 1/16 to 3/16 in ASSUMED."
+   },
+   {
+    "name": "angles_short",
+    "shape": "box",
+    "size_m": [
+     0.0286,
+     0.52705,
+     0.0286
+    ],
+    "at_m": [
+     [
+      0.348,
+      0,
+      -0.027
+     ],
+     [
+      -0.348,
+      0,
+      -0.027
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 2650,
+     "high": 2810
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 4.823561600000001e-05,
+     "high": 0.000144706848
+    },
+    "position_sd_m": 0.006,
+    "basis": "'12.75 in Angle' parts, as angles_long."
+   },
+   {
+    "name": "angles_corner",
+    "shape": "box",
+    "size_m": [
+     0.024,
+     0.03,
+     0.144
+    ],
+    "at_m": [
+     [
+      0.348,
+      0.249,
+      0.03
+     ],
+     [
+      0.348,
+      -0.249,
+      0.03
+     ],
+     [
+      -0.348,
+      0.249,
+      0.03
+     ],
+     [
+      -0.348,
+      -0.249,
+      0.03
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 2650,
+     "high": 2810
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 1.3178879999999999e-05,
+     "high": 3.953663999999999e-05
+    },
+    "position_sd_m": 0.006,
+    "basis": "Vertical corner angles in the CAD mesh."
+   },
+   {
+    "name": "motors",
+    "shape": "cyl_y",
+    "size_m": [
+     0.052,
+     0.09,
+     0.052
+    ],
+    "at_m": [
+     [
+      0.258,
+      0.13,
+      0.036
+     ],
+     [
+      0.258,
+      -0.13,
+      0.036
+     ],
+     [
+      -0.258,
+      0.13,
+      0.036
+     ],
+     [
+      -0.258,
+      -0.13,
+      0.036
+     ]
+    ],
+    "mass_kg": {
+     "dist": "fixed",
+     "value": 0.752
+    },
+    "position_sd_m": 0.01,
+    "basis": "Mass: registry motor.mass (maxon 667065 datasheet), 4 motors. Position inferred: in line with, and inboard of, the gearhead in the CAD mesh."
+   },
+   {
+    "name": "gearheads",
+    "shape": "cyl_y",
+    "size_m": [
+     0.052,
+     0.078,
+     0.052
+    ],
+    "at_m": [
+     [
+      0.258,
+      0.213,
+      0.036
+     ],
+     [
+      0.258,
+      -0.213,
+      0.036
+     ],
+     [
+      -0.258,
+      0.213,
+      0.036
+     ],
+     [
+      -0.258,
+      -0.213,
+      0.036
+     ]
+    ],
+    "mass_kg": {
+     "dist": "fixed",
+     "value": 0.698
+    },
+    "position_sd_m": 0.006,
+    "basis": "Mass: registry gear.mass (GPX 52 datasheet). Position: GPX52 bodies in the CAD mesh."
+   },
+   {
+    "name": "drive_shafts",
+    "shape": "cyl_y",
+    "size_m": [
+     0.012,
+     0.156,
+     0.012
+    ],
+    "at_m": [
+     [
+      0.258,
+      0.36,
+      0.036
+     ],
+     [
+      0.258,
+      -0.36,
+      0.036
+     ],
+     [
+      -0.258,
+      0.36,
+      0.036
+     ],
+     [
+      -0.258,
+      -0.36,
+      0.036
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 7750,
+     "high": 8000
+    },
+    "volume_m3": {
+     "dist": "fixed",
+     "value": 1.764316944e-05
+    },
+    "position_sd_m": 0.006,
+    "basis": "Steel ASSUMED; 12 mm shaft in the CAD mesh ('drive_shaft_100')."
+   },
+   {
+    "name": "shaft_couplers",
+    "shape": "cyl_y",
+    "size_m": [
+     0.036,
+     0.12,
+     0.036
+    ],
+    "at_m": [
+     [
+      0.258,
+      0.324,
+      0.036
+     ],
+     [
+      0.258,
+      -0.324,
+      0.036
+     ],
+     [
+      -0.258,
+      0.324,
+      0.036
+     ],
+     [
+      -0.258,
+      -0.324,
+      0.036
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "choice",
+     "options": [
+      {
+       "dist": "uniform",
+       "low": 2650,
+       "high": 2810
+      },
+      {
+       "dist": "uniform",
+       "low": 7750,
+       "high": 8000
+      }
+     ]
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 3.5e-05,
+     "high": 8.5e-05
+    },
+    "position_sd_m": 0.006,
+    "basis": "Sleeve around the drive shaft in the CAD mesh; wall thickness and metal ASSUMED."
+   },
+   {
+    "name": "track_wheels_outer",
+    "shape": "cyl_y",
+    "size_m": [
+     0.178,
+     0.06,
+     0.178
+    ],
+    "at_m": [
+     [
+      0.594,
+      0.437,
+      0
+     ],
+     [
+      0.594,
+      -0.437,
+      0
+     ],
+     [
+      -0.594,
+      0.437,
+      0
+     ],
+     [
+      -0.594,
+      -0.437,
+      0
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 350,
+     "high": 1250
+    },
+    "volume_m3": {
+     "dist": "fixed",
+     "value": 0.0011
+    },
+    "position_sd_m": 0.006,
+    "basis": "Outer wheel of each pod ('TRACK_IDLER_WHEEL'); enclosed volume from the CAD mesh. Printed plastic ASSUMED: 350 kg/m3 (light infill) to 1250 (solid)."
+   },
+   {
+    "name": "track_wheels_inner",
+    "shape": "cyl_y",
+    "size_m": [
+     0.178,
+     0.06,
+     0.178
+    ],
+    "at_m": [
+     [
+      0.258,
+      0.437,
+      0.036
+     ],
+     [
+      0.258,
+      -0.437,
+      0.036
+     ],
+     [
+      -0.258,
+      0.437,
+      0.036
+     ],
+     [
+      -0.258,
+      -0.437,
+      0.036
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 350,
+     "high": 1250
+    },
+    "volume_m3": {
+     "dist": "fixed",
+     "value": 0.00116
+    },
+    "position_sd_m": 0.006,
+    "basis": "Inner, shaft-driven wheel of each pod; as track_wheels_outer."
+   },
+   {
+    "name": "track_belts",
+    "shape": "box",
+    "size_m": [
+     0.546,
+     0.072,
+     0.246
+    ],
+    "at_m": [
+     [
+      0.429,
+      0.438,
+      0.015
+     ],
+     [
+      0.429,
+      -0.438,
+      0.015
+     ],
+     [
+      -0.429,
+      0.438,
+      0.015
+     ],
+     [
+      -0.429,
+      -0.438,
+      0.015
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 1050,
+     "high": 1300
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.00046800000000000005,
+     "high": 0.0012168
+    },
+    "position_sd_m": 0.006,
+    "basis": "Belt loop 1.30 m long and 72 mm wide from the CAD mesh; mean thickness incl. lugs 5-13 mm and rubber/TPU density ASSUMED."
+   },
+   {
+    "name": "pod_side_plates",
+    "shape": "box",
+    "size_m": [
+     0.48,
+     0.09,
+     0.174
+    ],
+    "at_m": [
+     [
+      0.426,
+      0.437,
+      0.015
+     ],
+     [
+      0.426,
+      -0.437,
+      0.015
+     ],
+     [
+      -0.426,
+      0.437,
+      0.015
+     ],
+     [
+      -0.426,
+      -0.437,
+      0.015
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "choice",
+     "weights": [
+      0.6,
+      0.4
+     ],
+     "options": [
+      {
+       "dist": "uniform",
+       "low": 2650,
+       "high": 2810
+      },
+      {
+       "dist": "uniform",
+       "low": 1040,
+       "high": 1300
+      }
+     ]
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.000402,
+     "high": 0.000871
+    },
+    "position_sd_m": 0.006,
+    "basis": "Two plates per pod, one face area 0.067 m2 each (CAD mesh); thickness and material ASSUMED."
+   },
+   {
+    "name": "pod_wheel_hubs",
+    "shape": "cyl_y",
+    "size_m": [
+     0.054,
+     0.11,
+     0.056
+    ],
+    "at_m": [
+     [
+      0.596,
+      0.437,
+      0.002
+     ],
+     [
+      0.596,
+      -0.437,
+      0.002
+     ],
+     [
+      -0.596,
+      0.437,
+      0.002
+     ],
+     [
+      -0.596,
+      -0.437,
+      0.002
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "choice",
+     "options": [
+      {
+       "dist": "uniform",
+       "low": 2650,
+       "high": 2810
+      },
+      {
+       "dist": "uniform",
+       "low": 7750,
+       "high": 8000
+      }
+     ]
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 2e-05,
+     "high": 5e-05
+    },
+    "position_sd_m": 0.006,
+    "basis": "Bearings, hub caps and 12 mm idler shafts (CAD mesh); metal and solid volume ASSUMED."
+   },
+   {
+    "name": "articulation_drums",
+    "shape": "cyl_y",
+    "size_m": [
+     0.13,
+     0.06,
+     0.16
+    ],
+    "at_m": [
+     [
+      0.24,
+      0.37,
+      0.033
+     ],
+     [
+      0.24,
+      -0.37,
+      0.033
+     ],
+     [
+      -0.24,
+      0.37,
+      0.033
+     ],
+     [
+      -0.24,
+      -0.37,
+      0.033
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 350,
+     "high": 1250
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.0003,
+     "high": 0.00065
+    },
+    "position_sd_m": 0.006,
+    "basis": "Large gear and drum beside each pod (CAD mesh, partly open shells): solid volume ASSUMED."
+   },
+   {
+    "name": "articulation_motors",
+    "shape": "cyl_y",
+    "size_m": [
+     0.092,
+     0.03,
+     0.092
+    ],
+    "at_m": [
+     [
+      0.15,
+      0.235,
+      0.036
+     ],
+     [
+      0.15,
+      -0.235,
+      0.036
+     ],
+     [
+      -0.15,
+      0.235,
+      0.036
+     ],
+     [
+      -0.15,
+      -0.235,
+      0.036
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.25,
+     "high": 0.42
+    },
+    "position_sd_m": 0.006,
+    "basis": "Four EaglePower 90KV motors named in the CAD (92 mm rotor, team STL). Mass not on the sheet we found: ASSUMED from the size class."
+   },
+   {
+    "name": "articulation_gearboxes",
+    "shape": "cyl_y",
+    "size_m": [
+     0.108,
+     0.09,
+     0.108
+    ],
+    "at_m": [
+     [
+      0.15,
+      0.18,
+      0.036
+     ],
+     [
+      0.15,
+      -0.18,
+      0.036
+     ],
+     [
+      -0.15,
+      0.18,
+      0.036
+     ],
+     [
+      -0.15,
+      -0.18,
+      0.036
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 350,
+     "high": 1250
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.00025,
+     "high": 0.0006
+    },
+    "position_sd_m": 0.006,
+    "basis": "Planetary stages beside the EaglePower motors (CAD mesh, team STLs); printed plastic ASSUMED."
+   },
+   {
+    "name": "battery_cells",
+    "shape": "box",
+    "size_m": [
+     0.085,
+     0.205,
+     0.065
+    ],
+    "at_m": [
+     [
+      0.072,
+      0,
+      0.009
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 1.752,
+     "high": 1.96
+    },
+    "position_sd_m": 0.006,
+    "basis": "40 cells of 18 x 65 mm counted in the CAD mesh (4 x 10). 43.8-49.0 g each: Samsung 25R typical to LG MJ1 maximum. Cell model UNKNOWN."
+   },
+   {
+    "name": "battery_box",
+    "shape": "box",
+    "size_m": [
+     0.24,
+     0.228,
+     0.072
+    ],
+    "at_m": [
+     [
+      0.072,
+      0,
+      0.006
+     ]
+    ],
+    "density_kg_m3": {
+     "dist": "uniform",
+     "low": 1040,
+     "high": 1300
+    },
+    "volume_m3": {
+     "dist": "uniform",
+     "low": 0.00018,
+     "high": 0.00047
+    },
+    "position_sd_m": 0.006,
+    "basis": "Box outline from the CAD mesh; plastic wall 1.5-4 mm ASSUMED."
+   },
+   {
+    "name": "bms_and_bus_bars",
+    "shape": "box",
+    "size_m": [
+     0.17,
+     0.2,
+     0.03
+    ],
+    "at_m": [
+     [
+      0.1,
+      0,
+      0.03
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 1.2
+    },
+    "position_sd_m": 0.03,
+    "basis": "BMS plate and bus bars named in the CAD; mass ASSUMED."
+   },
+   {
+    "name": "front_blocks",
+    "shape": "box",
+    "size_m": [
+     0.168,
+     0.12,
+     0.042
+    ],
+    "at_m": [
+     [
+      0.27,
+      0,
+      -0.009
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 1.2
+    },
+    "position_sd_m": 0.01,
+    "basis": "Two unidentified 168 x 42 x 42 mm blocks at the front (CAD mesh); mass ASSUMED."
+   },
+   {
+    "name": "probe_assembly",
+    "shape": "box",
+    "size_m": [
+     0.132,
+     0.15,
+     0.12
+    ],
+    "at_m": [
+     [
+      -0.096,
+      0,
+      0.03
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.6,
+     "high": 1.8
+    },
+    "position_sd_m": 0.006,
+    "basis": "NEMA17, leadscrew, rail, carriage and frame (CAD). NEMA17 0.2-0.4 kg plus structure, ASSUMED."
+   },
+   {
+    "name": "motor_controllers",
+    "shape": "box",
+    "size_m": [
+     0.2,
+     0.2,
+     0.041
+    ],
+    "at_m": [
+     [
+      -0.2,
+      0,
+      0
+     ]
+    ],
+    "mass_kg": {
+     "dist": "fixed",
+     "value": 0.512
+    },
+    "position_sd_m": 0.1,
+    "basis": "Four ESCON2 Compact 60/30, 128 g each (maxon product page 783734). Mounting place UNKNOWN: rear of the deck ASSUMED."
+   },
+   {
+    "name": "computer_sensors_wiring",
+    "shape": "box",
+    "size_m": [
+     0.3,
+     0.3,
+     0.08
+    ],
+    "at_m": [
+     [
+      0,
+      0,
+      0.05
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.8,
+     "high": 3.5
+    },
+    "position_sd_m": 0.1,
+    "basis": "ODrives, Raspberry Pi, LiDAR (model UNKNOWN), thermal camera, wiring, e-stop: ASSUMED allowance."
+   },
+   {
+    "name": "fasteners_and_unlisted",
+    "shape": "box",
+    "size_m": [
+     1.0,
+     0.8,
+     0.1
+    ],
+    "at_m": [
+     [
+      0,
+      0,
+      0.0
+     ]
+    ],
+    "mass_kg": {
+     "dist": "uniform",
+     "low": 0.8,
+     "high": 4.0
+    },
+    "position_sd_m": 0.03,
+    "basis": "Screws, standoffs, brackets the mesh export skipped: ASSUMED 2-10% allowance."
+   }
+  ],
+  "sources": [
+   "https://www.batterydesign.net/lg-18650/",
+   "https://www.18650batterystore.com/products/samsung-25r-18650",
+   "https://www.maxongroup.com/maxon/view/product/control/4-Q-Servokontroller/783734",
+   "embr_harness/spec/parameter_registry.seed.json",
+   "EMBR-AutoBot@b5c751fd:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/"
+  ],
+  "motion_resistance": {
+   "dist": "uniform",
+   "low": 0.08,
+   "high": 0.25,
+   "basis": "ASSUMED: ground and belt losses of a small tracked vehicle on grass and soil, as a fraction of its weight. Also slows and holds the simulated wheels",
+   "estimate_by": "tow the rover with the drives open and read a luggage scale"
+  }
+ },
+ "terrain_sha256": "c79b28ce93b75777e93e0a69d5ba2019eade5c0395ef1e030144a527a8ed6e7f",
+ "code_sha256": "1328f50c7ba34be55a438d96f47c18b3a3d5fc93ed61dee9e1bf9a71bb47bac2",
+ "mujoco": "3.17.0",
+ "git": "08ffcd33b710",
+ "started_utc": "2026-12-25T03:30:02+00:00"
+}

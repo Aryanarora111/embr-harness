@@ -13,7 +13,7 @@ export function Published({ f }: { f: PublishedForecast }) {
   const rows = [...f.scenarios].sort((a, b) => (num(b.success) ?? 0) - (num(a.success) ?? 0));
   return (
     <article className="result" data-testid="published">
-      <header className="pagehead"><div><h1>Quail Ridge scenario odds</h1><p>{f.title}</p>
+      <header className="pagehead"><div><h1>Quail Ridge odds: {f.task === 'mission' ? 'a whole search mission' : 'one drive'}</h1><p>{f.title}</p>
         <p className="fine">Controller <Id>{f.controller}</Id>, rover range <Id>{f.rover}</Id>, world <Id>{f.prior}</Id>, code <Id>{f.code}</Id>, <Id>{f.started.slice(0, 10)}</Id></p></div></header>
       <h3>Success in each scenario <Badge of="COMPUTED" /></h3>
       <div className="outcomes">
@@ -31,7 +31,7 @@ export function Published({ f }: { f: PublishedForecast }) {
           );
         })}
       </div>
-      <table className="wide"><thead><tr><th>Scenario</th><th className="r" data-id>90% range</th><th className="r">Hits something</th><th className="r">Stuck at some point</th><th className="r">Against a dry day</th><th className="r">Drives</th></tr></thead>
+      <table className="wide"><thead><tr><th>Scenario</th><th className="r" data-id>90% range</th><th className="r">Hits something</th><th className="r">Stuck at some point</th><th className="r">Against a dry day</th><th className="r">{f.task === 'mission' ? 'Missions' : 'Drives'}</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.name}><td data-id>{r.title}</td><td className="r"><Num e={r.ci90} as="percent" /></td><td className="r"><Num e={r.collision} as="percent" /></td>
           <td className="r"><Num e={r.got_stuck} as="percent" /></td><td className="r">{r.against_nominal.value === null ? '' : <Num e={r.against_nominal} as="percent" />}</td><td className="r"><Num e={r.episodes} /></td></tr>)}</tbody></table>
       {f.drivers.length > 0 && <><h3>What moves the odds most</h3>
