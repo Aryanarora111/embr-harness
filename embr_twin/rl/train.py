@@ -93,6 +93,8 @@ def main(argv=None) -> int:
     ap.add_argument("--n-envs", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--repeat-failed", type=float, default=0.5, help="share of practice on worlds that failed before")
+    ap.add_argument("--teacher-data", type=Path, help="teaching recordings (data/ of an imitation run) to keep practising on")
+    ap.add_argument("--teacher-steps", type=int, default=40, help="imitation batches after every PPO update, with --teacher-data")
     ap.add_argument("--roughness", type=float, default=0.0, help="max extra SYNTHETIC roughness (m)")
     ap.add_argument("--study", default="rover_readiness_v1", help="rovers, worlds and places to practise on")
     ap.add_argument("--rover",
@@ -130,6 +132,8 @@ def main(argv=None) -> int:
         a.timesteps, a.n_envs, a.eval_episodes = 512, 1, 2
         cfg.max_episode_s, cfg.goal_min, cfg.goal_max = 10.0, 3.0, 6.0
     out = a.out or Path("runs/rl") / f"{a.algo}_seed{a.seed}{'_smoke' if a.smoke else ''}"
+    if a.teacher_data and a.algo != "ppo":
+        ap.error("--teacher-data works with PPO only")
     if a.resume and resolve(a.resume).parent.resolve() == out.resolve():
         ap.error("--out must differ from the resumed run, so the old policy stays as it is")
     out.mkdir(parents=True, exist_ok=True)
@@ -150,7 +154,8 @@ def main(argv=None) -> int:
     def write_config(done: int, finished: bool = False) -> None:
         (out / "config.json").write_text(json.dumps(
             {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "smoke": a.smoke, "n_envs": a.n_envs,
-             "repeat_failed": a.repeat_failed, "timesteps": done, "total_steps": before + done,
+             "repeat_failed": a.repeat_failed,
+             "teacher_data": str(a.teacher_data) if a.teacher_data else None, "teacher_steps": a.teacher_steps if a.teacher_data else 0, "timesteps": done, "total_steps": before + done,
              "num_timesteps": start + done, "finished": finished, "learning_rate": float(model.lr_schedule(1.0)),
              "parents": parents}, indent=2) + "\n")
 
@@ -159,8 +164,13 @@ def main(argv=None) -> int:
     t0 = time.time()
     ckpt = CheckpointCallback(save_freq=max(1, 10_000 // a.n_envs), save_path=str(out / "checkpoints"),
                               name_prefix=a.algo)
+    callbacks = [ckpt]
+    if a.teacher_data and a.teacher_steps:
+        from embr_twin.rl.anchor import KeepTaught
+
+        callbacks.append(KeepTaught(a.teacher_data, a.teacher_steps, float(model.lr_schedule(1.0)), a.seed))
     if done < a.timesteps:
-        model.learn(total_timesteps=a.timesteps - done, callback=ckpt, progress_bar=False,
+        model.learn(total_timesteps=a.timesteps - done, callback=callbacks, progress_bar=False,
                     reset_num_timesteps=not (a.resume or last))
     model.save(out / "model.zip")
     if a.algo == "sac":
