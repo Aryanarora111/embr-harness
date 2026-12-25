@@ -30,7 +30,7 @@ def write_report(out: Path) -> dict:
     titles = {k: v.get("title", k) for k, v in m["study"]["scenarios"].items()}
     s = analysis.summarise(read_rows(out))
     (out / "summary.json").write_text(json.dumps(s, indent=1) + "\n")
-    head = (f"# Forecast {m['study']['name']}: {WHAT.get(m['task'], m['task'])}\n\nController `{m['policy']}`, code `{m['git']}`, "
+    head = (f"# Forecast {m['study']['name']}: {WHAT.get(m['task'], m['task'])}\n\nController `{m['policy']}`, code `{m['code_sha256'][:12]}` (checkout `{m['git']}`), "
             f"rover budget `{m['rover_budget']['name']}`, world `{m['prior']['name']}`.\n\n")
     (out / "report.md").write_text(head + report.markdown(s, titles))
     report.figures(s, titles, out, WHAT.get(m["task"], m["task"]))

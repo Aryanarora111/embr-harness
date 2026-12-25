@@ -65,6 +65,22 @@ def test_drivers_finds_the_real_one_and_not_the_noise():
     assert not d["noise"]["clear"]
 
 
+@pytest.mark.parametrize("draws,episodes", [(60, 3), (16, 1)])
+def test_drivers_rarely_calls_chance_clear(draws, episodes):
+    """Draws differ in how well they do, but no factor explains it. Designed to be wrong in 10% of studies."""
+    false = 0
+    for study in range(100):
+        rng, rows = np.random.default_rng(study), []
+        for k in range(draws):
+            chance, unknowns = rng.beta(2, 1.5), {f"u{i}": float(rng.uniform()) for i in range(12)}
+            for j in range(episodes):
+                place = {f"p{i}": float(rng.uniform()) for i in range(6)}
+                rows += [{"scenario": sc, "draw": k, "episode": j, "unknowns": unknowns, "place": place,
+                          "outcome": "success" if rng.uniform() < chance else "no_progress"} for sc in "abcd"]
+        false += any(r["clear"] for r in drivers(rows, n_shuffle=300))
+    assert false <= 18, false  # 3 standard deviations above 10
+
+
 def test_void_episodes_are_reported_but_not_counted():
     rows = _rows(1.0, n=10)
     rows[0]["outcome"], rows[1]["outcome"] = "sim_error", "bad_start"
@@ -89,3 +105,20 @@ def test_a_campaign_resumes_and_refuses_a_different_setup(tmp_path):
     other["leg"]["max_m"] = 20.0
     with pytest.raises(ValueError, match="study"):
         list(run(Study(other), tmp_path, draws=2, **kw))
+
+
+def test_the_setup_covers_every_input_and_unknown_keys_are_refused(tmp_path, monkeypatch):
+    pytest.importorskip("embr_local_sim")
+    from embr_twin.forecast import runner
+
+    m = runner.manifest_for(Study.load(), "drive", "planner")
+    assert {"site_sha256", "objects_sha256", "rover_code_sha256"} <= m.keys() and all(m[k] for k in ("site_sha256", "objects_sha256", "rover_code_sha256"))
+    model = tmp_path / "model.zip"
+    model.write_bytes(b"one")
+    a = runner.policy_hash(f"hybrid:{model}")
+    model.write_bytes(b"two")
+    assert a and runner.policy_hash(f"hybrid:{model}") != a and runner.policy_hash(str(tmp_path)) == runner.policy_hash(str(model))
+    with pytest.raises(FileNotFoundError):
+        runner.policy_hash("hybrid:no_such_policy")
+    with pytest.raises(ValueError, match="zone"):
+        Study({**Study.load().spec, "zone": "somewhere"})

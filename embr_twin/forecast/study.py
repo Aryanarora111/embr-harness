@@ -24,6 +24,7 @@ from embr_twin.scene.priors import ScenePrior
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 EPISODES_PER_DRAW_MAX = 1000
+KEYS = {"name", "status", "summary", "site", "prior", "rover_budget", "seed_base", "leg", "prior_set", "hold_per_draw", "unknowns", "scenarios"}
 
 
 def set_path(tree: dict, path: str, value: Any) -> None:
@@ -44,6 +45,8 @@ def get_path(tree: dict, path: str) -> Any:
 
 class Study:
     def __init__(self, spec: dict[str, Any]) -> None:
+        if set(spec) - KEYS:  # a key nobody reads would look like a setting and do nothing
+            raise ValueError(f"study {spec.get('name')!r} has unknown keys {sorted(set(spec) - KEYS)}; known: {sorted(KEYS)}")
         self.spec, self.name = spec, spec["name"]
 
     @classmethod
