@@ -61,8 +61,8 @@ every goal, item by item.
 > Read AGENTS.md and the files it names. Then the same as above.
 
 **Improve the learned driver (code first, then training):**
-> Read embr_harness/state/handoffs/2026-12-24_policy_training.md and do ROADMAP.md B4: build the network that corrects the planner,
-> beat the planner in a short trial, and only then start the long recipe. Do not change the planner or the simulator.
+> Read embr_harness/state/handoffs/2026-12-24_policy_training.md and continue at "If someone continues" (ROADMAP.md B4).
+> First find out why the planner fails at exam draws 3 and 6. Start the long recipe only after a short trial beats the planner.
 
 **The physical rover has arrived:**
 > Read section 6 of HANDOFF.md. Ask me for each value in rover/measurements/template.json that I can measure, one at a time, with how to

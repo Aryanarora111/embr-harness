@@ -9,7 +9,7 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 - Odds for one 8-25 m drive with the slope fix. Wider area (`docs/forecasts/quail_ridge_v1_drive_pods`, 960 drives): dry day 80% (90% range 73-87), steep 70% (55% before the fix), wet 61% (53%), weak motors 1%. Pine Trail (`quail_ridge_trail_v1`, 600 drives): dry day 83% (77-89), log across the way 67%, wet 72%, poor GPS 73%.
 - Mission with the 50 kg rover: 23 of 24 on unseen worlds (95% interval 80-99%), 69 of 72 hot spots found (`docs/missions/README.md`), before the obstacle detour was added. Older held-out result with the light rovers: 8/12 and 7/12.
 - Whole missions by scenario (`docs/forecasts/quail_ridge_missions_v1`): dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5 (finds the spots, cannot confirm home).
-- The training chain runs end to end, but practice (PPO) makes the policy worse: 30 of 88 exam goals before it, 16 and 17 after, the planner 52. Rehearsing the teaching (`rl/anchor.py`) gave 23 and 25, twice the teaching 27. Do not start the long run. Next: a network that corrects the planner instead of replacing it (training handoff). No released policy.
+- The training chain runs end to end, but practice (PPO) makes the policy worse: 30 of 88 exam goals before it, 16 and 17 after, the planner 52. Rehearsing the teaching (`rl/anchor.py`) gave 23 and 25, twice the teaching 27. Do not start the long run. A network that corrects the planner (`--recipe correct`) starts at the planner's 53 and ended at 49 and 50, so the planner stays the driver; what to try next is in the training handoff. No released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
 ## Next 3 actions

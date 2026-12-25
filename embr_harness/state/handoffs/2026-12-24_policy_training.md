@@ -57,11 +57,28 @@ error 0.35 / 0.54, 193: 0.30 / 0.48, 552: 0.26 / 0.45). Copying the planner more
 INFERENCE, not shown by a test: the planner keeps a map, a route and a recovery plan, while the network gets one flat list of numbers with a
 short memory, so it cannot reproduce those decisions.
 
-**Next step I recommend (DESIGN, not built):** let the network correct the planner instead of replacing it. Request = planner request plus a
-bounded learned correction that starts at zero, with the planner's request added to the observation. It then starts at the planner's
-score, not 25 points below. It has to run inside the env step and in `rl/learned.py`, so that training, exam and API use the same code.
-Test it with the `taught` settings (2 seeds, 100,000 steps, same exam). Go for the long run only if a seed beats the planner there. PPO updates
-from about 2,000 steps were too noisy here, so collect at least 8,000 steps per update.
+**Then tried: a network that corrects the planner** (`--recipe correct`, observation "correct" in `rl/observation.py`). Request = planner
+request plus at most 0.5 either way. MEASURED on commit 153337d, same 88 worlds, current planner:
+
+| Driver | Reached the goal | Drives won / lost against the planner |
+|---|---|---|
+| Classical planner | 53 of 88 | |
+| Correction before practice (always zero) | 53 of 88 | 0 / 0, identical as intended |
+| After 204,800 PPO steps, seed 0 | 49 of 88 | 1 / 5, -5 points (-8 to -1) |
+| After 204,800 PPO steps, seed 1 | 50 of 88 | 1 / 4, -3 points (-6 to -1) |
+
+This is by far the best learned driver, because the planner does most of the work, but practice again took a little away. The arrivals both
+make also take 4 to 5% longer. By the rule set before the trial (it must beat the planner), it stops here: **do not start the long run.**
+
+**The place decides, not the driver.** The 88 drives are 8 places times 11 scenarios. Without `weak_drive` (nobody arrives: 0 of 8) the planner
+gets 9, 7, 6, **0**, 10, 10, **1**, 10 of 10 at the places (draws 0 to 7), and both practised corrections fail at the same two (draws 3 and 6).
+So the exam holds only about 8 independent places, and most of the planner's losses come from two of them plus the weak motors.
+
+**If someone continues** (suggestions, not tested):
+1. Watch the planner at draws 3 and 6 and find out what stops it, or whether they can be done at all; every learned driver here inherits that gain.
+2. Keep `correct` and practise only where the planner fails (`PracticeWorlds` could start from a list of failed worlds), with no correction
+   allowed while the planner is doing well. About 340 practice drives per seed is little, but a longer run of the same setup has no evidence for it.
+3. Use an exam with more places (`exam_draws` 30) before believing any difference of a few drives.
 
 ## How long, and what to expect
 MEASURED: about 35-45 simulated steps per second per core on the cloud machine (2.1 GHz Xeon, 4 cores). ESTIMATE from that: one cycle
