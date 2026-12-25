@@ -15,7 +15,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 
 | Goal | What is missing | Kind | Where to start |
 |---|---|---|---|
-| A learned driver that beats the classical one (ppo_flat, ppo_curriculum, sac, hybrid) | the long training run, exam and release | run | ROADMAP B3-B6 |
+| A learned driver that beats the classical one (ppo_flat, ppo_curriculum, sac, hybrid) | practice must first improve the policy (it made it worse on 2026-12-25), then the long run, exam and release | code, then run | ROADMAP B4-B6 |
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
 | Reliable driving on slippery ground (physics, classical) | the planner should turn down places it would slide off; steep dry ground improved on 2026-12-25 | code | ROADMAP A2b |
 | Drive the whole corridor (corridor_drive) | follow Pine Trail (`geo/paths.py`) leg by leg over 1.2 km; the simulator has one 80 m patch at a time | code | forecast study `quail_ridge_trail_v1` has the legs |

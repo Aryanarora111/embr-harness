@@ -9,11 +9,11 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 - Odds for one 8-25 m drive with the slope fix. Wider area (`docs/forecasts/quail_ridge_v1_drive_pods`, 960 drives): dry day 80% (90% range 73-87), steep 70% (55% before the fix), wet 61% (53%), weak motors 1%. Pine Trail (`quail_ridge_trail_v1`, 600 drives): dry day 83% (77-89), log across the way 67%, wet 72%, poor GPS 73%.
 - Mission with the 50 kg rover: 23 of 24 on unseen worlds (95% interval 80-99%), 69 of 72 hot spots found (`docs/missions/README.md`), before the obstacle detour was added. Older held-out result with the light rovers: 8/12 and 7/12.
 - Whole missions by scenario (`docs/forecasts/quail_ridge_missions_v1`): dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5 (finds the spots, cannot confirm home).
-- Training works end to end. The starting policy (taught by the planner, no practice yet) reaches 30 of 88 exam goals, the planner 52 of 88. The long run has to close that gap; it is not done and there is no released policy.
+- The training chain runs end to end, but practice (PPO) makes the policy worse: 30 of 88 exam goals before it, 16 and 17 after, the planner 52. A fix (`rl/anchor.py`, off by default) is being tested. Do not start the long run before it helps. No released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
 ## Next 3 actions
-1. ROADMAP.md B4: the long training run.
+1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
 2. ROADMAP.md A2c (coming home with poor GPS), then A2b and A3b.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 

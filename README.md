@@ -73,7 +73,7 @@ A trained policy is scored on the same rovers and places with `--policy path/to/
 `python -m embr_twin.forecast compare A B`.
 
 ## Train
-`python -m embr_twin train --recipe proof` checks the chain, `--recipe quail_ridge` is the long run. Signs to watch and how to continue:
+`python -m embr_twin train --recipe proof` checks the chain, `--recipe quail_ridge` is the long run (not yet: see ROADMAP.md B4). Signs to watch and how to continue:
 [training handoff](embr_harness/state/handoffs/2026-12-24_policy_training.md).
 
 ## CI
