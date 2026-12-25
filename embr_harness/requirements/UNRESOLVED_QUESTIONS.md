@@ -2,7 +2,7 @@
 
 | # | Question | Blocks | Who can answer |
 |---|---|---|---|
-| Q1 | Path of your Cursor checkout and whether it holds uncommitted results worth keeping | R0 | Aryan |
+| Q1 | ANSWERED 2026-12-25: GitHub main and PRs are the source, so R0 no longer waits for the Cursor copy. Still unknown: uncommitted work there | R0 | Aryan |
 | Q2 | Earlier chat transcript referenced by the brief (not uploaded) | requirement completeness | Aryan |
 | Q3 | (range estimated from the CAD: about 50 kg, 44-56; `embr_twin/rover/budget.py`) Total robot mass, COM, inertia (or the SolidWorks archive with mass properties) | G_registry, physics fidelity | mechanical team |
 | Q4 | (the CAD mesh shows four track pods, each with a drive shaft into its inner wheel, so all four inner wheels look driven) Drive topology: which wheels are sprockets, sprocket pitch radius, track pitch/grousers | drivetrain model | mechanical team |

@@ -1,0 +1,6 @@
+# 2026-12-25T01:26:22Z Linux x86_64 cloud container, Python 3.13.18, mujoco 3.17.0, commit b5c751fd94420957d58d67257eaeb34b9c277340
+# cwd: embr_autonomy/simulation/mujoco  cmd: PYTHONPATH=$PWD/src python -m pytest -q -p no:cacheprovider -o addopts=
+........................................................................ [ 51%]
+.....................................................................    [100%]
+141 passed in 73.73s (0:01:13)
+# exit 0

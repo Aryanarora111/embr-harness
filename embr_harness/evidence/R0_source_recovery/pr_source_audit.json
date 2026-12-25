@@ -1,0 +1,78 @@
+{
+ "generated": "2026-12-25",
+ "where": "cloud container; read-only git, nothing pushed or merged",
+ "upstream_main_sha": "b5c751fd94420957d58d67257eaeb34b9c277340",
+ "pr_heads": {
+  "13": {
+   "sha": "0c8e78a5de9e1f7d1076626e6c37647675e74c6b",
+   "merge_base_with_main": "c5fce0674a00851ed9b76130896de994728c41a7",
+   "commits_ahead_of_main": 8,
+   "commits_behind_main": 2,
+   "state": "closed (superseded)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; no refs/pull/13/merge ref"
+  },
+  "60": {
+   "sha": "a7f3bfe10d80a50a3556929bcdabba8e3d1a34b7",
+   "merge_base_with_main": "c5fce0674a00851ed9b76130896de994728c41a7",
+   "commits_ahead_of_main": 11,
+   "commits_behind_main": 2,
+   "note": "branch head; squash-merged to main as 937d23f891635420b4d92e122d964f1f3bac3244, which is why it still counts as ahead",
+   "state": "merged (squash commit 937d23f)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; no refs/pull/60/merge ref"
+  },
+  "84": {
+   "sha": "9a4d884abed0c181618c3fb4d888ce461da8845d",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 1,
+   "commits_behind_main": 0,
+   "state": "open (inferred)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; refs/pull/84/merge exists, which GitHub keeps only for open PRs"
+  },
+  "88": {
+   "sha": "96b38fe4913d18dd22230235c2d23bda9758ed5d",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 3,
+   "commits_behind_main": 0,
+   "state": "open (inferred)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; refs/pull/88/merge exists, which GitHub keeps only for open PRs"
+  },
+  "90": {
+   "sha": "cd55cbf90a0d5e104c97255979c80426a388bd3b",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 4,
+   "commits_behind_main": 0,
+   "state": "open (inferred)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; refs/pull/90/merge exists, which GitHub keeps only for open PRs"
+  },
+  "92": {
+   "sha": "e7d7c112b35aed297303c5e13a694de522f2f9ac",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 16,
+   "commits_behind_main": 0,
+   "state": "open (inferred)",
+   "state_evidence": "git ls-remote, 2026-12-25: head unchanged since 2026-12-22; refs/pull/92/merge exists, which GitHub keeps only for open PRs"
+  }
+ },
+ "local_checkout": {
+  "status": "NOT_INSPECTED",
+  "source_of_truth": "GitHub: upstream main and the PR heads above",
+  "decided_by": "Aryan, 2026-12-25, in answer to which folder holds the Cursor copy: the rover code and PRs of the last two months are the right source, few changes expected",
+  "limitation": "whether the Cursor copy holds uncommitted work is UNKNOWN; such work is not part of this audit"
+ },
+ "selected_baseline": {
+  "ref": "main",
+  "sha": "b5c751fd94420957d58d67257eaeb34b9c277340",
+  "path": "embr_autonomy/simulation/mujoco",
+  "reason": "the only merged rover simulator; the twin and all results use it unmodified",
+  "tests": {
+   "passed": 141,
+   "log": "baseline_pytest.log"
+  }
+ },
+ "access_failures": [
+  "Cursor checkout on the person's computer: not inspected",
+  "SolidWorks archive (about 269 MB, not in git)",
+  "audit evidence pack (evidence/, toolkit/, chapters 01-10, 12, 13): not uploaded",
+  "GitHub API for the rover repository: PR states are inferred from refs"
+ ]
+}
