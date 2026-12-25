@@ -12,7 +12,7 @@ Order matters: each phase unblocks the next. "Needs" says what has to come from 
 | 1. Install kit into the rover checkout | `python3 install_v5.py --repo ~/code/EMBR-AutoBot --apply` | Cursor checkout path | setup |
 | 2. Run all tests there | `embr_harness/ci_check.sh` and `python -m pytest embr_twin/tests` | `pip install -r embr_twin/requirements.txt` | sanity |
 | 3. First harness session | `claude --agent embr-chief` (R0 source recovery: Cursor checkout vs main vs PRs 13/84/88/90/92) | Claude Code signed in | R0 |
-| 4. Full RL training | `caffeinate -i python -m embr_twin.rl.train --algo ppo --timesteps 1000000 --n-envs 8` then the same with `--algo sac` | ~6-12 h of Mac time | ppo_flat, sac |
+| 4. Full RL training | `caffeinate -i python -m embr_twin.rl.pipeline --recipe quail_ridge`, stoppable; read `embr_harness/state/handoffs/2026-12-24_policy_training.md` first | hours of Mac time (untimed; `--recipe proof` first) | ppo_flat, rl_curriculum |
 | 5. Fair comparison | `python -m embr_twin.montecarlo compare` (policy vs baseline, paired seeds) | trained `model.zip` | P14, hybrid |
 | 6. Sign gates | `harness.py verify <gate>` for R1, R5 and the BUILT gates | harness signing key (Mac only) | VERIFIED status |
 

@@ -3,7 +3,6 @@
  "status": "ESTIMATED",
  "summary": "Is a driving controller ready for a rover nobody has measured yet? The nominal scenario covers the estimated range; the others go to its edges and past them (body, motors, ground, sensors, delay). Used to train and to examine policies, on different seeds.",
  "site": "quail_ridge",
- "zone": "campus_to_quail_ridge",
  "prior": "quail_ridge_readiness_v1",
  "rover_budget": "embr_cad_v1",
  "seed_base": 9500000,

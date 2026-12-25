@@ -16,6 +16,7 @@ replaces the upstream simulator. Goal-by-goal status: `embr_harness/requirements
 | `mission/` | search mission on sensors only: coverage lanes, thermal candidates, probe, target registry, return home |
 | `eval/mission.py` | runs missions on held-out worlds and judges them against the hidden spots; nothing is fed back |
 | `rl/` | Gymnasium env (sensor-only obs), pose estimator (odometry + GNSS), safety supervisor, baseline, hybrid, PPO/SAC trainer, evaluator |
+| `logs/` | one Parquet format for simulated and real drives, and a recorder |
 | `montecarlo.py` | N sampled worlds → success with 95% intervals, sensitivity by tercile, paired comparison |
 | `checks/` | `rover_traces`, `r1_baseline`, `reset_audit`, `turning`, `dem_compare`: evidence scripts, one per question |
 | `api/server.py` | local backend: state, scene, terrain, reset, manual mode, e-stop |
@@ -51,10 +52,10 @@ python -m embr_twin.montecarlo --policy baseline --episodes 200 --workers 7
 python -m embr_twin.montecarlo --policy planner --rover maxon_limited_2nm --episodes 50   # the local planner
 python -m embr_twin.eval.mission --seeds 12 --rover maxon_limited_2nm --out runs/missions   # full search missions, ~10 min
 python -m embr_twin.rl.train --smoke                          # 1-minute pipeline check
-caffeinate -i python -m embr_twin.rl.train --algo ppo --timesteps 1000000 --n-envs 8 --seed 0
-python -m embr_twin.montecarlo --policy runs/rl/ppo_seed0/model.zip --episodes 200 --out runs/mc_ppo
+python -m embr_twin.rl.pipeline --recipe quail_ridge            # teach, practise, examine, keep the best; stoppable
+python -m embr_twin.montecarlo --policy runs/pipeline/quail_ridge/cycle0_seed0 --episodes 200 --out runs/mc_ppo
 python -m embr_twin.montecarlo compare runs/montecarlo runs/mc_ppo   # paired, same worlds
-python -m embr_twin.montecarlo --policy hybrid:runs/rl/ppo_seed0/model.zip --out runs/mc_hybrid
+python -m embr_twin.montecarlo --policy hybrid:runs/pipeline/quail_ridge/cycle0_seed0 --out runs/mc_hybrid
 ```
 Options: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-torque 1.2 --chassis-mass 45`,
 `--prior none` (exact DEM, no objects). New region: `python -m embr_twin.geo.import_terrain --source cop30 --bbox LON0 LAT0 LON1 LAT1 --crs EPSG:xxxx --name my_area` (`--list` shows the sources; a new one is one JSON file in `geo/sources/`).
