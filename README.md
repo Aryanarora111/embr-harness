@@ -51,6 +51,19 @@ python3 install_v5.py --repo ~/code/EMBR-AutoBot --apply   # never overwrites
 ```
 Repo-only files (`README.md`, `README_START_HERE.md`, `.gitignore`, `.github/`, `media/`, `docs/`) are not copied.
 
+## Forecast the odds of each scenario
+```bash
+python -m embr_twin.forecast run    --out runs/forecast/qr1    # stop any time; the same command continues
+python -m embr_twin.forecast report --out runs/forecast/qr1    # report.md and two figures
+python -m embr_twin.rover.budget                               # mass, balance point, torque: ranges from the CAD
+python -m embr_twin.rover.endurance                            # driving range per charge
+```
+The odds hold for the simulator and its assumed ranges, not for the real rover, which nobody has weighed yet.
+To change something, edit a data file: parts and masses in `embr_twin/rover/budgets/`, scenarios in
+`embr_twin/forecast/studies/`, elevation sources in `embr_twin/geo/sources/`, places in `embr_twin/geo/sites/`.
+A trained policy is scored on the same rovers and places with `--policy path/to/model.zip`, then
+`python -m embr_twin.forecast compare A B`.
+
 ## Train on Quail Ridge (Mac mini M2)
 ```bash
 pip install -r embr_twin/requirements.txt
