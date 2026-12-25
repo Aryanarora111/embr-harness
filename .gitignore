@@ -10,3 +10,8 @@ data/raw/
 runs/
 media/*.tmp
 embr_harness/research/snapshots/
+# dashboard build
+node_modules/
+embr_autonomy/twin/web/dist/
+embr_autonomy/twin/web/test-results/
+embr_autonomy/twin/web/playwright-report/

@@ -25,7 +25,8 @@ from embr_harness.reference.stats import wilson
 SEED_BASE = 2_000_000
 
 
-def _run_chunk(args) -> list[dict]:
+def _run_chunk(args, on_row=None, should_stop=None) -> list[dict]:
+    """`on_row(row)` is called after every episode; `should_stop()` is asked before every episode."""
     policy_spec, prior, rover, seeds = args
     from embr_twin.autonomy.view import choose_action, start_episode
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
@@ -35,6 +36,8 @@ def _run_chunk(args) -> list[dict]:
     policy = load_policy(policy_spec)
     rows = []
     for seed in seeds:
+        if should_stop and should_stop():
+            break
         obs, info = env.reset(seed=int(seed))
         start_episode(policy)
         done, ret, contacts = False, 0.0, set()
@@ -55,6 +58,8 @@ def _run_chunk(args) -> list[dict]:
                      "recoveries": getattr(policy, "recoveries", None),
                      "planner_status": getattr(policy, "status", None), "safety_interventions": step["safety_interventions"],
                      **(info["scene"] or {})})
+        if on_row:
+            on_row(rows[-1])
     return rows
 
 
@@ -102,12 +107,16 @@ def summarise(rows: list[dict]) -> dict:
     return out
 
 
-def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE) -> list[dict]:
+def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE,
+        on_row=None, should_stop=None) -> list[dict]:
+    """The hooks (progress and cancel) work in-process, so they need `workers=1`."""
+    if (on_row or should_stop) and workers != 1:
+        raise ValueError("progress and cancel hooks need workers=1")
     seeds = list(range(seed_base, seed_base + episodes))
     workers = max(1, min(workers, episodes))
     chunks = [(policy, prior, rover, seeds[i::workers]) for i in range(workers)]
     if workers == 1:
-        rows = _run_chunk(chunks[0])
+        rows = _run_chunk(chunks[0], on_row, should_stop)
     else:
         with mp.get_context("spawn").Pool(workers) as pool:
             rows = [r for part in pool.map(_run_chunk, chunks) for r in part]

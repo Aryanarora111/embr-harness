@@ -23,6 +23,8 @@ INFLATE_HARD = 0.62
 INFLATE_SOFT = 1.3
 MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
+TRIM_START = 0.25  # rad of heading error before steering while driving
+SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
@@ -48,8 +50,13 @@ class LocalPlanner:
         self.path: list[tuple[float, float]] = []
         self._next_plan = 0.0
         self._hist = collections.deque(maxlen=80)
-        self._recover, self._aim, self._aim_until, self._turning, self._ahead = None, None, 0.0, False, 0
+        self._track_log = collections.deque(maxlen=30)  # one entry per position fix
+        self._recover, self._aim, self._aim_until, self.turning, self._ahead = None, None, 0.0, False, 0
         self.recoveries, self.replans, self._no_route_since = 0, 0, None
+        self._rate = 0.2  # rad/s achieved while turning in place, running average
+        self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
+        self._try, self._long, self._turn_t = None, None, 0.0  # side, t, yaw of the turn in progress; side of a detour
+        self._stalls, self._trim = 0, False
 
     # ---- obstacle memory -------------------------------------------------------------------
     def _setup(self, view) -> None:
@@ -150,6 +157,39 @@ class LocalPlanner:
                     heapq.heappush(heap, (c + math.hypot(q[0] - g[0], q[1] - g[1]), q))
         return None
 
+    # ---- turning ---------------------------------------------------------------------------
+    def turn_rate(self) -> float:
+        """What turning in place really achieves here, rad/s."""
+        return max(0.03, self._rate)
+
+    def turn(self, v, err: float) -> tuple[float, float]:
+        """Turn in place by `err`. On a slope the wheels may bring the rover round one way and not the
+        other, so measure the rate of each side and, at most once per turn, go the long way round when
+        that is quicker. A slow turn is kept up and asked for harder: starting again loses more."""
+        near = 1.0 if err > 0 else -1.0
+        if self._try is None or v.t - self._turn_t > 0.5:
+            self._try, self._long = None, None
+        if self._long is not None and abs(err) < 0.35:
+            self._long = None
+        side = self._long or near
+        if self._try is None or self._try[0] != side:
+            self._try = (side, v.t, v.yaw)
+        elif v.t - self._try[1] >= 3.0:
+            rate = max(0.005, side * math.remainder(v.yaw - self._try[2], 2 * math.pi) / (v.t - self._try[1]))
+            self._rate += 0.15 * (rate - self._rate)
+            self._side_rate[side] = (rate, v.t, v.x, v.y)
+            if self._long is None and abs(err) / rate > 1.3 * (2 * math.pi - abs(err)) / self._expected(v, -side) + 5.0:
+                self._long = side = -side
+            self._try = (side, v.t, v.yaw)
+        self._turn_t = v.t
+        ask = SLOW_TURN_RATE if self._expected(v, side) < 0.1 else TURN_RATE
+        return 0.0, side * min(1.0, ask / v.max_wz)
+
+    def _expected(self, v, side: float) -> float:
+        r = self._side_rate.get(side)
+        fresh = r is not None and v.t - r[1] < 60.0 and math.hypot(v.x - r[2], v.y - r[3]) < 1.0
+        return r[0] if fresh else self.turn_rate()
+
     # ---- stall and slip --------------------------------------------------------------------
     def _stuck(self, v, vx: float, wz: float) -> str | None:
         self._hist.append((v.t, v.x, v.y, v.odom_total_m, vx, v.gnss_fix, wz, v.yaw))
@@ -157,9 +197,10 @@ class LocalPlanner:
         if v.t - now[0][0] >= 2.8:
             if all(h[4] > 0.15 for h in now) and v.odom_total_m - now[0][3] < 0.12:
                 return "stall"
-            if (all(h[4] == 0 and h[6] * wz > 0 for h in now)
-                    and abs(math.remainder(v.yaw - now[0][7], 2 * math.pi)) < 0.06):
-                return "turn_stall"
+        turn = [h for h in self._hist if h[0] >= v.t - 8.0]  # 1 deg/s is slow but it gets there
+        if (v.t - turn[0][0] >= 7.8 and all(h[4] == 0 and h[6] * wz > 0 for h in turn)
+                and abs(math.remainder(v.yaw - turn[0][7], 2 * math.pi)) < 0.06):
+            return "turn_stall"
         fixes = {h[5].t: h[5] for h in self._hist if h[5] is not None}
         f = [fixes[k] for k in sorted(fixes)]
         if len(f) >= 12:
@@ -170,7 +211,22 @@ class LocalPlanner:
             rolled = v.odom_total_m - self._hist[0][3]
             if forward > 0.8 and rolled * 0.7 - moved > 1.0 + 1.8 * f[-1].sigma_m:
                 return "slip"
-        return None
+        return "slip" if self._spinning(v, vx) else None
+
+    def _spinning(self, v, vx: float) -> bool:
+        """The same test over 30 s, for a receiver too coarse for the short one: the wheels report a
+        steady drive and the averaged fixes stay where they are."""
+        if v.gnss_fix is None:
+            return False
+        if not self._track_log or v.gnss_fix.t > self._track_log[-1][0].t:
+            self._track_log.append((v.gnss_fix, v.odom_total_m, vx > 0.15, v.yaw))
+        log = list(self._track_log)
+        if len(log) < 30 or sum(q[2] for q in log) < 26 or max(abs(math.remainder(q[3] - v.yaw, 2 * math.pi)) for q in log) > 0.7:
+            return False
+        a, b = log[:8], log[-8:]
+        moved = math.hypot(*(np.mean([(q[0].x, q[0].y) for q in b], 0) - np.mean([(q[0].x, q[0].y) for q in a], 0)))
+        rolled = np.mean([q[1] for q in b]) - np.mean([q[1] for q in a])
+        return bool(moved < 0.4 * rolled - v.gnss_fix.sigma_m)
 
     def _start_recovery(self, v, kind: str) -> None:
         self.recoveries += 1
@@ -178,9 +234,13 @@ class LocalPlanner:
             self.blocked.append((v.x + 0.75 * math.cos(v.yaw), v.y + 0.75 * math.sin(v.yaw), 0.35))
         # Alternate the first move, so a second attempt at the same spot is a different one.
         order = ["back", "turn"] if kind != "turn_stall" else [["back", "turn"], ["ahead", "turn"]][self.recoveries % 2]
-        self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0}
+        self._stalls = self._stalls + 1 if kind == "turn_stall" else 0
+        # Same stall again: go further, the ground here is what stops the turn.
+        self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0,
+                         "dist": 0.6 * min(4, max(1, self._stalls))}
         self._phase(v)
         self._hist.clear()
+        self._track_log.clear()
         self.path = []
 
     def _phase(self, v) -> None:
@@ -193,7 +253,7 @@ class LocalPlanner:
             if now == "turn":
                 if abs(math.remainder(v.yaw - r["yaw"], 2 * math.pi)) < 0.6 and v.t - r["t0"] < 4.0:
                     return 0.0, r["side"] * TURN_RATE / v.max_wz
-            elif moved < 0.6 and v.t - r["t0"] < 4.0:
+            elif moved < r["dist"] and v.t - r["t0"] < 7.0 * r["dist"]:
                 sign = -1.0 if now == "back" else 1.0
                 if v.t - r["t0"] < 0.3 or v.safety_reason not in ("rear_unseen", "obstacle_ahead"):
                     return sign, 0.0
@@ -287,8 +347,11 @@ class LocalPlanner:
             self._aim_until = v.t + 1.0
         tx, ty = self._aim
         err = math.remainder(math.atan2(ty - v.y, tx - v.x) - v.yaw, 2 * math.pi)
-        self._turning = abs(err) > (0.25 if self._turning else 0.7)
+        self.turning = abs(err) > (0.15 if self.turning else 0.7)
         wz = max(-TURN_RATE, min(TURN_RATE, 1.2 * err)) / v.max_wz
-        if self._turning:
-            return 0.0, wz
-        return max(0.5, math.cos(err)), 0.0 if abs(err) < 0.08 else wz
+        if self.turning:
+            return self.turn(v, err)
+        # On a slope the rover slides downhill whenever the wheels steer, and faster than it climbs. So
+        # hold the heading, let small errors be, and correct in one go when the error is worth it.
+        self._trim = abs(err) > (0.06 if self._trim else TRIM_START)
+        return max(0.5, math.cos(err)), wz if self._trim else 0.0
