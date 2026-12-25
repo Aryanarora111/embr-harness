@@ -132,6 +132,10 @@ class Pipeline:
             self.state["best"] = self.state["start"] or self.teach()
             self._save()
         best_rows = self.exam(self.state["best"])
+        e = self.state["exams"][self.state["best"]]
+        if e["gain_over_planner"] is not None and e["gain_over_planner"] < -0.3:
+            print(f"[embr-pipeline] WARNING: the starting policy is {-100 * e['gain_over_planner']:.0f} points below the planner. "
+                  "PPO rarely repairs that; teach longer first.", flush=True)
         while self.state["cycles_done"] < self.r["cycles"]:
             c, t0 = self.state["cycles_done"], time.time()
             scored = [(gain(rows, best_rows), cand, rows) for cand in self.practise(c, self.state["best"])

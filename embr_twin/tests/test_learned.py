@@ -174,3 +174,18 @@ def test_judge_needs_enough_drives_and_compares_pairs():
         {"id": "c", "scenarios": "*", "metric": "tipped", "max": 0.01}]}
     assert [r["state"] for r in judge(mine, ref, t)["results"]] == ["met", "not enough drives", "met"]
     assert judge(mine[:10], ref, t)["results"][0]["state"] == "not enough drives"
+
+
+def test_request_inputs_are_the_ones_named_in_memory():
+    """Imitation hides these from the network; if the layout moves, it would copy its own last request again."""
+    from types import SimpleNamespace
+
+    from embr_twin.rl.memory import REQUEST_INPUTS, DrivingMemory
+
+    def last(request):
+        m = DrivingMemory()
+        for k in range(20):
+            v = SimpleNamespace(t=0.2 * k, x=0.0, y=0.0, yaw=0.0, odom_total_m=0.1 * k, pose_sigma_m=0.1, lidar_valid=False, safety_reason=None)
+            out = m.update(v, request)
+        return out
+    assert tuple(np.flatnonzero(last((0.0, 0.0)) != last((0.7, -0.4)))) == REQUEST_INPUTS
