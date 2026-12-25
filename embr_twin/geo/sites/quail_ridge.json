@@ -56,5 +56,21 @@
       ]
     }
   },
-  "objects": "quail_ridge_objects2018"
+  "objects": "quail_ridge_objects2018",
+  "routes": {
+    "pine_trail": {
+      "title": "Upper Cascades to Quail Ridge by Pine Trail",
+      "source": "overture_paths",
+      "from_wgs84": [
+        -119.40021663964473,
+        49.942530556645366
+      ],
+      "from_basis": "Upper Cascades J building centre, OpenStreetMap via Overture 2026-12-16.0",
+      "to_wgs84": [
+        -119.4005603,
+        49.9505119
+      ],
+      "to_basis": "South end of Country Club Drive, the first street in Quail Ridge that the trails reach (OpenStreetMap)"
+    }
+  }
 }

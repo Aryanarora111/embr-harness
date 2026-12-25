@@ -1,0 +1,11 @@
+{
+  "id": "overture_paths",
+  "kind": "overture",
+  "name": "Overture Maps transportation segments (OpenStreetMap)",
+  "url": "s3://overturemaps-us-west-2/release/{release}/theme=transportation/type=segment/",
+  "region": "us-west-2",
+  "release": "2026-12-16.0",
+  "licence": "ODbL 1.0",
+  "attribution": "© OpenStreetMap contributors, Overture Maps Foundation",
+  "limits": "Volunteer mapping: position within a few metres at best, worse under trees; surface and class can be missing or out of date. Overture keeps only recent releases online; if the import cannot find this one, set a newer release here."
+}

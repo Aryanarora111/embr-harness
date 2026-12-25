@@ -9,7 +9,7 @@ from embr_twin.geo.import_terrain import load_entry, main, names, urls_for
 
 
 def test_every_source_and_site_is_complete():
-    for kind in ("sources", "sites"):
+    for kind in ("sources", "map_sources", "sites"):
         assert names(kind)
         for n in names(kind):
             assert load_entry(kind, n)["id"] == n
