@@ -65,12 +65,12 @@ def build_vec_env(n_envs: int, study: str | None, cfg: EnvConfig, seed: int, out
                         monitor_dir=str(out / "monitor"), vec_env_cls=vec_cls)
 
 
-def resume(spec: str, env, learning_rate: float | None, seed: int):
+def resume(spec: str, env, learning_rate: float | None, seed: int, rollout: int = 1024):
     """Load a saved policy with its optimizer and step count, ready to train on `env`."""
     from embr_twin.rl.learned import load_model, resolve
 
     custom = {} if learning_rate is None else {"learning_rate": learning_rate, "lr_schedule": lambda _: learning_rate}
-    n_steps = {"n_steps": 1024} if env.num_envs > 1 else {}
+    n_steps = {"n_steps": rollout} if env.num_envs > 1 or rollout != 1024 else {}
     model, cfg = load_model(spec, env=env, custom_objects={**custom, **n_steps})
     model.set_random_seed(seed)
     buffer = resolve(spec).parent / "replay_buffer.pkl"
@@ -91,6 +91,7 @@ def main(argv=None) -> int:
     ap.add_argument("--timesteps", type=int, default=1_000_000, help="steps to add in this run")
     ap.add_argument("--learning-rate", type=float)
     ap.add_argument("--n-envs", type=int, default=8)
+    ap.add_argument("--rollout", type=int, default=1024, help="with --resume: steps per env between two PPO updates")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--repeat-failed", type=float, default=0.5, help="share of practice on worlds that failed before")
     ap.add_argument("--teacher-data", type=Path, help="teaching recordings (data/ of an imitation run) to keep practising on")
@@ -105,7 +106,7 @@ def main(argv=None) -> int:
     ap.add_argument("--chassis-mass", type=float, help="override chassis mass (kg)")
     ap.add_argument("--prior",
                     help="scene prior (embr_twin/scene/priors) or 'none' for the exact DEM with no objects")
-    ap.add_argument("--obs", choices=["v1", "v2"], default="v2", help="observation version (rl/observation.py)")
+    ap.add_argument("--obs", choices=["v1", "v2", "correct"], default="v2", help="observation version (rl/observation.py)")
     ap.add_argument("--eval-episodes", type=int, default=100, help="0: no evaluation here (the pipeline runs exams)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--smoke", action="store_true", help="tiny run for CI: proves the pipeline, not the policy")
@@ -140,9 +141,9 @@ def main(argv=None) -> int:
     env = build_vec_env(a.n_envs, study, cfg, a.seed, out, a.repeat_failed)
     last = latest_checkpoint(out)
     if last:  # this run was stopped: carry on with it
-        model, _ = resume(str(last), env, a.learning_rate, a.seed + 1)
+        model, _ = resume(str(last), env, a.learning_rate, a.seed + 1, a.rollout)
     elif a.resume:
-        model, _ = resume(a.resume, env, a.learning_rate, a.seed)
+        model, _ = resume(a.resume, env, a.learning_rate, a.seed, a.rollout)
     else:
         model = networks.build(a.algo, env, a.seed, a.smoke,
                                **({} if a.learning_rate is None else {"learning_rate": a.learning_rate}))
@@ -153,7 +154,7 @@ def main(argv=None) -> int:
 
     def write_config(done: int, finished: bool = False) -> None:
         (out / "config.json").write_text(json.dumps(
-            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "smoke": a.smoke, "n_envs": a.n_envs,
+            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "smoke": a.smoke, "n_envs": a.n_envs, "rollout": a.rollout,
              "repeat_failed": a.repeat_failed,
              "teacher_data": str(a.teacher_data) if a.teacher_data else None, "teacher_steps": a.teacher_steps if a.teacher_data else 0, "timesteps": done, "total_steps": before + done,
              "num_timesteps": start + done, "finished": finished, "learning_rate": float(model.lr_schedule(1.0)),
@@ -193,8 +194,9 @@ def score(out: Path, parent: str | None, cfg: EnvConfig, episodes: int) -> dict:
     from embr_twin.montecarlo import paired, run, summarise
 
     who = {"policy": str(out), **({"parent": parent} if parent else {}), "baseline": "baseline", "planner": "planner"}
+    # Drivers build their own input; in a "correct" env their requests would be read as corrections.
     rows = {k: run(spec, episodes, cfg.scene_prior, cfg.rover, os.cpu_count() or 1, DEV_SEED_BASE,
-                   env_options={**asdict(cfg), "roughness_max_m": 0.0}) for k, spec in who.items()}
+                   env_options={**asdict(cfg), "roughness_max_m": 0.0, "obs": "v1"}) for k, spec in who.items()}
     res = {k: {x: s[x] for x in ("episodes", "success", "success_rate", "success_ci95_wilson", "outcomes")}
            for k, s in ((k, summarise(r)) for k, r in rows.items())}
     return {"seed_base": DEV_SEED_BASE, **res,

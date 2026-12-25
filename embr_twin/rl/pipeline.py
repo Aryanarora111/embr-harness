@@ -76,7 +76,8 @@ class Pipeline:
         if not cfg.exists() or len(json.loads(cfg.read_text())["rounds"]) < t["rounds"]:
             print("[embr-pipeline] teach", flush=True)
             code = self._call({"teach": ["embr_twin.rl.imitate", "--study", self.r["study"], "--rounds", str(t["rounds"]), "--episodes",
-                                         str(t["episodes"]), "--workers", str(self.workers), "--out", str(out)]})
+                                         str(t["episodes"]), "--workers", str(self.workers), "--out", str(out),
+                                         *(["--correct"] if t.get("correct") else [])]})
             if code["teach"]:
                 raise RuntimeError(f"teaching failed, see {self.out / 'teach.log'}")
         return str(out)
@@ -92,7 +93,7 @@ class Pipeline:
                 continue
             jobs[name] = ["embr_twin.rl.train", "--resume", best, "--study", self.r["study"], "--timesteps", str(p["timesteps"]),
                           "--n-envs", str(p["n_envs"]), "--learning-rate", str(p["learning_rate"]), "--seed", str(100 * cycle + s),
-                          "--eval-episodes", "0", "--out", str(out)]
+                          "--eval-episodes", "0", "--rollout", str(p.get("rollout", 1024)), "--out", str(out)]
             data = self.out / "teach" / "data"
             if p.get("teacher_steps") and data.exists():  # none when the run started from a released policy
                 jobs[name] += ["--teacher-data", str(data), "--teacher-steps", str(p["teacher_steps"])]

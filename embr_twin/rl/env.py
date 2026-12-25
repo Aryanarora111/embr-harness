@@ -89,7 +89,8 @@ class EnvConfig:
     gnss_sigma_m: float = 1.0  # used when the scene prior gives none
     drive_loop: bool = True  # integral speed loop (control/drive_loop.py); False: upstream P-only loop
     fast_ticks: bool = False  # training speed-up without thermal readings (sim/fast_tick.py); same physics
-    obs: str = "v1"  # "v2" appends what the rover remembers (rl/memory.py); its first 77 values equal v1
+    obs: str = "v1"  # "v2" appends what the rover remembers (rl/memory.py); its first 77 values equal v1.
+    # "correct": actions change the planner's request (rl/observation.py)
 
 
 class QuailRidgeNavEnv(gym.Env):
@@ -291,8 +292,7 @@ class QuailRidgeNavEnv(gym.Env):
         if self._over:
             raise RuntimeError("episode is over; call reset() (use coast() to keep the physics running)")
         a = np.asarray(action, dtype=float)
-        a = np.clip(a, -1.0, 1.0) if np.isfinite(a).all() else np.zeros(2)
-        self._request = (float(a[0]), float(a[1]))
+        a = self._request = self.observer.request(a if np.isfinite(a).all() else np.zeros(2))
         gt, hits = self._advance(float(a[0]) * self._tsim.request_max_vx, float(a[1]) * self._tsim.request_max_wz, source)
         self.t += self.cfg.action_period_s
         d = self._dist(gt)

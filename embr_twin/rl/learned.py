@@ -39,8 +39,7 @@ class LearnedDriver:
 
     def act(self, view) -> tuple[float, float]:
         obs = self.observer.build(view, self.request)
-        a = np.clip(self.model.predict(obs, deterministic=True)[0], -1.0, 1.0)
-        self.request = (float(a[0]), float(a[1]))
+        self.request = self.observer.request(self.model.predict(obs, deterministic=True)[0])
         return self.request
 
 

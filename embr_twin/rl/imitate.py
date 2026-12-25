@@ -36,6 +36,7 @@ def _record(args) -> dict:
     from embr_twin.rl.evaluate import load_policy
 
     worlds, teacher = make(study, TRAIN_SEED_BASE, EnvConfig(**cfg)), load_policy("planner")
+    correct = cfg["obs"] == "correct"  # the planner drives inside the env; the lesson is "change nothing"
     env = worlds.env
     model = None
     if student:
@@ -50,7 +51,7 @@ def _record(args) -> dict:
         teacher.reset()
         O, A, R, done, k, teach = [], [], [], False, 0, True
         while not done:
-            want = np.clip(np.asarray(teacher.act(env.view()), np.float32), -1, 1)
+            want = np.zeros(2, np.float32) if correct else np.clip(np.asarray(teacher.act(env.view()), np.float32), -1, 1)
             if k % 15 == 0:
                 teach = model is None or rng.uniform() < mix
             do = want if teach else np.clip(model.predict(obs, deterministic=True)[0], -1, 1)
@@ -131,7 +132,9 @@ def main(argv=None) -> int:
     ap.add_argument("--study", default="rover_readiness_v1", help="rovers, worlds and places to learn on (forecast/studies)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max-episode-s", type=float, default=150.0)
-    ap.add_argument("--log-std", type=float, default=-1.2, help="exploration left in the policy for PPO")
+    ap.add_argument("--log-std", type=float, help="exploration left in the policy for PPO; default -1.2, with --correct -1.6")
+    ap.add_argument("--correct", action="store_true", help="make a starting policy that corrects the planner and "
+                    "changes nothing yet: one round, input scaling and value network only")
     ap.add_argument("--out", type=Path, default=Path("runs/rl/imitation"))
     a = ap.parse_args(argv)
 
@@ -140,9 +143,16 @@ def main(argv=None) -> int:
     from embr_twin.rl import networks
     from embr_twin.rl.train import run_record
 
-    cfg = EnvConfig(obs="v2", fast_ticks=True, max_episode_s=a.max_episode_s)
+    if a.correct:
+        a.rounds = 1
+    if a.log_std is None:  # steering all the time makes the rover slide downhill, so disturb the planner less
+        a.log_std = -1.6 if a.correct else -1.2
+    cfg = EnvConfig(obs="correct" if a.correct else "v2", fast_ticks=True, max_episode_s=a.max_episode_s)
     make(a.study, TRAIN_SEED_BASE, cfg)  # fills in the rover and world the study names
     model = networks.build("ppo", DummyVecEnv([lambda: QuailRidgeNavEnv(cfg)]), seed=a.seed)
+    if a.correct:  # fit() then finds nothing to change in the action network
+        model.policy.action_net.weight.data.zero_()
+        model.policy.action_net.bias.data.zero_()
     (a.out / "data").mkdir(parents=True, exist_ok=True)
     data, log, steps = [], [], 0
     for k in range(a.rounds):
@@ -165,7 +175,7 @@ def main(argv=None) -> int:
                     "steps": len(d["obs"]), "wall_s": time.time() - t, **res})
         print("[embr-imitate]", json.dumps(log[-1]), flush=True)
         (a.out / "config.json").write_text(json.dumps(
-            {**run_record("ppo", cfg, a.seed), "stage": "imitation", "teacher": "planner", "study": a.study, "total_steps": steps,
+            {**run_record("ppo", cfg, a.seed), "stage": "imitation", "teacher": "none, corrects the planner" if a.correct else "planner", "study": a.study, "total_steps": steps,
              "parents": [], "rounds": log}, indent=2) + "\n")
     return 0
 

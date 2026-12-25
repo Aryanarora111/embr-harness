@@ -217,3 +217,36 @@ def test_practice_is_pulled_back_to_the_recordings(first, tmp_path):
     assert imitation_loss(model.policy, x, y, x).item() < 0.7 * before
     with pytest.raises(FileNotFoundError):
         KeepTaught(tmp_path / "none", 1, 1e-3)
+
+
+def test_no_correction_is_exactly_the_planner(tmp_path):
+    """Env and driver add the correction with the same code; a new correcting policy changes nothing."""
+    from embr_twin.rl import imitate
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.rl.evaluate import load_policy
+    from embr_twin.rl.learned import load_model
+
+    assert imitate.main(["--correct", "--episodes", "2", "--epochs", "1", "--workers", "1", "--max-episode-s", "10",
+                         "--out", str(tmp_path / "c")]) == 0
+    model = load_model(tmp_path / "c")[0]
+    assert model.policy.action_net.weight.abs().max() == 0
+
+    def drive(obs_version, choose):
+        env = QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_dtm_v1", obs=obs_version, fast_ticks=True))
+        obs, way = env.reset(seed=3_000_001)[0], []
+        for _ in range(60):
+            obs = env.step(choose(env, obs))[0]
+            way.append((*env._request, *env.estimator.pose))
+        return np.array(way), env
+
+    planner, learned = load_policy("planner"), load_policy(str(tmp_path / "c"))
+    a = drive("v1", lambda env, obs: np.float32(planner.act(env.view())))[0]
+    b = drive("v1", lambda env, obs: np.float32(learned.act(env.view())))[0]
+    c = drive("correct", lambda env, obs: model.predict(obs, deterministic=True)[0])[0]
+    assert np.abs(a[:, :2]).max() > 0.1
+    np.testing.assert_array_equal(a, b)
+    np.testing.assert_array_equal(a, c)
+    d, env = drive("correct", lambda env, obs: (-1.0, 1.0))
+    base = env.observer._base
+    assert env.observer.request((-1.0, 1.0)) == pytest.approx((max(base[0] - 0.5, -1), min(base[1] + 0.5, 1)))
+    assert not np.array_equal(a, d)
