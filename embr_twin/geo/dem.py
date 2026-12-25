@@ -16,13 +16,14 @@ from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slo
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DATA = DATA_DIR / "quail_ridge_cop30.npz"
-SHORT_NAMES = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+# The two terrains every checkout has; the API lists these.
+DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
 
 
 def dataset_path(name: str | Path) -> Path:
     """A short name, the stem of any grid in embr_twin/data, or a path to an .npz anywhere."""
-    if str(name) in SHORT_NAMES:
-        return SHORT_NAMES[str(name)]
+    if str(name) in DATASETS:
+        return DATASETS[str(name)]
     p = Path(name)
     p = p if p.suffix == ".npz" else DATA_DIR / f"{name}.npz"
     if not p.exists():
