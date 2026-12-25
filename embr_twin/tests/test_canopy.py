@@ -27,7 +27,8 @@ def test_finds_planted_trees_and_a_pitched_roof():
     top[roof] = 6.0 - 0.3 * np.abs(y[roof] - 50)
     d = detect(_dem(ground + top), _dem(ground))
     got = sorted(zip(d["tree_E"], 119 - d["tree_N"], d["tree_h"]))
-    assert got == pytest.approx(sorted((float(c), float(r), h) for c, r, h in trees), abs=1.0)
+    assert len(got) == len(trees)
+    assert np.allclose(got, sorted((float(c), float(r), h) for c, r, h in trees), atol=1.0)
     assert d["buildings"][50, 75] and not any(d["buildings"][r, c] for c, r, _ in trees)
 
 
