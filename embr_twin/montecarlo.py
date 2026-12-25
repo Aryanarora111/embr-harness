@@ -50,7 +50,7 @@ def _run_chunk(args) -> list[dict]:
                      "max_patch_slope_deg": info["max_patch_slope_deg"],
                      "contact_steps": step["contact_steps"], "obstacles_touched": sorted(contacts),
                      "max_tilt_rad": step["max_tilt_rad"], "path_length_m": step["path_length_m"],
-                     "stuck": step["stuck"], "start": info["start"], "safety_fault": step["safety_fault"],
+                     "stuck": step["stuck"], "start": info["start"], "rover": info["rover"], "safety_fault": step["safety_fault"],
                      "odometry_error_m": step["odometry_error_m"],
                      "recoveries": getattr(policy, "recoveries", None),
                      "planner_status": getattr(policy, "status", None), "safety_interventions": step["safety_interventions"],

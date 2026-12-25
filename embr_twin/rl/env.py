@@ -45,6 +45,7 @@ from embr_twin.rl.observation import UNKNOWN_RANGE, ObservationBuilder  # noqa: 
 from embr_twin.rl.safety import SafetyInput, SafetySupervisor, scan_fault
 from embr_twin.sensors.frames import roll_pitch
 from embr_twin.sensors.gnss import GnssReceiver
+from embr_twin.rover.budget import RoverBudget
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim import fast_tick
 from embr_twin.sim.terrain_sim import TerrainSim
@@ -60,7 +61,7 @@ PROBE_X_M = -0.074  # deployed probe tip in the body frame, from the rover model
 @dataclass
 class EnvConfig:
     task: str = "goal"  # "goal": drive to a point. "mission": no point goal, the mission decides when it is over
-    rover: str = "upstream_default"  # preset name or JSON path (embr_twin/rover/presets)
+    rover: str = "upstream_default"  # preset name, JSON path, or "budget:<name>" for a new body per episode
     rover_overrides: dict | None = None  # drivetrain fields, e.g. {"gear_ratio": 35.0}
     chassis_mass_kg: float | None = None  # overrides the preset's chassis mass
     patch_half: float = 40.0
@@ -103,6 +104,9 @@ class QuailRidgeNavEnv(gym.Env):
         self.prior = ScenePrior.load(self.cfg.scene_prior) if self.cfg.scene_prior else None
         self.dem = dem or DEM.load(name=self.cfg.terrain or (self.prior.spec.get("terrain", "cop30") if self.prior else "cop30"))
         self.scene = None
+        self._budget = (RoverBudget.load(self.cfg.rover.split(":", 1)[1]) if self.cfg.rover.startswith("budget:")
+                        else None)
+        self.rover_facts: dict | None = None  # what this episode's body is like; logs only, never observed
         self.supervisor = SafetySupervisor()
         self._spawn = (0.0, 0.0, 0.0)
         self.observation_space = spaces.Box(-np.inf, np.inf, shape=(self.observer.size,), dtype=np.float32)
@@ -133,6 +137,7 @@ class QuailRidgeNavEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         o = options or {}
+        self._draw_rover()
         patch = self._sample_patch(o.get("centre"), o.get("roughness"))
         yaw = float(o.get("yaw", self.np_random.uniform(-math.pi, math.pi)))
         if "goal" in o:
@@ -156,7 +161,7 @@ class QuailRidgeNavEnv(gym.Env):
             heat = [{"x": h.x, "y": h.y, "z": h.z + 0.02, "peak_c": h.peak_c, "sigma": h.sigma, "kind": "smolder",
                      "buried": h.buried, "reveal_m": 1.0 if h.buried else 0.0, "leak": 0.1 if h.buried else 1.0,
                      "provenance": f"sampled:{self.prior.name}"} for h in self.scene.hotspots]
-            if self.scene.rover_scale:
+            if self.scene.rover_scale and self._budget is None:  # a budget already covers mass and torque
                 from embr_local_sim.body import apply_body
                 from embr_local_sim.model import RobotParams
 
@@ -170,7 +175,7 @@ class QuailRidgeNavEnv(gym.Env):
                 extra["floor_friction"] = (self.scene.ground_friction, 0.005, 0.0001)
         else:
             self.scene, truth, xml = None, patch, ""
-        if self._tsim is None or self.prior is not None or self._tsim.objects_xml:
+        if self._tsim is None or self.prior is not None or self._budget is not None or self._tsim.objects_xml:
             self._tsim = TerrainSim(truth, rover=self.rover_config(), seed=int(seed or 0),
                                     settle_s=self.cfg.settle_s, placement=self.cfg.placement,
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
@@ -208,7 +213,7 @@ class QuailRidgeNavEnv(gym.Env):
         self.patch = patch
         info = {"patch_centre_EN": (patch.centre_E, patch.centre_N), "goal": self.goal.tolist(),
                 "roughness_m": patch.roughness_m, "max_patch_slope_deg": patch.max_slope_deg(),
-                "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict()}
+                "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict(), "rover": self.rover_facts}
         self._contact_steps = 0
         self._max_tilt, self._path_len, self._stuck = 0.0, 0.0, False
         self._trail = collections.deque(maxlen=int(round(STUCK_WINDOW_S / self.cfg.action_period_s)) + 1)
@@ -366,8 +371,17 @@ class QuailRidgeNavEnv(gym.Env):
     def _obs(self, gt=None) -> np.ndarray:
         return self.observer.build(self.view(), self._request)
 
+    def _draw_rover(self) -> None:
+        """With a rover budget every episode gets another consistent body (rover/budget.py)."""
+        if self._budget is not None:
+            d = self._budget.sample(np.random.default_rng(int(self.np_random.integers(1 << 62))), "episode")
+            self._rover, self.rover_facts = d.config, {k: v for k, v in d.facts.items() if not k.startswith("part_")}
+
     def rover_config(self) -> RoverConfig:
-        rc = RoverConfig.load(self.cfg.rover)
+        budget = self.cfg.rover.startswith("budget:")
+        rc = getattr(self, "_rover", None) if budget else RoverConfig.load(self.cfg.rover)
+        if rc is None:
+            rc = RoverBudget.load(self.cfg.rover.split(":", 1)[1]).nominal().config
         if self.cfg.rover_overrides:
             rc = rc.with_drivetrain(**self.cfg.rover_overrides)
         if self.cfg.chassis_mass_kg is not None:
