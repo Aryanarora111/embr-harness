@@ -7,7 +7,7 @@ released policy yet. Nothing here is VERIFIED; every number is a simulation resu
 Setup: `HANDOFF.md` section 2. Then, from the repo root with the venv active:
 ```bash
 python -m embr_twin.rl.pipeline --recipe proof          # first: does the chain work on this machine? (its policies are bad, that is fine)
-python -m embr_twin.rl.pipeline --recipe taught         # then: is the taught starting policy good? about an hour on 4 cores
+python -m embr_twin.rl.pipeline --recipe taught         # then: is the taught starting policy good? measured 80 minutes on 4 cores
 caffeinate -i python -m embr_twin.rl.pipeline --recipe quail_ridge     # the long run (drop caffeinate on Linux)
 ```
 Stop it whenever you like; the same command continues. **Run it from its own checkout**
@@ -31,13 +31,25 @@ changed since your last teaching round, delete `runs/pipeline/<name>/` and start
   motors, slippery, steep, deadfall, poor GPS, bad gyro, late commands. The ranges are ASSUMED.
 - The policy sees sensors only, plus a short memory (`rl/memory.py`) of how the rover answered its last requests, so it can adapt.
 
+## Where it stands (MEASURED, commit 8fa36fd, development worlds 9,500,000+)
+Same 88 unseen drives for both (11 scenarios, 8 each):
+
+| Driver | Reached the goal | Against the planner |
+|---|---|---|
+| Classical planner | 52 of 88 (59%) | |
+| Taught policy (4 rounds, 622 drives, no PPO) | 30 of 88 (34%) | -25 points (interval -36 to -12) |
+
+The policy drives now, so the fix for copying itself (below) works, but it is clearly worse than the planner. Its failures are mostly
+running out of progress (42) and standing still (16). It never tipped over. Weakest: `weak_drive` 0 of 8, `poor_gps` 1 of 8,
+`slippery` 1 of 8; eight drives per scenario is too few to rank them.
+
 ## How long, and what to expect
 MEASURED: about 35-45 simulated steps per second per core on the cloud machine (2.1 GHz Xeon, 4 cores). ESTIMATE from that: one cycle
 of the long recipe is 3 million steps, about 5 to 6 hours on 4 such cores. An M2 has not been timed; `proof` tells you.
 
 | Sign | Meaning |
 |---|---|
-| teaching log `reached_goal` about 75-85% | normal; the planner itself reached 136 of 159 in an earlier version |
+| teaching log `reached_goal` 66% in round 0, then 55%, 44%, 47% | normal (measured on commit 8fa36fd). Round 0 is the planner alone; later rounds hand the wheel to the policy more and more |
 | PPO log `rollout/success_rate` below the exam score | normal, half the practice is on worlds that failed before |
 | `explained_variance` stays above about 0.5 | good; near 0 or negative for long means the value network is lost |
 | `rollout/success_rate` falls steadily for 200,000 steps | stop, lower `learning_rate` in the recipe to 3e-5 |
@@ -78,7 +90,7 @@ World range 8,200,000+ is unused: use it **once**, for the claim. The second com
   a slope or coast-down test.
 - **Copying itself.** The first proof run reached 0 of 22 goals although its error on recordings was tiny (0.03): the network repeated its own
   last request instead of looking at the ground. Shuffling those four inputs raised the error to 0.5, which proves it. They are now hidden while
-  imitating (`rl/imitate.py`, `fit`); PPO gets them. A very low `action_error` is a warning, not a success: judge by the exam.
+  imitating (`rl/imitate.py`, `fit`); PPO gets them. With that, the taught policy reached 30 of 88 (rover and exam size also changed in between). A very low `action_error` is a warning, not a success: judge by the exam.
 - Imitation of the 2026-12-24 planner (first observation version): 59 of 80 on development worlds 3,000,000+. No planner score on the same
   80 worlds exists, so this is not a comparison.
 - Skipping thermal readings and rewriting the control tick made simulation about 30% faster with equal states. The rest is MuJoCo itself

@@ -1,6 +1,6 @@
 {
  "name": "taught",
- "summary": "Teaching and one exam, no PPO: about an hour on 4 cores. Shows whether the starting point for the long run is good.",
+ "summary": "Teaching and one exam, no PPO: about 80 minutes on 4 cores. Shows whether the starting point for the long run is good.",
  "study": "rover_readiness_v1",
  "targets": "rover_readiness_v1",
  "teach": {"rounds": 4, "episodes": 160},
