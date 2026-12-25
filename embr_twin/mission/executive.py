@@ -78,6 +78,7 @@ class SearchMission:
         self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
         self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
         self._legs, self._rechecks, self._last_call = [], 0, False
+        self._still_fixes: set[float] = set()
 
     # ---- bookkeeping -----------------------------------------------------------------------
     @property
@@ -626,10 +627,17 @@ class SearchMission:
                 return math.copysign(0.5, left), 0.0
             self._shift = None
             return self._go(v, "HOME_CHECK", "straight correction done")
-        if not self._stopped(v, 2.0):
+        stopped = self._stopped(v, 2.0)
+        if self._still_since is None:
+            self._still_fixes = set()
+        elif v.gnss_fix is not None and v.gnss_fix.t > self._still_since:
+            self._still_fixes.add(v.gnss_fix.t)
+        if not stopped:
             return 0.0, 0.0
         dx, dy = self.home[0] - v.x, self.home[1] - v.y
-        gap, sig = math.hypot(dx, dy), v.pose_sigma_m
+        # Do not lean on dead reckoning for the last claim: count only what this stand has averaged.
+        gap = math.hypot(dx, dy)
+        sig = max(v.pose_sigma_m, self._fix_sigma(v) / math.sqrt(max(1, len(self._still_fixes))))
         if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m:
             self._reconcile(v)
             return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "

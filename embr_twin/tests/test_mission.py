@@ -194,6 +194,18 @@ def test_home_is_only_claimed_when_averaging_has_shown_it():
     assert m.state == "COMPLETE" and t_poor > 2 * t_good  # a worse receiver needs a longer stand
 
 
+def test_a_confident_filter_does_not_shorten_the_stand():
+    """Dead reckoning may say 0.05 m; home still needs fixes of its own (a 1.5 m receiver)."""
+    from embr_twin.sensors.gnss import GnssFix
+
+    m, t = _mission(), 0.0
+    m.loc.P[0, 0] = m.loc.P[1, 1] = 0.05 ** 2
+    while m.state == "HOME_CHECK":
+        t += 0.2
+        m.act(_view(t, gnss_fix=GnssFix(float(int(t)), 0.0, 0.0, 1.5) if t >= 1 else None))
+    assert m.state == "COMPLETE" and t > 15.0
+
+
 def test_a_miss_along_the_heading_is_closed_without_turning():
     m = _mission()
     t, out = _stand(m, -1.2, 0.5, 100)
