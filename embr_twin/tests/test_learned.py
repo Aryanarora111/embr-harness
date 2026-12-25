@@ -118,3 +118,15 @@ def test_hybrid_hands_over_near_obstacles():
     h.near_m = 100.0
     h.act(env.view())
     assert h.status == "planner" and h.classical_steps == 1
+
+
+def test_practice_repeats_failed_worlds():
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.rl.practice import PracticeWorlds
+
+    env = PracticeWorlds(QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_dtm_v1", fast_ticks=True,
+                                                    max_episode_s=0.4)), repeat_failed=1.0)
+    first = env.reset(seed=0)[1]["goal"]
+    while not env.step((0.0, 0.0))[3]:
+        pass
+    assert env.reset()[1]["goal"] == first

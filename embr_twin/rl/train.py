@@ -26,6 +26,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+from embr_twin.rl.practice import PracticeWorlds
 
 DEV_SEED_BASE = 3_000_000  # development worlds: fine for choosing, not for the final claim
 
@@ -49,12 +50,12 @@ def run_record(algo: str, cfg: EnvConfig, seed: int) -> dict:
             "python": platform.python_version(), "machine": platform.machine(), "system": platform.system()}
 
 
-def build_vec_env(n_envs: int, cfg: EnvConfig, seed: int, out: Path):
+def build_vec_env(n_envs: int, cfg: EnvConfig, seed: int, out: Path, repeat_failed: float = 0.5):
     from stable_baselines3.common.env_util import make_vec_env
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
     vec_cls = SubprocVecEnv if n_envs > 1 else DummyVecEnv
-    return make_vec_env(lambda: QuailRidgeNavEnv(cfg), n_envs=n_envs, seed=seed,
+    return make_vec_env(lambda: PracticeWorlds(QuailRidgeNavEnv(cfg), repeat_failed), n_envs=n_envs, seed=seed,
                         monitor_dir=str(out / "monitor"), vec_env_cls=vec_cls)
 
 
@@ -80,6 +81,7 @@ def main(argv=None) -> int:
     ap.add_argument("--learning-rate", type=float)
     ap.add_argument("--n-envs", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--repeat-failed", type=float, default=0.5, help="share of practice on worlds that failed before")
     ap.add_argument("--roughness", type=float, default=0.0, help="max extra SYNTHETIC roughness (m)")
     ap.add_argument("--rover", default="upstream_default",
                     help="preset in embr_twin/rover/presets (e.g. maxon_ec_i52_gpx52_21) or a JSON path")
@@ -115,7 +117,7 @@ def main(argv=None) -> int:
     if a.resume and resolve(a.resume).parent.resolve() == out.resolve():
         ap.error("--out must differ from the resumed run, so the old policy stays as it is")
     out.mkdir(parents=True, exist_ok=True)
-    env = build_vec_env(a.n_envs, cfg, a.seed, out)
+    env = build_vec_env(a.n_envs, cfg, a.seed, out, a.repeat_failed)
     if a.resume:
         model, _ = resume(a.resume, env, a.learning_rate, a.seed)
     else:
@@ -127,7 +129,7 @@ def main(argv=None) -> int:
 
     def write_config(done: int) -> None:
         (out / "config.json").write_text(json.dumps(
-            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "smoke": a.smoke, "n_envs": a.n_envs,
+            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "smoke": a.smoke, "n_envs": a.n_envs, "repeat_failed": a.repeat_failed,
              "timesteps": done, "total_steps": before + done, "learning_rate": float(model.lr_schedule(1.0)),
              "parents": parents}, indent=2) + "\n")
 
