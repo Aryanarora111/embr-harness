@@ -1,7 +1,7 @@
 """Run a study on all cores, one JSON line per episode, safe to stop and start again at any time.
 
 Results are only ever combined when everything that shaped them is the same: the manifest records the
-study, the terrain, the rover budget, the policy and a hash of the simulator code. A different setup
+study, the site, the terrain, its trees, the rover budget, the policy and hashes of our code and the rover's. A different setup
 needs a new folder. Crashed episodes are kept as `sim_error`, never dropped silently.
 """
 from __future__ import annotations
@@ -20,6 +20,7 @@ from typing import Any, Iterator
 from embr_twin.forecast.study import Study
 
 TWIN = Path(__file__).resolve().parents[1]
+SITES = TWIN / "geo" / "sites"
 # Parts of the code that cannot change an episode's result.
 NOT_HASHED = ("tests", "viz", "api", "checks", "data", "logs")
 
@@ -34,6 +35,37 @@ def code_hash() -> str:
     return h.hexdigest()
 
 
+def _files_hash(files) -> str:
+    h = hashlib.sha256()
+    for p in sorted(files):
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()
+
+
+def policy_hash(spec: str) -> str | None:
+    """Hash of a trained policy's files. None for the built-in controllers, which the code hash covers."""
+    name = spec.removeprefix("hybrid:")
+    if name in ("planner", "baseline"):
+        return None
+    try:
+        from embr_twin.rl.learned import resolve  # knows released policies by name
+    except ImportError:
+        resolve = Path
+    path = Path(resolve(name))
+    if path.is_dir():
+        path = path / "model.zip"
+    if not path.is_file():
+        raise FileNotFoundError(f"no policy file {path}")
+    return _files_hash([p for p in (path, path.parent / "config.json") if p.is_file()])
+
+
+def _rover_code_hash() -> str:
+    import embr_local_sim
+
+    root = Path(embr_local_sim.__file__).parent
+    return _files_hash(p for p in root.rglob("*") if p.is_file() and p.suffix != ".pyc")
+
+
 def _git() -> str:
     r = subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=12"], cwd=TWIN, capture_output=True, text=True)
     return r.stdout.strip() or "UNKNOWN"
@@ -42,14 +74,15 @@ def _git() -> str:
 def manifest_for(study: Study, task: str, policy: str) -> dict[str, Any]:
     import mujoco
 
-    from embr_twin.geo.dem import DEM
+    from embr_twin.geo.dem import DATA_DIR, DEM
     from embr_twin.rover.budget import RoverBudget
     from embr_twin.scene.priors import ScenePrior
 
     prior = ScenePrior.load(study.spec["prior"]).spec
-    policy_file = Path(policy.split(":", 1)[-1])
+    objects = prior["trees"].get("inventory")
     return {"study": study.spec, "task": task, "policy": policy,
-            "policy_sha256": hashlib.sha256(policy_file.read_bytes()).hexdigest() if policy_file.is_file() else None,
+            "policy_sha256": policy_hash(policy), "site_sha256": _files_hash([SITES / f"{study.spec['site']}.json"]),
+            "objects_sha256": _files_hash([DATA_DIR / f"{objects}.npz"]) if objects else None, "rover_code_sha256": _rover_code_hash(),
             "prior": prior, "rover_budget": RoverBudget.load(study.spec["rover_budget"]).spec,
             "terrain_sha256": DEM.load(name=prior["terrain"]).manifest["npz_sha256"], "code_sha256": code_hash(),
             "mujoco": mujoco.__version__}

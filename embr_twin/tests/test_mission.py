@@ -288,9 +288,17 @@ ROVER = "maxon_limited_2nm"
 @needs_sim
 def test_commands_do_not_depend_on_unseen_hot_spots():
     """Same world, hot spots moved: identical commands until the thermal readings differ."""
+    class Enough(Exception):
+        pass
+
+    def stop(env, t):
+        if t > 100.0:
+            raise Enough
+
     a, b = [], []
-    for tr, hs in ((a, 11), (b, 12)):
-        run_one(3100002, rover=ROVER, budget_s=100.0, hotspot_seed=hs, trace=tr)
+    for tr, hs in ((a, 11), (b, 12)):  # full budget: a short one sends the rover home before it finds anything
+        with pytest.raises(Enough):
+            run_one(3100002, rover=ROVER, hotspot_seed=hs, hook=stop, trace=tr)
     first = next(i for i, (p, q) in enumerate(zip(a, b)) if "CONFIRM" in (p[3], q[3]))
     assert first > 20
     assert a[:first] == b[:first]
@@ -302,7 +310,7 @@ def test_no_hot_spots_means_no_registrations():
     assert r["success"] and r["report"]["registered"] == [] and r["coverage"] > 0.9
 
 
-def _fault_run(break_it, budget=300.0):
+def _fault_run(break_it, seed=3100002):
     done = {}
 
     def hook(env, t):
@@ -311,7 +319,7 @@ def _fault_run(break_it, budget=300.0):
             done["t"], done["xy"] = t, env._tsim.sim.snapshot()[0].root_pos[:2]
 
     tr = []
-    r = run_one(3100002, rover=ROVER, budget_s=budget, hook=hook, trace=tr)
+    r = run_one(seed, rover=ROVER, hook=hook, trace=tr)
     return r, tr, done
 
 
@@ -324,7 +332,7 @@ def test_lost_lidar_ends_the_mission_stopped():
 
 @needs_sim
 def test_probe_that_does_not_retract_stops_the_rover():
-    r, tr, _ = _fault_run(lambda e: setattr(e._tsim.sim.probe.config, "retract_fault", True))
+    r, tr, _ = _fault_run(lambda e: setattr(e._tsim.sim.probe.config, "retract_fault", True), seed=3100006)  # its first contact is a hot spot
     assert r["state"] == "FAULT" and "probe" in r["reason"]
     assert len(r["report"]["registered"]) == 1  # the confirmed sample is kept
     assert tr[-1][1:3] == (0.0, 0.0)

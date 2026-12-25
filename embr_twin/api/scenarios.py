@@ -7,6 +7,7 @@ episode and a Monte Carlo campaign all sample from exactly the same distribution
 from __future__ import annotations
 
 import copy
+import functools
 import hashlib
 import json
 import math
@@ -17,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from embr_twin.api.models import SCHEMA_VERSION, Scenario, ScenarioSpec
-from embr_twin.geo.dem import DATASETS, DEM
+from embr_twin.geo.dem import DEM, available
 from embr_twin.rover.config import RoverConfig
 from embr_twin.scene.mission_world import MissionWorld
 from embr_twin.scene.priors import Hotspot, Log, Rock, ScenePrior, Tree, _bilinear, _rest_line
@@ -55,10 +56,18 @@ _dems: dict[str, DEM] = {}
 _dem_lock = threading.Lock()
 
 
+@functools.lru_cache(maxsize=1)
+def terrain_ids() -> tuple[str, ...]:
+    """Every imported grid, and every zone of one that a scene prior is set in."""
+    grids = available()
+    zones = {ScenePrior.load(n).spec.get("terrain", "cop30") for n in ScenePrior.names()}
+    return (*grids, *sorted(z for z in zones - set(grids) if z.partition("@")[0] in grids))
+
+
 def dem(terrain_id: str) -> DEM:
+    if terrain_id not in terrain_ids():
+        raise ScenarioError(f"unknown terrain {terrain_id!r}; available: {', '.join(terrain_ids())}")
     with _dem_lock:
-        if terrain_id not in DATASETS:
-            raise ScenarioError(f"unknown terrain {terrain_id!r}; available: {', '.join(DATASETS)}")
         if terrain_id not in _dems:
             _dems[terrain_id] = DEM.load(name=terrain_id)
         return _dems[terrain_id]

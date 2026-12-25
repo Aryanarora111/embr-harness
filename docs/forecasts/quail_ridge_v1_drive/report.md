@@ -1,44 +1,44 @@
 # Forecast quail_ridge_v1: one autonomous 8-25 m leg
 
-**Interim: 761 of 1440 drives. The ranges will narrow a little.**
+**Interim: 821 of 1440 drives. The ranges will narrow a little.**
 
-Controller `planner`, code `74d112f015fe`, rover budget `embr_cad_v1`, world `quail_ridge_corridor_v2`.
+Controller `planner`, code `f7f7eed9f4f0` (checkout `74d112f015fe`), rover budget `embr_cad_v1`, world `quail_ridge_corridor_v2`.
 
 | Scenario | Success, all plausible rovers | Success, the one real rover | Hits something | Stalls or slips at some point | Versus nominal | Episodes |
 |---|---|---|---|---|---|---|
-| Dry day, typical ground | 87% (80-92) | 89% (64-100) | 17% (11-24) | 35% (27-43) |  | 85/96 |
-| Log across the direct line | 76% (68-83) | 77% (55-93) | 30% (23-39) | 44% (36-53) | -12 pts (-17 to -6) | 73/95 |
-| Many fallen logs | 84% (77-90) | 86% (59-99) | 21% (14-29) | 36% (27-46) | -3 pts (-8 to +2) | 82/96 |
-| 10 kg carried on top | 75% (65-83) | 81% (27-100) | 14% (9-21) | 45% (34-56) | -14 pts (-22 to -6) | 71/94 |
-| Poor GPS under trees | 69% (59-78) | 77% (12-100) | 22% (15-31) | 46% (37-55) | -18 pts (-28 to -8) | 67/95 |
-| Wet or loose ground | 52% (43-61) | 52% (23-81) | 26% (19-34) | 42% (34-51) | -36 pts (-46 to -27) | 50/96 |
-| Steep stretch | 58% (49-66) | 58% (35-80) | 25% (18-33) | 51% (42-59) | -31 pts (-39 to -22) | 55/95 |
-| Weak drive (hot motors, low battery) | 3% (1-8) | 0% (0-15) | 5% (2-11) | 99% (94-100) | -88 pts (-93 to -83) | 1/94 |
+| Dry day, typical ground | 85% (78-91) | 88% (57-100) | 16% (10-23) | 35% (28-44) |  | 89/103 |
+| Log across the direct line | 73% (65-80) | 74% (49-92) | 29% (22-37) | 46% (37-54) | -13 pts (-18 to -8) | 76/103 |
+| Many fallen logs | 82% (74-89) | 87% (46-100) | 19% (13-27) | 37% (28-46) | -3 pts (-8 to +2) | 86/103 |
+| 10 kg carried on top | 73% (63-81) | 79% (20-100) | 14% (9-21) | 46% (36-56) | -14 pts (-21 to -7) | 75/102 |
+| Poor GPS under trees | 71% (60-79) | 77% (16-100) | 21% (14-29) | 46% (37-55) | -16 pts (-25 to -7) | 73/102 |
+| Wet or loose ground | 53% (44-62) | 54% (23-83) | 24% (17-32) | 40% (32-49) | -33 pts (-42 to -24) | 55/103 |
+| Steep stretch | 58% (49-66) | 58% (34-80) | 24% (18-32) | 52% (43-60) | -28 pts (-36 to -21) | 60/103 |
+| Weak drive (hot motors, low battery) | 2% (0-7) | 0% (0-15) | 4% (2-10) | 99% (95-100) | -86 pts (-91 to -80) | 1/102 |
 
 | Scenario | How the failed runs ended |
 |---|---|
-| Dry day, typical ground | 11 ran out of time without getting closer |
-| Log across the direct line | 22 ran out of time without getting closer |
-| Many fallen logs | 14 ran out of time without getting closer |
-| 10 kg carried on top | 20 ran out of time without getting closer, 3 never got 1 m away |
-| Poor GPS under trees | 25 ran out of time without getting closer, 3 ran out of time on the way |
-| Wet or loose ground | 31 ran out of time without getting closer, 9 slid before it could start, 5 left the simulated area, 1 stopped on a sensor fault |
-| Steep stretch | 37 ran out of time without getting closer, 2 slid before it could start, 1 tipped over |
-| Weak drive (hot motors, low battery) | 47 ran out of time without getting closer, 45 never got 1 m away, 1 tipped over |
+| Dry day, typical ground | 13 ran out of time without getting closer, 1 slid before it could start |
+| Log across the direct line | 26 ran out of time without getting closer, 1 slid before it could start |
+| Many fallen logs | 16 ran out of time without getting closer, 1 slid before it could start |
+| 10 kg carried on top | 22 ran out of time without getting closer, 4 never got 1 m away, 1 slid before it could start |
+| Poor GPS under trees | 25 ran out of time without getting closer, 3 ran out of time on the way, 1 slid before it could start |
+| Wet or loose ground | 32 ran out of time without getting closer, 10 slid before it could start, 5 left the simulated area, 1 stopped on a sensor fault |
+| Steep stretch | 40 ran out of time without getting closer, 2 slid before it could start, 1 tipped over |
+| Weak drive (hot motors, low battery) | 51 never got 1 m away, 49 ran out of time without getting closer, 1 tipped over |
 
 Middle value with a 90% range. All odds hold for this simulator, these assumed ranges and this controller; they are not measured on the real rover.
 
 | What moves the odds | Low third | High third | Difference (90% range, all factors at once) |
 |---|---|---|---|
-| Slope of the area | 73% | 55% | -18 pts (-30 to -7) |
-| Climb to the goal | 70% | 54% | -16 pts (-28 to -5) |
-| Rock size | 71% | 55% | -16 pts (-31 to -2) |
-| Rocks nearby (not clear) | 68% | 56% | -11 pts (-25 to +3) |
-| How many logs (not clear) | 56% | 66% | +9 pts (-6 to +25) |
-| Wheel torque (not clear) | 58% | 67% | +9 pts (-8 to +26) |
-| Logs nearby (not clear) | 58% | 67% | +8 pts (-5 to +21) |
-| Rover mass (not clear) | 65% | 57% | -8 pts (-25 to +10) |
-| Balance point, front-back (not clear) | 70% | 63% | -7 pts (-19 to +4) |
-| rover.iyy_kg_m2 (not clear) | 67% | 60% | -7 pts (-25 to +10) |
-| Trees the lidar found (not clear) | 67% | 60% | -7 pts (-27 to +12) |
-| rover.izz_kg_m2 (not clear) | 65% | 58% | -7 pts (-25 to +11) |
+| Climb to the goal | 71% | 52% | -19 pts (-34 to -4) |
+| Slope of the area | 72% | 56% | -17 pts (-32 to -1) |
+| Wheel torque (not clear) | 55% | 69% | +14 pts (-4 to +31) |
+| Rock size (not clear) | 68% | 56% | -12 pts (-30 to +5) |
+| Rocks nearby (not clear) | 69% | 57% | -12 pts (-27 to +4) |
+| rover.ixx_kg_m2 (not clear) | 66% | 55% | -11 pts (-29 to +7) |
+| rover.izz_kg_m2 (not clear) | 66% | 55% | -10 pts (-28 to +7) |
+| Logs nearby (not clear) | 56% | 66% | +10 pts (-5 to +25) |
+| How many logs (not clear) | 57% | 67% | +10 pts (-8 to +28) |
+| rover.iyy_kg_m2 (not clear) | 67% | 57% | -9 pts (-27 to +9) |
+| Balance point, front-back (not clear) | 68% | 59% | -9 pts (-25 to +8) |
+| Rover mass (not clear) | 64% | 55% | -9 pts (-26 to +9) |

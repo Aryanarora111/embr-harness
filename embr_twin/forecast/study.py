@@ -24,6 +24,7 @@ from embr_twin.scene.priors import ScenePrior
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 EPISODES_PER_DRAW_MAX = 1000
+KEYS = {"name", "status", "summary", "site", "weather", "prior", "rover_budget", "seed_base", "leg", "prior_set", "hold_per_draw", "unknowns", "scenarios"}
 
 
 def set_path(tree: dict, path: str, value: Any) -> None:
@@ -44,12 +45,19 @@ def get_path(tree: dict, path: str) -> Any:
 
 class Study:
     def __init__(self, spec: dict[str, Any]) -> None:
+        if set(spec) - KEYS:  # a key nobody reads would look like a setting and do nothing
+            raise ValueError(f"study {spec.get('name')!r} has unknown keys {sorted(set(spec) - KEYS)}; known: {sorted(KEYS)}")
         self.spec, self.name = spec, spec["name"]
 
     @classmethod
     def load(cls, name_or_path: str | Path = "quail_ridge_v1") -> "Study":
         p = Path(name_or_path)
-        return cls(json.loads((p if p.suffix else STUDIES / f"{name_or_path}.json").read_text()))
+        p = p if p.suffix else STUDIES / f"{name_or_path}.json"
+        spec = json.loads(p.read_text())
+        if "extends" in spec:  # another study in the same folder, with these top-level keys replaced
+            base = cls.load(p.parent / f"{spec.pop('extends')}.json").spec
+            spec = {**base, **spec, "leg": {**base["leg"], **spec.get("leg", {})}}
+        return cls(spec)
 
     @property
     def scenarios(self) -> list[str]:

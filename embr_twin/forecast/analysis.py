@@ -85,6 +85,21 @@ def odds(rows: list[dict]) -> dict[str, Any]:
     return out
 
 
+def by_month(rows: list[dict], weather: dict[str, Any], dry: str, wet: str) -> list[dict[str, Any]]:
+    """Chance per month: the dry and the wet scenario weighted by how often each happens. Snow is not forecast,
+    so the share of days with snow on the ground is passed on for the reader to see."""
+    use = [r for r in counted(rows) if r["scenario"] in (dry, wet)]
+    out = []
+    for month, w in weather["months"].items():
+        def chance(rs, share=w["wet_share"]):
+            parts = [[r["outcome"] == "success" for r in rs if r["scenario"] == sc] for sc in (dry, wet)]
+            return float((1 - share) * np.mean(parts[0]) + share * np.mean(parts[1])) if all(parts) else float("nan")
+        if w["wet_share"] is not None and {r["scenario"] for r in use} >= {dry, wet}:
+            out.append({"month": int(month), "wet_share": w["wet_share"], "snow_on_ground_share": w["snow_on_ground_share"],
+                        "success": chance(use), "ci90": _bootstrap(use, chance, n=300)})
+    return out
+
+
 def compare(rows: list[dict], a: str, b: str) -> dict[str, Any] | None:
     """Scenario a minus scenario b on the same rovers and seeds, in success chance."""
     ra = {(r["draw"], r["episode"]): r for r in counted(rows) if r["scenario"] == a}
@@ -98,52 +113,63 @@ def compare(rows: list[dict], a: str, b: str) -> dict[str, Any] | None:
     return {"pairs": len(pairs), "difference": mean(pairs), "ci90": _bootstrap(pairs, mean)}
 
 
-def drivers(rows: list[dict], n_boot: int = 2000, seed: int = 0) -> list[dict[str, Any]]:
+def drivers(rows: list[dict], n_shuffle: int = 2000, seed: int = 0) -> list[dict[str, Any]]:
     """What moves the odds: success in the top third of each factor minus the bottom third.
 
     Thirds are taken inside each scenario and then pooled, so a factor cannot win by standing in for a
-    scenario. The interval is widened for the number of factors looked at (Bonferroni). This is association
-    inside the study's ranges: a factor given a wider range shows a larger effect.
+    scenario. Chance is measured by handing each draw's factor values to another random draw, many times:
+    whole draws move together, because their episodes are related. The range is as wide as the largest
+    effect chance produces among all factors at once, so on data without effects about one study in ten
+    calls anything clear. This is association inside the study's ranges: a wider range shows a larger effect.
     """
     use = counted(rows)
     groups = {"unknown": sorted({k for r in use for k in r.get("unknowns", {})}),
               "place": sorted({k for r in use for k in r.get("place", {}) if k not in ("centre_E", "centre_N", "goal_x", "goal_y")})}
-    draws = sorted({r["draw"] for r in use})
-    index = {d: i for i, d in enumerate(draws)}
+    draw_at = {d: i for i, d in enumerate(sorted({r["draw"] for r in use}))}
+    cell_at = {c: i for i, c in enumerate(sorted({(r["scenario"], r["episode"]) for r in use}))}
+    who = np.array([draw_at[r["draw"]] for r in use], dtype=int)
+    cell = np.array([cell_at[r["scenario"], r["episode"]] for r in use], dtype=int)
+    scenario = np.array([r["scenario"] for r in use])
+    shape = (len(draw_at), len(cell_at))
+    ran, won = np.zeros(shape), np.zeros(shape)
+    ran[who, cell] = 1.0
+    won[who, cell] = [r["outcome"] == "success" for r in use]
     rng = np.random.default_rng(seed)
-    weight = np.array([np.bincount(rng.integers(0, len(draws), len(draws)), minlength=len(draws)) for _ in range(n_boot)], dtype=float)
-    out = []
+    # Row 0 is the data as it is.
+    shuffles = np.array([np.arange(shape[0])] + [rng.permutation(shape[0]) for _ in range(n_shuffle)])
+
+    def rate(member: np.ndarray) -> np.ndarray:
+        """Success among the members, for every shuffle. member[draw, cell] is 1 inside the third."""
+        me = np.arange(shape[0])
+        return (member @ won.T)[shuffles, me].sum(1) / np.maximum((member @ ran.T)[shuffles, me].sum(1), 1)
+
+    found, null = [], []
     for group, names in groups.items():
         for name in names:
-            top_k, top_n, low_k, low_n = np.zeros((4, len(draws)))
             seen = np.array([r[{"unknown": "unknowns"}.get(group, group)].get(name, np.nan) for r in use], dtype=float)
-            for sc in sorted({r["scenario"] for r in use}):
-                m = np.array([r["scenario"] == sc for r in use]) & np.isfinite(seen)
+            low, high = np.zeros(shape), np.zeros(shape)
+            for sc in np.unique(scenario):
+                m = (scenario == sc) & np.isfinite(seen)
                 if m.sum() < 9 or np.ptp(seen[m]) == 0:
                     continue
-                lo, hi = np.quantile(seen[m], [1 / 3, 2 / 3])
-                for i in np.nonzero(m)[0]:
-                    d, ok = index[use[i]["draw"]], use[i]["outcome"] == "success"
-                    if seen[i] >= hi:
-                        top_n[d] += 1
-                        top_k[d] += ok
-                    elif seen[i] <= lo:
-                        low_n[d] += 1
-                        low_k[d] += ok
-            if min(top_n.sum(), low_n.sum()) < 10:
+                a, b = np.quantile(seen[m], [1 / 3, 2 / 3])
+                top = m & (seen >= b)
+                bottom = m & (seen <= a) & ~top
+                high[who[top], cell[top]] = 1.0
+                low[who[bottom], cell[bottom]] = 1.0
+            if min(low.sum(), high.sum()) < 10:
                 continue
-            boot = (weight @ top_k) / np.maximum(weight @ top_n, 1) - (weight @ low_k) / np.maximum(weight @ low_n, 1)
-            out.append({"factor": name, "kind": group, "low_third": float(low_k.sum() / low_n.sum()),
-                        "high_third": float(top_k.sum() / top_n.sum()), "difference": float(top_k.sum() / top_n.sum() - low_k.sum() / low_n.sum()),
-                        "_sd": float(boot.std())})
-    from scipy.stats import norm
-
-    z = norm.ppf(1 - 0.05 / max(len(out), 1))  # 90% two-sided, over all factors together
-    for r in out:
-        sd = r.pop("_sd")
-        r["ci90_all_factors"] = [r["difference"] - z * sd, r["difference"] + z * sd]
-        r["clear"] = bool(r["ci90_all_factors"][0] > 0 or r["ci90_all_factors"][1] < 0)
-    return sorted(out, key=lambda r: -abs(r["difference"]))
+            lo, hi = rate(low), rate(high)
+            found.append({"factor": name, "kind": group, "low_third": float(lo[0]), "high_third": float(hi[0]), "difference": float(hi[0] - lo[0])})
+            null.append((hi - lo)[1:])
+    if not found:
+        return []
+    sd = np.maximum(np.std(null, axis=1), 1e-9)
+    largest = np.quantile(np.max(np.abs(null) / sd[:, None], axis=0), 0.90)
+    for r, s in zip(found, sd):
+        r["ci90_all_factors"] = [r["difference"] - largest * float(s), r["difference"] + largest * float(s)]
+        r["clear"] = bool(abs(r["difference"]) > largest * s)
+    return sorted(found, key=lambda r: -abs(r["difference"]))
 
 
 def summarise(rows: list[dict], reference: str = "nominal") -> dict[str, Any]:

@@ -1,6 +1,8 @@
 # Proposal: checks that can pass without checking anything
 
-Status: PROPOSED, 2026-12-22. Protected files are unchanged. Patch: `checker_vacuous_passes.patch` (applies with
+Status: APPLIED 2026-12-25 with Aryan's approval, in a stricter form: there are no `allow_no_files`, `allow_committed` or
+`nullable_keys` opt-outs, and `local_checkout` must still be filled in. See `knowledge/15_VERIFICATION_GATES.md`. Below is the
+original proposal of 2026-12-22, whose patch file is gone (applied with
 `git apply` to `harnesslib/checker.py` and adds `embr_harness/tests/test_checker_proposal.py`).
 Tested in a throwaway worktree: 53 harness tests pass with the patch; on the current checker 7 of the 8 new tests fail.
 The tests are rebuilt from the audit's description, not the audit's originals.

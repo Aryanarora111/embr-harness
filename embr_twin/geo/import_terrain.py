@@ -30,29 +30,8 @@ from typing import Any
 
 import numpy as np
 
+from embr_twin.geo.catalog import load_entry, names
 from embr_twin.geo.dem import DATA_DIR, encode_cm, file_sha256
-
-HERE = Path(__file__).resolve().parent
-REQUIRED = {"sources": ("id", "name", "url", "spacing_m", "surface", "vertical_datum", "licence", "attribution"),
-            "sites": ("id", "status", "bbox_wgs84", "crs", "waypoints_wgs84")}
-
-
-def load_entry(kind: str, name_or_path: str | Path) -> dict[str, Any]:
-    """Read a source or site by name (geo/<kind>/<name>.json) or from any JSON path, and check it."""
-    p = Path(name_or_path)
-    p = p if p.suffix else HERE / kind / f"{name_or_path}.json"
-    if not p.exists():
-        raise FileNotFoundError(f"no {kind[:-1]} {name_or_path!r}; known: {names(kind)}")
-    d = json.loads(p.read_text())
-    missing = [k for k in REQUIRED[kind] if k not in d]
-    if missing:
-        raise ValueError(f"{p.name} lacks {missing}")
-    return d
-
-
-def names(kind: str) -> list[str]:
-    return sorted(p.stem for p in (HERE / kind).glob("*.json"))
-
 
 def copernicus_tile(lon: float, lat: float) -> str:
     """Copernicus GLO-30 tile name covering a point (1 x 1 degree, named by its SW corner)."""

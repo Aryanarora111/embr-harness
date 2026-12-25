@@ -1,6 +1,7 @@
 """Turn a summary into something a person reads: a Markdown table and two figures. No statistics here."""
 from __future__ import annotations
 
+import calendar
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +9,8 @@ INK, MUTED, GRID, BLUE, PALE = "#191919", "#666666", "#e6e6e6", "#257de0", "#b9d
 NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_100m2.median": "How many rocks", "rocks.diameter_m.median": "Rock size",
          "logs.density_per_ha.median": "How many logs", "sensors.gnss_sigma_m": "GPS error", "rover.mass_kg": "Rover mass",
          "rover.com_height_m": "Balance point height", "rover.com_x_m": "Balance point, front-back", "rover.com_y_m": "Balance point, left-right",
-         "rover.wheel_torque_nm": "Wheel torque", "rover.motion_resistance": "Track drag", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
+         "rover.wheel_torque_nm": "Wheel torque", "rover.ixx_kg_m2": "Resistance to rolling over", "rover.iyy_kg_m2": "Resistance to pitching",
+         "rover.izz_kg_m2": "Resistance to spinning", "rover.motion_resistance": "Track drag", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
          "sensors.encoder_noise_rad": "Wheel sensor noise", "sensors.gyro_noise_rad_s": "Gyro noise", "sensors.accel_noise_m_s2": "Accelerometer noise",
@@ -38,6 +40,13 @@ def markdown(summary: dict[str, Any], titles: dict[str, str]) -> str:
     for name, o in summary["scenarios"].items():
         bad = [f"{round(v * o['counted'])} {ENDS.get(k, k)}" for k, v in (o.get("ends") or {}).items() if k != "success"]
         L.append(f"| {titles.get(name, name)} | {', '.join(bad) or 'none failed'} |")
+    if summary.get("by_month"):
+        L += ["", "| Month | Days with rain | Snow on the ground | Success over dry and wet days |", "|---|---|---|---|"]
+        for m in summary["by_month"]:
+            snow = m["snow_on_ground_share"]
+            L.append(f"| {calendar.month_abbr[m['month']]} | {100 * m['wet_share']:.0f}% | {'no readings' if snow is None else f'{100 * snow:.0f}%'} | "
+                     f"{100 * m['success']:.0f}% ({100 * m['ci90'][0]:.0f}-{100 * m['ci90'][1]:.0f}) |")
+        L += ["", "Rain and snow: records of the site's weather station. Driving on snow is not simulated, so the winter rows are too hopeful."]
     L += ["", "Middle value with a 90% range. All odds hold for this simulator, these assumed ranges and this controller; they are not measured on the real rover.", "",
           "| What moves the odds | Low third | High third | Difference (90% range, all factors at once) |", "|---|---|---|---|"]
     for r in summary["drivers"][:12]:

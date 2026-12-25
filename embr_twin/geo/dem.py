@@ -16,7 +16,7 @@ from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slo
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 DATA = DATA_DIR / "quail_ridge_cop30.npz"
-# The two terrains every checkout has; the API lists these.
+# The two terrains every checkout has. available() adds whatever else was imported.
 DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
 
 
@@ -29,6 +29,14 @@ def dataset_path(name: str | Path) -> Path:
     if not p.exists():
         raise FileNotFoundError(f"no terrain {str(name)!r}; import it with python -m embr_twin.geo.import_terrain")
     return p
+
+
+def available() -> list[str]:
+    """Names of every imported grid: the short ones first, then the stem of any other grid in embr_twin/data."""
+    known = {q.resolve() for q in DATASETS.values()}
+    grids = [m.with_name(m.name.replace(".manifest.json", ".npz")) for m in DATA_DIR.glob("*.manifest.json")
+             if "stats_m" in json.loads(m.read_text())]
+    return [*DATASETS, *sorted(q.stem for q in grids if q.exists() and q.resolve() not in known)]
 
 
 def zone_bounds(zone: str) -> tuple[float, float, float, float]:
