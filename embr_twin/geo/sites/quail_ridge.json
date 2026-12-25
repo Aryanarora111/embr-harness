@@ -72,5 +72,11 @@
       ],
       "to_basis": "South end of Country Club Drive, the first street in Quail Ridge that the trails reach (OpenStreetMap)"
     }
+  },
+  "weather": {
+    "station": "CAN01123996",
+    "station_name": "KELOWNA UBCO, 456 m, on the campus",
+    "wet_mm": 1.0,
+    "wet_basis": "ASSUMED: a day with at least 1 mm of rain or melted snow leaves the trail wet"
   }
 }

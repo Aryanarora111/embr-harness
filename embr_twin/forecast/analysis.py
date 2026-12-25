@@ -85,6 +85,21 @@ def odds(rows: list[dict]) -> dict[str, Any]:
     return out
 
 
+def by_month(rows: list[dict], weather: dict[str, Any], dry: str, wet: str) -> list[dict[str, Any]]:
+    """Chance per month: the dry and the wet scenario weighted by how often each happens. Snow is not forecast,
+    so the share of days with snow on the ground is passed on for the reader to see."""
+    use = [r for r in counted(rows) if r["scenario"] in (dry, wet)]
+    out = []
+    for month, w in weather["months"].items():
+        def chance(rs, share=w["wet_share"]):
+            parts = [[r["outcome"] == "success" for r in rs if r["scenario"] == sc] for sc in (dry, wet)]
+            return float((1 - share) * np.mean(parts[0]) + share * np.mean(parts[1])) if all(parts) else float("nan")
+        if w["wet_share"] is not None and {r["scenario"] for r in use} >= {dry, wet}:
+            out.append({"month": int(month), "wet_share": w["wet_share"], "snow_on_ground_share": w["snow_on_ground_share"],
+                        "success": chance(use), "ci90": _bootstrap(use, chance, n=300)})
+    return out
+
+
 def compare(rows: list[dict], a: str, b: str) -> dict[str, Any] | None:
     """Scenario a minus scenario b on the same rovers and seeds, in success chance."""
     ra = {(r["draw"], r["episode"]): r for r in counted(rows) if r["scenario"] == a}

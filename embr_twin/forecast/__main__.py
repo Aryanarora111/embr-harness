@@ -21,6 +21,7 @@ from pathlib import Path
 from embr_twin.forecast import analysis, report
 from embr_twin.forecast.runner import read_rows, run
 from embr_twin.forecast.study import Study
+from embr_twin.geo import import_weather
 
 WHAT = {"drive": "one autonomous 8-25 m leg", "mission": "a search mission"}
 
@@ -28,7 +29,10 @@ WHAT = {"drive": "one autonomous 8-25 m leg", "mission": "a search mission"}
 def write_report(out: Path) -> dict:
     m = json.loads((out / "manifest.json").read_text())
     titles = {k: v.get("title", k) for k, v in m["study"]["scenarios"].items()}
-    s = analysis.summarise(read_rows(out))
+    rows = read_rows(out)
+    s = analysis.summarise(rows)
+    if "weather" in m["study"]:
+        s["by_month"] = analysis.by_month(rows, import_weather.load(m["study"]["site"]), **m["study"]["weather"])
     (out / "summary.json").write_text(json.dumps(s, indent=1) + "\n")
     head = (f"# Forecast {m['study']['name']}: {WHAT.get(m['task'], m['task'])}\n\nController `{m['policy']}`, code `{m['code_sha256'][:12]}` (checkout `{m['git']}`), "
             f"rover budget `{m['rover_budget']['name']}`, world `{m['prior']['name']}`.\n\n")

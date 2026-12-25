@@ -24,7 +24,7 @@ from embr_twin.scene.priors import ScenePrior
 
 STUDIES = Path(__file__).resolve().parent / "studies"
 EPISODES_PER_DRAW_MAX = 1000
-KEYS = {"name", "status", "summary", "site", "prior", "rover_budget", "seed_base", "leg", "prior_set", "hold_per_draw", "unknowns", "scenarios"}
+KEYS = {"name", "status", "summary", "site", "weather", "prior", "rover_budget", "seed_base", "leg", "prior_set", "hold_per_draw", "unknowns", "scenarios"}
 
 
 def set_path(tree: dict, path: str, value: Any) -> None:

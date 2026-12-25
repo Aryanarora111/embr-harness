@@ -3,6 +3,7 @@
  "status": "ESTIMATED",
  "summary": "Scenario odds for the current EMBR body in the campus-to-Quail-Ridge corridor. Outer loop: things that have one true value nobody has measured yet (the rover, average friction, how rocky the site is, sensor quality). Inner loop: things that differ from place to place (where you start, each rock, each log).",
  "site": "quail_ridge",
+ "weather": {"dry": "nominal", "wet": "slippery"},
  "prior": "quail_ridge_corridor_v2",
  "rover_budget": "embr_cad_v1",
  "seed_base": 9100000,

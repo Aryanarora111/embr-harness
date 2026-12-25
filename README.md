@@ -60,7 +60,7 @@ python -m embr_twin.rover.endurance                            # driving range p
 ```
 The odds hold for the simulator and its assumed ranges, not for the real rover, which nobody has weighed yet.
 To change something, edit a data file: parts and masses in `embr_twin/rover/budgets/`, scenarios in
-`embr_twin/forecast/studies/`, elevation sources in `embr_twin/geo/sources/`, places in `embr_twin/geo/sites/`.
+`embr_twin/forecast/studies/`, places and data sources in `embr_twin/geo/` ([which open data, why, and how to swap it](embr_twin/geo/README.md)).
 A trained policy is scored on the same rovers and places with `--policy path/to/model.zip`, then
 `python -m embr_twin.forecast compare A B`.
 

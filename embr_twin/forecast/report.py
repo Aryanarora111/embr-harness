@@ -1,6 +1,7 @@
 """Turn a summary into something a person reads: a Markdown table and two figures. No statistics here."""
 from __future__ import annotations
 
+import calendar
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,13 @@ def markdown(summary: dict[str, Any], titles: dict[str, str]) -> str:
     for name, o in summary["scenarios"].items():
         bad = [f"{round(v * o['counted'])} {ENDS.get(k, k)}" for k, v in (o.get("ends") or {}).items() if k != "success"]
         L.append(f"| {titles.get(name, name)} | {', '.join(bad) or 'none failed'} |")
+    if summary.get("by_month"):
+        L += ["", "| Month | Days with rain | Snow on the ground | Success over dry and wet days |", "|---|---|---|---|"]
+        for m in summary["by_month"]:
+            snow = m["snow_on_ground_share"]
+            L.append(f"| {calendar.month_abbr[m['month']]} | {100 * m['wet_share']:.0f}% | {'no readings' if snow is None else f'{100 * snow:.0f}%'} | "
+                     f"{100 * m['success']:.0f}% ({100 * m['ci90'][0]:.0f}-{100 * m['ci90'][1]:.0f}) |")
+        L += ["", "Rain and snow: records of the site's weather station. Driving on snow is not simulated, so the winter rows are too hopeful."]
     L += ["", "Middle value with a 90% range. All odds hold for this simulator, these assumed ranges and this controller; they are not measured on the real rover.", "",
           "| What moves the odds | Low third | High third | Difference (90% range, all factors at once) |", "|---|---|---|---|"]
     for r in summary["drivers"][:12]:
