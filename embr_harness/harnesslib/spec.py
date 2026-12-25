@@ -1,6 +1,7 @@
 """Load and validate the protected gate specification (embr_harness/spec/gates.json)."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -14,8 +15,10 @@ GATE_KEYS = {
 }
 CHECK_KEYS = {
     "id", "type", "cmd", "cwd", "timeout_s", "expect_exit", "metrics_file", "thresholds",
-    "paths", "json_keys", "min_passed", "max_failed", "glob", "pattern", "allow_files", "min_matches", "env",
+    "paths", "json_keys", "may_be_empty", "json_types", "json_patterns", "min_passed", "max_failed", "max_skipped",
+    "glob", "pattern", "allow_files", "min_matches", "env",
 }
+JSON_TYPES = {"object": dict, "array": list, "string": str, "number": (int, float), "boolean": bool}
 
 
 def load_spec(root: Path) -> dict[str, Any]:
@@ -33,6 +36,32 @@ def gate_map(spec: dict) -> dict[str, dict]:
 def gate_hash(gate: dict) -> str:
     """Hash of the acceptance definition. Any edit to a gate's checks reopens it."""
     return sha256_bytes(canonical_json(gate))
+
+
+def _at_least_one(v: Any) -> bool:
+    return type(v) is int and v >= 1
+
+
+def _regex_errors(pattern: str) -> list[str]:
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        return [f"bad pattern {pattern!r}: {exc}"]
+    return []
+
+
+def _json_rule_errors(c: dict) -> list[str]:
+    """The optional JSON rules must name a key that json_keys requires, or they would never be applied."""
+    errs = []
+    keys = set(c.get("json_keys", []))
+    for rule in ("may_be_empty", "json_types", "json_patterns"):
+        extra = set(c.get(rule, [])) - keys
+        if extra:
+            errs.append(f"{rule} names keys missing from json_keys: {sorted(extra)}")
+    errs += [f"unknown JSON type {t!r}" for t in c.get("json_types", {}).values() if t not in JSON_TYPES]
+    for pattern in c.get("json_patterns", {}).values():
+        errs += _regex_errors(pattern)
+    return errs
 
 
 def validate_spec(spec: Any) -> list[str]:
@@ -64,6 +93,11 @@ def validate_spec(spec: Any) -> list[str]:
             errs.append(f"{gid}: depends_on must be list")
         if not isinstance(g.get("priority", 0), int):
             errs.append(f"{gid}: priority must be int")
+        if g.get("target_only"):
+            if not g.get("depends_on") or g.get("checks"):
+                errs.append(f"{gid}: a target_only gate needs dependencies and no checks (its checks are never run)")
+        elif not g.get("inputs"):
+            errs.append(f"{gid}: needs inputs, or no code change could ever reopen it")
         checks = g.get("checks", [])
         if not isinstance(checks, list):
             errs.append(f"{gid}: checks must be list")
@@ -91,14 +125,22 @@ def validate_spec(spec: Any) -> list[str]:
                     errs.append(f"{gid}/{cid}: metrics needs metrics_file and non-empty thresholds")
                 else:
                     for k, rule in th.items():
-                        if not isinstance(rule, dict) or not set(rule) <= {"min", "max", "eq"} or not rule:
+                        if (not isinstance(rule, dict) or not set(rule) <= {"min", "max", "eq"} or not rule
+                                or None in rule.values()):
                             errs.append(f"{gid}/{cid}: bad threshold rule for {k}")
-            if t == "pytest" and not isinstance(c.get("min_passed"), int):
-                errs.append(f"{gid}/{cid}: pytest needs integer min_passed")
+            if t == "pytest" and not _at_least_one(c.get("min_passed")):
+                errs.append(f"{gid}/{cid}: pytest needs integer min_passed >= 1")
+            if t == "require_regex" and not _at_least_one(c.get("min_matches", 1)):
+                errs.append(f"{gid}/{cid}: min_matches must be an integer >= 1")
             if t == "files" and not c.get("paths"):
                 errs.append(f"{gid}/{cid}: files needs paths")
-            if t in {"forbid_regex", "require_regex"} and not (c.get("glob") and c.get("pattern")):
-                errs.append(f"{gid}/{cid}: regex check needs glob and pattern")
+            if t == "files":
+                errs += [f"{gid}/{cid}: {e}" for e in _json_rule_errors(c)]
+            if t in {"forbid_regex", "require_regex"}:
+                if not (c.get("glob") and c.get("pattern")):
+                    errs.append(f"{gid}/{cid}: regex check needs glob and pattern")
+                else:
+                    errs += [f"{gid}/{cid}: {e}" for e in _regex_errors(c["pattern"])]
     for g in gates:
         for d in g.get("depends_on", []):
             if d not in ids:

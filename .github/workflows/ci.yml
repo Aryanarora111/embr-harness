@@ -67,9 +67,11 @@ jobs:
           git switch -c embr/v5-ci
           python ../kit/install_v5.py --repo . --apply | tee install.log
           grep -q " 0 conflicts" install.log
-      - name: Harness checks inside the rover repo
+      - name: Harness checks inside the rover repo, with a rehearsal of the headless loop on the real R1 checks
         working-directory: rover
-        run: embr_harness/ci_check.sh
+        run: |
+          git add -A && git -c user.name=ci -c user.email=ci@localhost commit -q -m "Install V5"  # the loop checks commits
+          embr_harness/ci_check.sh
       - name: Upstream rover test suite
         working-directory: rover/embr_autonomy/simulation/mujoco
         run: PYTHONPATH=$PWD/src python -m pytest -q
