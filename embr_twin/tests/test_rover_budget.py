@@ -72,3 +72,24 @@ def test_other_rovers_are_untouched_afterwards():
 
     m = TerrainSim(ramp(0.0), rover=RoverConfig.load("upstream_default")).sim.model
     assert m.body_mass[int(m.body("root").id)] == pytest.approx(4.0)
+
+
+def test_parked_rover_holds_on_a_slope():
+    """The first forecast campaign was discarded because parked rovers crept at 4-5 cm/s."""
+    pytest.importorskip("embr_local_sim")
+    from embr_twin.checks.rover_traces import ramp
+    from embr_twin.control.drive_loop import DriveLoop
+    from embr_twin.sim.terrain_sim import TerrainSim
+
+    ts = TerrainSim(ramp(12.0), rover=RoverBudget.load().nominal().config, extra_overrides={"floor_friction": (0.6, 0.005, 0.0001)})
+    drag = [ts.sim.model.dof_frictionloss[ts.sim.model.joint(n).dofadr[0]] for n in
+            ("front_left_maxon", "front_right_maxon", "rear_left_maxon", "rear_right_maxon")]
+    assert min(drag) > 1.0
+    for yaw in (0.0, np.pi / 4, np.pi / 2):  # along, diagonal, across
+        ts.reset(yaw=yaw)
+        loop = DriveLoop(ts.params)  # upstream's wheel loop has no integral term, so alone it rolls slowly
+        a = np.array(ts.sim.snapshot()[0].root_pos)
+        for _ in range(250):
+            ts.sim.drive(*loop.step(0.0, 0.0, ts.sim.snapshot()[1], 0.02), source="test")
+            b = np.array(ts.sim.step_control_tick().root_pos)
+        assert np.linalg.norm(b - a) / 5.0 < 0.01, yaw

@@ -21,6 +21,8 @@ def test_every_prior_parameter_says_how_to_estimate_it():
         assert spec["status"] in {"ASSUMED", "MEASURED", "MIXED"}
         for group in ("terrain_error", "trees", "rocks"):
             for key, p in spec[group].items():
+                if key == "inventory":  # a data set with its own manifest, not a parameter
+                    continue
                 assert "dist" in p, (group, key)
                 if p["dist"] != "fixed" and group != "logs":
                     assert "basis" in p, (group, key)

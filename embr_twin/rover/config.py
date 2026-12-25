@@ -56,6 +56,8 @@ class RoverConfig:
     inertial: dict[str, Any] | None = None    # {"com_m": [x, y, z], "inertia_kg_m2": [xx, yy, zz, xy, xz, yz]} of the
     #                                           chassis (everything but the rollers) about its COM, body frame.
     #                                           None: upstream's box at the body origin. Needs chassis_mass_kg.
+    wheel_drag_nm: float | None = None        # dry friction on each wheel axle: belt, bearings, gearbox, soft ground
+    friction_impratio: float | None = None    # firmer simulated grip (elliptic cone); None = upstream's contacts
     notes: str = ""
     extra_overrides: dict[str, Any] = field(default_factory=dict)
 

@@ -23,6 +23,7 @@ from embr_twin.distributions import draw
 from embr_twin.rover.config import DrivetrainSpec, RoverConfig
 
 BUDGETS = Path(__file__).resolve().parent / "budgets"
+FRICTION_IMPRATIO = 10.0  # numerical, not a rover property: parked creep barely falls above this
 
 
 @dataclass(frozen=True)
@@ -68,19 +69,22 @@ class RoverBudget:
         """Middle of every range, parts exactly where the CAD puts them."""
         return self._build(_midpoint, lambda part, n: np.zeros((n, 3)), f"{self.name}_nominal")
 
-    def sample(self, rng: np.random.Generator, label: str = "draw") -> RoverDraw:
+    def sample(self, rng: np.random.Generator, label: str = "draw", extra_parts=()) -> RoverDraw:
+        """One random rover. `extra_parts` (payload) come last, so they do not change the rest of the draw."""
         # The offset is shared by equal parts: a wrong mounting place is wrong on both sides.
         def shift(part, n):
             d = np.tile(rng.normal(0.0, part["position_sd_m"], 3), (n, 1))
             if n > 1:
                 d[:, 1] = 0.0  # mirrored parts stay mirrored
             return d
-        return self._build(lambda s: draw(s, rng), shift, f"{self.name}_{label}")
+        return self._build(lambda s: draw(s, rng), shift, f"{self.name}_{label}", extra_parts)
 
-    def _build(self, value, shift, name: str) -> RoverDraw:
+    def _build(self, value, shift, name: str, extra_parts=()) -> RoverDraw:
         s, roller = self.spec, self.spec["rollers"]["part"]
         chassis, everything, roller_mass, part_mass = [], [], 0.0, {}
-        for part in s["parts"]:
+
+        def add(part: dict) -> None:
+            nonlocal roller_mass
             at = np.asarray(part["at_m"], dtype=float)
             if "mass_kg" in part:
                 m = value(part["mass_kg"])
@@ -88,18 +92,25 @@ class RoverBudget:
                 m = value(part["density_kg_m3"]) * value(part["volume_m3"])
             items = [(m, c, _shape_inertia(part["shape"], m, part["size_m"])) for c in at + shift(part, len(at))]
             part_mass[part["name"]] = m * len(at)
-            everything += items
+            everything.extend(items)
             if part["name"] == roller:
                 roller_mass = m
             else:
-                chassis += items
+                chassis.extend(items)
+
+        for part in s["parts"]:
+            add(part)
+        d, b = s["drivetrain"], s["battery"]
+        eff, derate = value(d["gear_efficiency"]), value(d["torque_derating"])
+        capacity, usable, speed = value(b["cell_capacity_ah"]), value(b["usable_fraction"]), value(s["max_speed_cap_m_s"])
+        resistance = value(s["motion_resistance"])
+        for part in extra_parts:
+            add(part)
         mass, com, tensor = combine(chassis)
         ok, why = inertia_valid(tensor)
         if not ok:
             raise ValueError(f"{name}: {why}")
         total, com_all, _ = combine(everything)
-        d = s["drivetrain"]
-        eff, derate = value(d["gear_efficiency"]), value(d["torque_derating"])
         dt = DrivetrainSpec(d["motor_torque_nm"] * derate, d["motor_speed_rad_s"], d["gear_ratio"], eff,
                             d["gear_torque_limit_nm"], source=f"budget {self.name}")
         # What turns with a simulated roller: both pod wheels, the belt, and the rotor through the gear.
@@ -108,13 +119,14 @@ class RoverBudget:
         spin = (0.5 * roller_mass * r * r + 0.5 * part_mass["track_wheels_inner"] / n["track_wheels_inner"] * r * r
                 + part_mass["track_belts"] / n["track_belts"] * r * r
                 + d["rotor_inertia_kg_m2"] * d["gear_ratio"] ** 2)
-        b = s["battery"]
-        energy = b["cells"] * b["cell_voltage_v"] * value(b["cell_capacity_ah"])
+        energy = b["cells"] * b["cell_voltage_v"] * capacity
         ixx, iyy, izz = np.diag(tensor)
         cfg = RoverConfig(
-            name=name, drivetrain=dt, chassis_mass_kg=round(mass, 6), max_speed_cap_m_s=value(s["max_speed_cap_m_s"]),
+            name=name, drivetrain=dt, chassis_mass_kg=round(mass, 6), max_speed_cap_m_s=speed,
             inertial={"com_m": [float(v) for v in com],
                       "inertia_kg_m2": [float(v) for v in (ixx, iyy, izz, tensor[0, 1], tensor[0, 2], tensor[1, 2])]},
+            wheel_drag_nm=float(resistance * total * 9.80665 * r / 4),
+            friction_impratio=FRICTION_IMPRATIO,
             extra_overrides={"wheel_mass": float(roller_mass),
                              "rotor_inertia_scale": float(spin / (0.5 * roller_mass * r * r))},
             notes=f"ESTIMATED from budget {self.name}; nothing was weighed.")
@@ -122,8 +134,8 @@ class RoverBudget:
         height = float(com_all[2]) + r  # above the ground, on the simulated rollers
         facts = {"mass_kg": float(total), "com_x_m": float(com_all[0]), "com_y_m": float(com_all[1]),
                  "com_height_m": height, "ixx_kg_m2": float(ixx), "iyy_kg_m2": float(iyy), "izz_kg_m2": float(izz),
-                 "wheel_torque_nm": dt.wheel_torque_nm(), "battery_wh": energy,
-                 "battery_usable_wh": energy * value(b["usable_fraction"]),
+                 "wheel_torque_nm": dt.wheel_torque_nm(), "motion_resistance": resistance, "battery_wh": energy,
+                 "battery_usable_wh": energy * usable,
                  "static_tip_side_deg": math.degrees(math.atan2(half_w - abs(com_all[1]), height)),
                  "static_tip_front_deg": math.degrees(math.atan2(half_l - abs(com_all[0]), height))}
         facts.update({f"part_{k}_kg": float(v) for k, v in part_mass.items()})

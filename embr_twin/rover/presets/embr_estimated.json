@@ -27,6 +27,8 @@
       0.0
     ]
   },
+  "wheel_drag_nm": 1.7911616777672603,
+  "friction_impratio": 10.0,
   "notes": "ESTIMATED, nothing weighed: middle of every range in rover/budgets/embr_cad_v1.json (about 50 kg). Regenerate with python -m embr_twin.rover.budget --nominal.",
   "extra_overrides": {
     "wheel_mass": 0.88,

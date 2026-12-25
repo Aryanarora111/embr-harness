@@ -87,7 +87,7 @@ def test_hybrid_switches_to_classical_near_obstacles():
 
 
 def test_tile_naming():
-    from embr_twin.geo.build_dem import tile_for
+    from embr_twin.geo.import_terrain import copernicus_tile as tile_for
 
     assert tile_for(-119.37, 49.94) == "Copernicus_DSM_COG_10_N49_00_W120_00_DEM"
     assert tile_for(10.5, -0.5) == "Copernicus_DSM_COG_10_S01_00_E010_00_DEM"

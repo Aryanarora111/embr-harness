@@ -1,0 +1,12 @@
+{
+  "id": "cop30",
+  "name": "Copernicus DEM GLO-30 (DSM)",
+  "url": "https://copernicus-dem-30m.s3.amazonaws.com/{tile}/{tile}.tif",
+  "tiles": "copernicus_1deg",
+  "spacing_m": 10.0,
+  "surface": "DSM (includes buildings and canopy)",
+  "vertical_datum": "EGM2008",
+  "licence": "Copernicus DEM licence (free, attribution required)",
+  "attribution": "Contains Copernicus DEM GLO-30 data. Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "limits": "About 30 m resolution: corridor-scale slopes only."
+}

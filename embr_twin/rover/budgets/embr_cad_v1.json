@@ -1002,5 +1002,12 @@
   "https://www.maxongroup.com/maxon/view/product/control/4-Q-Servokontroller/783734",
   "embr_harness/spec/parameter_registry.seed.json",
   "EMBR-AutoBot@b5c751fd:embr_autonomy/simulation/mujoco/src/embr_local_sim/bundled/assets/"
- ]
+ ],
+ "motion_resistance": {
+  "dist": "uniform",
+  "low": 0.08,
+  "high": 0.25,
+  "basis": "ASSUMED: ground and belt losses of a small tracked vehicle on grass and soil, as a fraction of its weight. Also slows and holds the simulated wheels",
+  "estimate_by": "tow the rover with the drives open and read a luggage scale"
+ }
 }

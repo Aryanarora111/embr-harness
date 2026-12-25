@@ -21,7 +21,7 @@ only when `harness.py verify` re-runs its checks on the Mac and signs it (CONSTI
 | sensors | BUILT | Upstream IMU, encoders, 2D lidar, thermal; GNSS model + odometry fusion (`rl/estimator.py`); obs are sensor-only (test). |
 | safety | BUILT | `rl/safety.py` filters every command in the env, API and viewer; sensor faults and e-stop latch (test_authority). |
 | classical | BUILT | Local planner on lidar and odometry: 38/50 held-out drives (95% CI 0.63-0.86), was 27/50. |
-| geo_reuse | BUILT | `build_dem --bbox --crs --name` imports any single-tile region (mosaics not yet). |
+| geo_reuse | BUILT | `geo/import_terrain.py`: any source file x any site file, multi-tile mosaics included. |
 | corridor_visual | PARTIAL | AOI map + 1:50 overview in the viewer. Route line not digitised (waypoints ESTIMATED) = BLOCKED on route source. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |
 | scenario_lab | BUILT | Versioned, seeded scene priors: terrain error, trees, rocks (movable/anchored), logs, blocked trail, low traction, hotspots, sensor noise. |
@@ -58,7 +58,7 @@ B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 | Goal (B1 s.2) | Status | Where / what is missing |
 |---|---|---|
 | Reconstruct real terrain | BUILT | 1 m bare-earth lidar DTM and Copernicus 30 m DSM at Quail Ridge (`embr_twin/geo`). |
-| Import other mountains/regions via a reusable pipeline | BUILT (single tile) | `build_dem --bbox --crs --name`; multi-tile mosaics not yet. |
+| Import other mountains/regions via a reusable pipeline | BUILT | `geo/import_terrain.py` (`--source`, `--bbox`, `--crs`, `--name`; or `--file` for any GeoTIFF), multi-tile mosaics included. |
 | Simulate the actual EMBR rover in MuJoCo | BUILT | Upstream CAD rover unchanged; mass/COM provisional. |
 | Manually drive uphill, downhill, uneven terrain | BUILT | Manual mode + e-stop in the viewer and API; slope traces in `checks/rover_traces.py`. |
 | Run classical and learned controllers | PARTIAL | Classical runs; PPO/SAC/hybrid train (smoke in CI). Competent policies need the Mac run. |
