@@ -3,6 +3,7 @@
 _Last updated: 2026-12-22, cloud, audit fixes (not the Mac)._
 
 ## Where things stand
+- Harness, loop and how to continue on another account: `embr_harness/state/handoffs/2026-12-25_harness_loop.md`.
 - Details, results and commands: `embr_harness/state/handoffs/2026-12-22_audit_fixes.md`. No gate is signed.
 - The rover starts on its wheels, drives with a sensor-only planner, and runs a blind three-hotspot search mission.
 - Held-out drives 38/50 (was 27/50). Held-out missions 8/12 (maxon_limited_2nm) and 7/12 (upstream_default), below the 70% gate; position error is the cause.
