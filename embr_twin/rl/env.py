@@ -45,6 +45,7 @@ from embr_twin.rl.safety import SafetyInput, SafetySupervisor, scan_fault
 from embr_twin.sensors.frames import roll_pitch
 from embr_twin.sensors.gnss import GnssReceiver
 from embr_twin.rover.config import RoverConfig
+from embr_twin.sim import fast_tick
 from embr_twin.sim.terrain_sim import TerrainSim
 
 # "Stuck" (a metric, never seen by the policy): less than this net displacement over this window
@@ -85,6 +86,7 @@ class EnvConfig:
     gnss: bool = True  # False: odometry-only dead reckoning
     gnss_sigma_m: float = 1.0  # used when the scene prior gives none
     drive_loop: bool = True  # integral speed loop (control/drive_loop.py); False: upstream P-only loop
+    fast_ticks: bool = False  # training speed-up without thermal readings (sim/fast_tick.py); same physics
 
 
 class QuailRidgeNavEnv(gym.Env):
@@ -177,6 +179,10 @@ class QuailRidgeNavEnv(gym.Env):
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
         else:
             self._tsim.set_patch(truth)
+        if self.cfg.fast_ticks:
+            if self.cfg.task != "goal":
+                raise ValueError("fast_ticks has no thermal readings; use it for goal driving only")
+            fast_tick.enable(self._tsim.sim)
         if self.scene is not None and self.scene.sensor_noise:
             sm = self._tsim.sim.sensors
             sm.encoder_noise_std = self.scene.sensor_noise.get("encoder_noise_rad", 0.0)
