@@ -22,7 +22,7 @@ export function Published({ f }: { f: PublishedForecast }) {
           const c = Array.isArray(r.ci90.value) ? (r.ci90.value as number[]) : null;
           return (
             <div key={r.name} className="orow">
-              <span className="olabel">{r.title}</span>
+              <span className="olabel" data-id>{r.title}</span>
               <div className="obars">{[0, 25, 50, 75, 100].map((v) => <u key={v} style={{ left: `${v}%` }} />)}
                 <div className="obar" aria-label={`${r.title}: ${percent(r.success)}, range ${percent(r.ci90)}`}><b className="s0" style={{ width: `${100 * (num(r.success) ?? 0)}%` }} />
                   {c && <em style={{ left: `${100 * c[0]}%`, width: `${100 * (c[1] - c[0])}%` }} />}</div></div>
@@ -31,11 +31,11 @@ export function Published({ f }: { f: PublishedForecast }) {
           );
         })}
       </div>
-      <table className="wide"><thead><tr><th>Scenario</th><th className="r">90% range</th><th className="r">Hits something</th><th className="r">Stuck at some point</th><th className="r">Against a dry day</th><th className="r">Drives</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r.name}><td>{r.title}</td><td className="r"><Num e={r.ci90} as="percent" /></td><td className="r"><Num e={r.collision} as="percent" /></td>
+      <table className="wide"><thead><tr><th>Scenario</th><th className="r" data-id>90% range</th><th className="r">Hits something</th><th className="r">Stuck at some point</th><th className="r">Against a dry day</th><th className="r">Drives</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.name}><td data-id>{r.title}</td><td className="r"><Num e={r.ci90} as="percent" /></td><td className="r"><Num e={r.collision} as="percent" /></td>
           <td className="r"><Num e={r.got_stuck} as="percent" /></td><td className="r">{r.against_nominal.value === null ? '' : <Num e={r.against_nominal} as="percent" />}</td><td className="r"><Num e={r.episodes} /></td></tr>)}</tbody></table>
       {f.drivers.length > 0 && <><h3>What moves the odds most</h3>
-        <table className="wide"><thead><tr><th>From its low third to its high third</th><th className="r">Change in success</th><th className="r">90% range</th></tr></thead>
+        <table className="wide"><thead><tr><th>From its low third to its high third</th><th className="r">Change in success</th><th className="r" data-id>90% range</th></tr></thead>
           <tbody>{f.drivers.map((d) => <tr key={d.name}><td>{d.name}</td><td className="r"><Num e={d.difference} as="percent" /></td><td className="r"><Num e={d.ci90} as="percent" /></td></tr>)}</tbody></table></>}
       <blockquote data-id>{f.note}</blockquote>
     </article>

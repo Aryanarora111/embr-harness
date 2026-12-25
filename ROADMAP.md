@@ -10,14 +10,15 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | ~~A1~~ | Done 2026-12-25: turning on steep slopes. The pods of a side now turn separately (`control/pods.py`), if the rover allows it (`independent_pods` in the rover budget). Same 72 drives: 50 succeeded before, 58 after | Left: ask the electrical team whether the four motors take separate speeds | |
 | ~~A2~~ | Done 2026-12-25: the emergency stop holds, 2 cm in 10 s on 20 degrees (was 60 cm). Assumes the stop keeps the drives powered | Left: ask whether the real stop cuts motor power; then the rover needs a brake | |
 | A2b | Wet ground: with friction 0.2 to 0.35 the rover slides off slopes of the same steepness, whatever it does. The planner should refuse such places instead of trying | `autonomy/planner.py`: slope limit from the friction it experiences; scenario `slippery` | Fewer `left_patch` and `no_progress` ends |
-| A3 | Mission on the 50 kg rover: tune on development worlds only | `python -m embr_twin mission --seeds 12 --seed-base 3100000 --out runs/missions/dev` (about 10 min per 3 missions) | At least 10 of 12 on development worlds |
+| ~~A3~~ | Done 2026-12-25: mission on the 50 kg rover, 11 of 12 development worlds, all 36 hot spots found, none registered twice (`--seed-base 3100000`) | Left: the one failure (3100009) ran out of time on the way home, see A3b | |
+| A3b | Going home takes too long in some worlds: 3100009 with the 50 kg rover, and 3100002 without heat with the light `maxon_limited_2nm` | `mission/executive.py` `_return`, `autonomy/planner.py` | Both come home, and the 12 development worlds stay at 11 or better |
 | A4 | Track contact: the simulated rover stands on its four outer wheels, not on the full tracks. It likely understates grip in turns | `embr_harness/knowledge/06_MECHANICAL_AND_PHYSICS.md`; needs a drive log or a pull test to settle | Turn rate in simulation matches a measured one |
 
 ## B. Just run it
 | # | Run | Time | Good result |
 |---|---|---|---|
 | B1 | `python -m embr_twin forecast run --out runs/forecast/qr1_new` then `report`, then `compare` with the committed run ([how](embr_harness/state/handoffs/2026-12-24_forecast.md)) | 90 min | Better than the committed run on dry and steep ground |
-| B2 | `python -m embr_twin forecast run --study quail_ridge_trail_v1 --out runs/forecast/trail_v1` | 90 min | Better than B1: Pine Trail is mostly under 7 degrees |
+| ~~B2~~ | Done 2026-12-25: Pine Trail odds, 600 drives, dry day 83% (77-89): `docs/forecasts/quail_ridge_trail_v1/report.md` | | |
 | B3 | `python -m embr_twin train --recipe proof` | under 1 h | Finishes with a leaderboard; the score does not matter |
 | B4 | `python -m embr_twin train --recipe quail_ridge`, in its own git worktree ([signs to watch](embr_harness/state/handoffs/2026-12-24_policy_training.md)) | 10-12 h | The leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |

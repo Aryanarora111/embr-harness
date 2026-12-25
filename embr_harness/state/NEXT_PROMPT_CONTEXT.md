@@ -6,14 +6,14 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 - The whole chain runs headless and connected: `python -m embr_twin check` (7 of 7 steps, about 2.5 minutes). Dashboard: `./run_demo.sh`.
 - Defaults (`embr_twin/defaults.py`): rover `embr_estimated` (about 50 kg, from the CAD, nothing weighed), world `quail_ridge_corridor_v2`.
 - Turning on slopes and the emergency stop were fixed on 2026-12-25: 58 of 72 paired drives succeed, 50 before.
-- Forecast from before that fix (interim, 1058 of 1440 drives): dry day 79% (70-86), steep 56%, slippery 55%, weak motors 3%.
-- Mission: 39 of 39 development worlds with the old light rovers. Not yet measured on the 50 kg rover, and not on unseen worlds. Last held-out result: 8/12 and 7/12 (2026-12-22).
+- Odds for one 8-25 m drive on Pine Trail with the slope fix (`docs/forecasts/quail_ridge_trail_v1`, 600 drives): dry day 83% (90% range 77-89), log across the way 67%, wet 72%, poor GPS 73%. The wider area (`quail_ridge_v1_drive`, 1,440 drives) is from before that fix: dry 79%, steep 55%, wet 53%, weak motors 2%.
+- Mission: 11 of 12 development worlds with the 50 kg rover (2026-12-25), all 36 hot spots found. Claim on unseen worlds 7,000,000+: running, see ROADMAP.md B7. Older held-out result with the light rovers: 8/12 and 7/12.
 - Training pipeline works end to end. The long run is not done and there is no released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
 ## Next 3 actions
 1. ROADMAP.md B1, B3, B4: new odds and the long training run.
-2. ROADMAP.md A3 and B7: the mission on the 50 kg rover; then A2b.
+2. ROADMAP.md A3b (coming home takes too long in some worlds), then A2b.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 
 ## Read before touching

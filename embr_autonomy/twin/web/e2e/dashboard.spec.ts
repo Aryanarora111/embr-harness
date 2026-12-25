@@ -124,7 +124,9 @@ test('without a backend the page never shows sample data', async ({ page }) => {
 test('keyboard takes over, drives, and stops on release @manual', async ({ page }) => {
   const id = await begin(page);
   await expect.poll(async () => (await state(page.request, id)).values.speed.value, { timeout: 30_000 }).toBeGreaterThan(0.15);
-  await page.getByRole('radio', { name: 'Manual' }).check();
+  // The page shows who drives only once the server confirms it, so wait for that instead of expecting it at once.
+  await page.getByRole('radio', { name: 'Manual' }).click();
+  await expect(page.getByRole('radio', { name: 'Manual' })).toBeChecked({ timeout: 10_000 });
   await expect(page.getByTestId('drive-pad')).toBeVisible();
   const a = await state(page.request, id);
   await page.keyboard.down('KeyS');
@@ -202,7 +204,8 @@ test('a scenario can be changed, saved and started', async ({ page }) => {
   await expect(page.getByTestId('validation')).not.toHaveText('Valid');
   await page.getByTestId('scenario-id').fill('e2e-drive');
   await page.getByTestId('scenario-title').fill('Drive past a rock');
-  await page.locator('.map svg').first().click({ position: { x: 520, y: 260 } });
+  const area = (await page.locator('.map svg').first().boundingBox())!;
+  await page.locator('.map svg').first().click({ position: { x: 0.5 * area.width, y: 0.6 * area.height } });
   await page.getByRole('button', { name: 'Rock', exact: true }).click();
   await page.locator('.map svg').nth(1).click({ position: { x: 430, y: 380 } });
   await expect(page.getByTestId('validation')).toHaveText('Valid');
