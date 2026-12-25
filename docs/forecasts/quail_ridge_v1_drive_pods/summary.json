@@ -1,0 +1,1121 @@
+{
+ "scenarios": {
+  "nominal": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 97,
+   "success": {
+    "average_p05_p50_p95": [
+     0.7274999999999999,
+     0.8025,
+     0.8674999999999999
+    ],
+    "one_rover_p05_p50_p95": [
+     0.19994070603020989,
+     0.9194415395012646,
+     0.999998454301633
+    ]
+   },
+   "ends": {
+    "success": 0.8083333333333333,
+    "no_progress": 0.18333333333333332,
+    "slid_at_start": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 15,
+     "average_p05_p50_p95": [
+      0.08750000000000001,
+      0.1325,
+      0.1925
+     ],
+     "one_rover_p05_p50_p95": [
+      0.008670816602762164,
+      0.11900792074070053,
+      0.33624091579952026
+     ]
+    },
+    "got_stuck": {
+     "count": 35,
+     "average_p05_p50_p95": [
+      0.2275,
+      0.2975,
+      0.3725
+     ],
+     "one_rover_p05_p50_p95": [
+      0.021752719804289472,
+      0.27277582309808457,
+      0.693167186052203
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    34.95999999999996,
+    61.00000000000033,
+    96.28000000000084
+   ],
+   "failures_per_km": {
+    "value": 11.000718218025106,
+    "ci90": [
+     6.91838695401487,
+     14.78456729702626
+    ]
+   }
+  },
+  "blocked_trail": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 84,
+   "success": {
+    "average_p05_p50_p95": [
+     0.6174999999999999,
+     0.6975,
+     0.7675
+    ],
+    "one_rover_p05_p50_p95": [
+     0.26501516175182405,
+     0.7266723037458152,
+     0.9861016101898921
+    ]
+   },
+   "ends": {
+    "success": 0.7,
+    "no_progress": 0.2833333333333333,
+    "slid_at_start": 0.008333333333333333,
+    "could_not_move": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 33,
+     "average_p05_p50_p95": [
+      0.2175,
+      0.28250000000000003,
+      0.35250000000000004
+     ],
+     "one_rover_p05_p50_p95": [
+      0.0684422649236561,
+      0.27011611915947215,
+      0.5390637248058032
+     ]
+    },
+    "got_stuck": {
+     "count": 56,
+     "average_p05_p50_p95": [
+      0.3925,
+      0.4675,
+      0.5425
+     ],
+     "one_rover_p05_p50_p95": [
+      0.19229404546571677,
+      0.4644028134799051,
+      0.7564779805817874
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    55.380000000000244,
+    77.40000000000056,
+    106.34000000000098
+   ],
+   "failures_per_km": {
+    "value": 17.21851547169147,
+    "ci90": [
+     12.997632538738255,
+     21.68606275223728
+    ]
+   }
+  },
+  "deadfall": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 100,
+   "success": {
+    "average_p05_p50_p95": [
+     0.7575,
+     0.8275,
+     0.8825
+    ],
+    "one_rover_p05_p50_p95": [
+     0.4552548706910029,
+     0.8707657384867185,
+     0.9990445122265801
+    ]
+   },
+   "ends": {
+    "success": 0.8333333333333334,
+    "no_progress": 0.15,
+    "timeout": 0.008333333333333333,
+    "slid_at_start": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 16,
+     "average_p05_p50_p95": [
+      0.0925,
+      0.14250000000000002,
+      0.2025
+     ],
+     "one_rover_p05_p50_p95": [
+      0.002595385758850778,
+      0.11952924758552039,
+      0.4042525124588012
+     ]
+    },
+    "got_stuck": {
+     "count": 40,
+     "average_p05_p50_p95": [
+      0.2675,
+      0.3375,
+      0.41250000000000003
+     ],
+     "one_rover_p05_p50_p95": [
+      0.05646783590622938,
+      0.32328835874525125,
+      0.6929779853712147
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    35.91999999999997,
+    61.30000000000033,
+    102.76000000000093
+   ],
+   "failures_per_km": {
+    "value": 9.565841928717484,
+    "ci90": [
+     6.150778112825943,
+     13.042533623083111
+    ]
+   }
+  },
+  "extra_payload": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 88,
+   "success": {
+    "average_p05_p50_p95": [
+     0.6475,
+     0.7274999999999999,
+     0.7975
+    ],
+    "one_rover_p05_p50_p95": [
+     0.2013194154245015,
+     0.7998733620504567,
+     0.9989897584022859
+    ]
+   },
+   "ends": {
+    "success": 0.7333333333333333,
+    "no_progress": 0.25833333333333336,
+    "slid_at_start": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 21,
+     "average_p05_p50_p95": [
+      0.1275,
+      0.1825,
+      0.2475
+     ],
+     "one_rover_p05_p50_p95": [
+      0.025725769139811186,
+      0.17207085988617712,
+      0.40805950577384265
+     ]
+    },
+    "got_stuck": {
+     "count": 49,
+     "average_p05_p50_p95": [
+      0.3325,
+      0.41250000000000003,
+      0.4925
+     ],
+     "one_rover_p05_p50_p95": [
+      0.08091280482217357,
+      0.40190159802929426,
+      0.7942079143531557
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    38.64000000000001,
+    63.50000000000036,
+    109.060000000001
+   ],
+   "failures_per_km": {
+    "value": 15.305347085947973,
+    "ci90": [
+     11.010195941838617,
+     19.802010863495223
+    ]
+   }
+  },
+  "poor_gps": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 83,
+   "success": {
+    "average_p05_p50_p95": [
+     0.6024999999999999,
+     0.6875,
+     0.7625
+    ],
+    "one_rover_p05_p50_p95": [
+     0.0866700754183133,
+     0.7777398277560101,
+     0.9995174837175097
+    ]
+   },
+   "ends": {
+    "success": 0.6916666666666667,
+    "no_progress": 0.2833333333333333,
+    "slid_at_start": 0.008333333333333333,
+    "could_not_move": 0.008333333333333333,
+    "timeout": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 28,
+     "average_p05_p50_p95": [
+      0.17750000000000002,
+      0.23750000000000002,
+      0.3125
+     ],
+     "one_rover_p05_p50_p95": [
+      0.006951208942469745,
+      0.20258000210322205,
+      0.6331444184713548
+     ]
+    },
+    "got_stuck": {
+     "count": 60,
+     "average_p05_p50_p95": [
+      0.4225,
+      0.5025,
+      0.5775
+     ],
+     "one_rover_p05_p50_p95": [
+      0.18738939582815065,
+      0.4990604949777465,
+      0.816799219610126
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    40.60000000000004,
+    68.00000000000043,
+    116.96000000000112
+   ],
+   "failures_per_km": {
+    "value": 17.696807568127344,
+    "ci90": [
+     13.073314996487877,
+     22.84369363330583
+    ]
+   }
+  },
+  "slippery": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 73,
+   "success": {
+    "average_p05_p50_p95": [
+     0.5275,
+     0.6074999999999999,
+     0.6825
+    ],
+    "one_rover_p05_p50_p95": [
+     0.2371482037557402,
+     0.6166134447702858,
+     0.9255458942848667
+    ]
+   },
+   "ends": {
+    "success": 0.6083333333333333,
+    "no_progress": 0.24166666666666667,
+    "slid_at_start": 0.09166666666666666,
+    "left_patch": 0.041666666666666664,
+    "tipped": 0.008333333333333333,
+    "timeout": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 29,
+     "average_p05_p50_p95": [
+      0.1825,
+      0.2475,
+      0.3225
+     ],
+     "one_rover_p05_p50_p95": [
+      0.002954757557159983,
+      0.20208196423458957,
+      0.7092934816952953
+     ]
+    },
+    "got_stuck": {
+     "count": 42,
+     "average_p05_p50_p95": [
+      0.28250000000000003,
+      0.35250000000000004,
+      0.4325
+     ],
+     "one_rover_p05_p50_p95": [
+      0.05781504762525954,
+      0.3398937655057457,
+      0.728974975557803
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    35.55999999999997,
+    57.80000000000028,
+    87.24000000000069
+   ],
+   "failures_per_km": {
+    "value": 22.479728532486085,
+    "ci90": [
+     18.313725761828074,
+     27.052675248027544
+    ]
+   }
+  },
+  "steep": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 85,
+   "success": {
+    "average_p05_p50_p95": [
+     0.6275,
+     0.7025,
+     0.7725
+    ],
+    "one_rover_p05_p50_p95": [
+     0.36854880814532226,
+     0.7178281577410499,
+     0.9555979086956016
+    ]
+   },
+   "ends": {
+    "success": 0.7083333333333334,
+    "no_progress": 0.275,
+    "slid_at_start": 0.016666666666666666
+   },
+   "events": {
+    "collision": {
+     "count": 31,
+     "average_p05_p50_p95": [
+      0.1975,
+      0.2625,
+      0.3375
+     ],
+     "one_rover_p05_p50_p95": [
+      0.050334200568942424,
+      0.25220125260035253,
+      0.549547718847785
+     ]
+    },
+    "got_stuck": {
+     "count": 56,
+     "average_p05_p50_p95": [
+      0.3925,
+      0.4675,
+      0.5475
+     ],
+     "one_rover_p05_p50_p95": [
+      0.1617433123841543,
+      0.4669047711800147,
+      0.7884614565870351
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": [
+    36.07999999999997,
+    58.000000000000284,
+    108.68000000000102
+   ],
+   "failures_per_km": {
+    "value": 17.164410560628667,
+    "ci90": [
+     13.181221780966316,
+     21.453019418718046
+    ]
+   }
+  },
+  "weak_drive": {
+   "episodes": 120,
+   "counted": 120,
+   "draws": 60,
+   "void": {
+    "sim_error": 0,
+    "bad_start": 0
+   },
+   "success_count": 0,
+   "success": {
+    "average_p05_p50_p95": [
+     0.0025,
+     0.0075,
+     0.0325
+    ],
+    "one_rover_p05_p50_p95": [
+     0.0,
+     1.4814518287279434e-35,
+     0.019143891293131637
+    ]
+   },
+   "ends": {
+    "no_progress": 0.7916666666666666,
+    "could_not_move": 0.2,
+    "tipped": 0.008333333333333333
+   },
+   "events": {
+    "collision": {
+     "count": 7,
+     "average_p05_p50_p95": [
+      0.037500000000000006,
+      0.0675,
+      0.11750000000000001
+     ],
+     "one_rover_p05_p50_p95": [
+      2.364301990392229e-07,
+      0.038112634173208905,
+      0.2670472041646796
+     ]
+    },
+    "got_stuck": {
+     "count": 119,
+     "average_p05_p50_p95": [
+      0.9525,
+      0.9824999999999999,
+      0.9975
+     ],
+     "one_rover_p05_p50_p95": [
+      0.9149705177843261,
+      0.999999999880876,
+      1.0
+     ]
+    }
+   },
+   "time_s_when_successful_p10_p50_p90": null,
+   "failures_per_km": {
+    "value": 57.3950515723049,
+    "ci90": [
+     55.23497817659102,
+     59.76587629526524
+    ]
+   }
+  }
+ },
+ "against_nominal": {
+  "blocked_trail": {
+   "pairs": 120,
+   "difference": -0.10833333333333334,
+   "ci90": [
+    -0.16708333333333353,
+    -0.05
+   ]
+  },
+  "deadfall": {
+   "pairs": 120,
+   "difference": 0.025,
+   "ci90": [
+    -0.025,
+    0.075
+   ]
+  },
+  "extra_payload": {
+   "pairs": 120,
+   "difference": -0.075,
+   "ci90": [
+    -0.13333333333333333,
+    -0.016666666666666666
+   ]
+  },
+  "poor_gps": {
+   "pairs": 120,
+   "difference": -0.11666666666666667,
+   "ci90": [
+    -0.18333333333333332,
+    -0.058333333333333334
+   ]
+  },
+  "slippery": {
+   "pairs": 120,
+   "difference": -0.2,
+   "ci90": [
+    -0.3,
+    -0.10833333333333334
+   ]
+  },
+  "steep": {
+   "pairs": 120,
+   "difference": -0.1,
+   "ci90": [
+    -0.16666666666666666,
+    -0.03333333333333333
+   ]
+  },
+  "weak_drive": {
+   "pairs": 120,
+   "difference": -0.8083333333333333,
+   "ci90": [
+    -0.875,
+    -0.7416666666666667
+   ]
+  }
+ },
+ "drivers": [
+  {
+   "factor": "rover.wheel_torque_nm",
+   "kind": "unknown",
+   "low_third": 0.496875,
+   "high_third": 0.74375,
+   "difference": 0.246875,
+   "ci90_all_factors": [
+    0.04912228011683062,
+    0.4446277198831694
+   ],
+   "clear": true
+  },
+  {
+   "factor": "climb_m",
+   "kind": "place",
+   "low_third": 0.709375,
+   "high_third": 0.5,
+   "difference": -0.20937499999999998,
+   "ci90_all_factors": [
+    -0.37023907297282455,
+    -0.04851092702717544
+   ],
+   "clear": true
+  },
+  {
+   "factor": "rover.ixx_kg_m2",
+   "kind": "unknown",
+   "low_third": 0.709375,
+   "high_third": 0.528125,
+   "difference": -0.18125000000000002,
+   "ci90_all_factors": [
+    -0.3785440995035089,
+    0.01604409950350888
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.mass_kg",
+   "kind": "unknown",
+   "low_third": 0.703125,
+   "high_third": 0.534375,
+   "difference": -0.16874999999999996,
+   "ci90_all_factors": [
+    -0.36685862508787537,
+    0.029358625087875484
+   ],
+   "clear": false
+  },
+  {
+   "factor": "area_slope_deg",
+   "kind": "place",
+   "low_third": 0.734375,
+   "high_third": 0.578125,
+   "difference": -0.15625,
+   "ci90_all_factors": [
+    -0.30809340806671404,
+    -0.004406591933285964
+   ],
+   "clear": true
+  },
+  {
+   "factor": "terrain_error.micro_roughness_m",
+   "kind": "unknown",
+   "low_third": 0.71875,
+   "high_third": 0.56875,
+   "difference": -0.15000000000000002,
+   "ci90_all_factors": [
+    -0.3440215170099756,
+    0.04402151700997553
+   ],
+   "clear": false
+  },
+  {
+   "factor": "terrain_error.corr_length_m",
+   "kind": "unknown",
+   "low_third": 0.584375,
+   "high_third": 0.725,
+   "difference": 0.140625,
+   "ci90_all_factors": [
+    -0.049423626796623626,
+    0.3306736267966236
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.com_x_m",
+   "kind": "unknown",
+   "low_third": 0.7125,
+   "high_third": 0.584375,
+   "difference": -0.12812500000000004,
+   "ci90_all_factors": [
+    -0.32014582090624133,
+    0.06389582090624121
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.iyy_kg_m2",
+   "kind": "unknown",
+   "low_third": 0.7,
+   "high_third": 0.575,
+   "difference": -0.125,
+   "ci90_all_factors": [
+    -0.32288506733276817,
+    0.07288506733276817
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.izz_kg_m2",
+   "kind": "unknown",
+   "low_third": 0.7,
+   "high_third": 0.578125,
+   "difference": -0.12187499999999996,
+   "ci90_all_factors": [
+    -0.32222728575787085,
+    0.07847728575787094
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rocks",
+   "kind": "place",
+   "low_third": 0.684375,
+   "high_third": 0.565625,
+   "difference": -0.11874999999999991,
+   "ci90_all_factors": [
+    -0.2899366135375063,
+    0.052436613537506505
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.battery_wh",
+   "kind": "unknown",
+   "low_third": 0.621875,
+   "high_third": 0.728125,
+   "difference": 0.10625000000000007,
+   "ci90_all_factors": [
+    -0.09405304101688888,
+    0.306553041016889
+   ],
+   "clear": false
+  },
+  {
+   "factor": "leg_m",
+   "kind": "place",
+   "low_third": 0.665625,
+   "high_third": 0.565625,
+   "difference": -0.09999999999999998,
+   "ci90_all_factors": [
+    -0.25347134112226966,
+    0.05347134112226973
+   ],
+   "clear": false
+  },
+  {
+   "factor": "terrain_error.sigma_m",
+   "kind": "unknown",
+   "low_third": 0.69375,
+   "high_third": 0.603125,
+   "difference": -0.09062499999999996,
+   "ci90_all_factors": [
+    -0.2890248269947993,
+    0.1077748269947994
+   ],
+   "clear": false
+  },
+  {
+   "factor": "sensors.gnss_sigma_m",
+   "kind": "unknown",
+   "low_third": 0.678125,
+   "high_third": 0.6,
+   "difference": -0.078125,
+   "ci90_all_factors": [
+    -0.2698486122404664,
+    0.11359861224046644
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.battery_usable_wh",
+   "kind": "unknown",
+   "low_third": 0.596875,
+   "high_third": 0.671875,
+   "difference": 0.07499999999999996,
+   "ci90_all_factors": [
+    -0.12313640760055466,
+    0.2731364076005546
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.com_y_m",
+   "kind": "unknown",
+   "low_third": 0.6125,
+   "high_third": 0.684375,
+   "difference": 0.07187499999999991,
+   "ci90_all_factors": [
+    -0.11446170656646917,
+    0.25821170656646897
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rocks.diameter_m.median",
+   "kind": "unknown",
+   "low_third": 0.625,
+   "high_third": 0.684375,
+   "difference": 0.059374999999999956,
+   "ci90_all_factors": [
+    -0.13465185187973325,
+    0.2534018518797332
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rocks.density_per_100m2.median",
+   "kind": "unknown",
+   "low_third": 0.65,
+   "high_third": 0.59375,
+   "difference": -0.05625000000000002,
+   "ci90_all_factors": [
+    -0.2555458245716045,
+    0.14304582457160447
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.com_height_m",
+   "kind": "unknown",
+   "low_third": 0.678125,
+   "high_third": 0.625,
+   "difference": -0.05312499999999998,
+   "ci90_all_factors": [
+    -0.24099230655585674,
+    0.13474230655585678
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.static_tip_side_deg",
+   "kind": "unknown",
+   "low_third": 0.615625,
+   "high_third": 0.665625,
+   "difference": 0.050000000000000044,
+   "ci90_all_factors": [
+    -0.13905155136865072,
+    0.2390515513686508
+   ],
+   "clear": false
+  },
+  {
+   "factor": "sensors.encoder_noise_rad",
+   "kind": "unknown",
+   "low_third": 0.65,
+   "high_third": 0.60625,
+   "difference": -0.04375000000000007,
+   "ci90_all_factors": [
+    -0.24494823995148887,
+    0.15744823995148874
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.motion_resistance",
+   "kind": "unknown",
+   "low_third": 0.640625,
+   "high_third": 0.60625,
+   "difference": -0.034375000000000044,
+   "ci90_all_factors": [
+    -0.23112924700839535,
+    0.16237924700839526
+   ],
+   "clear": false
+  },
+  {
+   "factor": "trees_per_ha",
+   "kind": "place",
+   "low_third": 0.61875,
+   "high_third": 0.6524390243902439,
+   "difference": 0.033689024390243905,
+   "ci90_all_factors": [
+    -0.11733628312276309,
+    0.1847143319032509
+   ],
+   "clear": false
+  },
+  {
+   "factor": "trees.precision",
+   "kind": "unknown",
+   "low_third": 0.634375,
+   "high_third": 0.653125,
+   "difference": 0.018749999999999933,
+   "ci90_all_factors": [
+    -0.17950991263593508,
+    0.21700991263593494
+   ],
+   "clear": false
+  },
+  {
+   "factor": "rover.static_tip_front_deg",
+   "kind": "unknown",
+   "low_third": 0.69375,
+   "high_third": 0.678125,
+   "difference": -0.015625,
+   "ci90_all_factors": [
+    -0.2049155229457539,
+    0.1736655229457539
+   ],
+   "clear": false
+  },
+  {
+   "factor": "ground.friction.mean",
+   "kind": "unknown",
+   "low_third": 0.665625,
+   "high_third": 0.65625,
+   "difference": -0.009375000000000022,
+   "ci90_all_factors": [
+    -0.20470931620868507,
+    0.18595931620868503
+   ],
+   "clear": false
+  },
+  {
+   "factor": "friction_here",
+   "kind": "place",
+   "low_third": 0.640625,
+   "high_third": 0.63125,
+   "difference": -0.009375000000000022,
+   "ci90_all_factors": [
+    -0.1906373605815876,
+    0.17188736058158754
+   ],
+   "clear": false
+  },
+  {
+   "factor": "logs",
+   "kind": "place",
+   "low_third": 0.6169014084507042,
+   "high_third": 0.6246648793565683,
+   "difference": 0.007763470905864156,
+   "ci90_all_factors": [
+    -0.14703908162495388,
+    0.1625660234366822
+   ],
+   "clear": false
+  },
+  {
+   "factor": "sensors.accel_noise_m_s2",
+   "kind": "unknown",
+   "low_third": 0.6125,
+   "high_third": 0.61875,
+   "difference": 0.006249999999999978,
+   "ci90_all_factors": [
+    -0.19291299724566718,
+    0.20541299724566714
+   ],
+   "clear": false
+  },
+  {
+   "factor": "logs.density_per_ha.median",
+   "kind": "unknown",
+   "low_third": 0.625,
+   "high_third": 0.628125,
+   "difference": 0.0031250000000000444,
+   "ci90_all_factors": [
+    -0.18835522010145747,
+    0.19460522010145756
+   ],
+   "clear": false
+  },
+  {
+   "factor": "sensors.gyro_noise_rad_s",
+   "kind": "unknown",
+   "low_third": 0.60625,
+   "high_third": 0.609375,
+   "difference": 0.0031250000000000444,
+   "ci90_all_factors": [
+    -0.19322915452916234,
+    0.19947915452916243
+   ],
+   "clear": false
+  },
+  {
+   "factor": "trees.recall",
+   "kind": "unknown",
+   "low_third": 0.65625,
+   "high_third": 0.653125,
+   "difference": -0.0031250000000000444,
+   "ci90_all_factors": [
+    -0.1978427583645316,
+    0.19159275836453152
+   ],
+   "clear": false
+  }
+ ],
+ "by_month": [
+  {
+   "month": 1,
+   "wet_share": 0.1946,
+   "snow_on_ground_share": 0.9527,
+   "success": 0.7694133333333333,
+   "ci90": [
+    0.714006,
+    0.8346833333333332
+   ]
+  },
+  {
+   "month": 2,
+   "wet_share": 0.1721,
+   "snow_on_ground_share": 0.7881,
+   "success": 0.7739133333333333,
+   "ci90": [
+    0.7172005416666667,
+    0.8403083333333332
+   ]
+  },
+  {
+   "month": 3,
+   "wet_share": 0.159,
+   "snow_on_ground_share": 0.4804,
+   "success": 0.7765333333333333,
+   "ci90": [
+    0.7190945833333333,
+    0.8428358333333333
+   ]
+  },
+  {
+   "month": 4,
+   "wet_share": 0.1261,
+   "snow_on_ground_share": null,
+   "success": 0.7831133333333333,
+   "ci90": [
+    0.724731125,
+    0.8487817083333333
+   ]
+  },
+  {
+   "month": 5,
+   "wet_share": 0.1589,
+   "snow_on_ground_share": null,
+   "success": 0.7765533333333333,
+   "ci90": [
+    0.7191090416666667,
+    0.8428510833333334
+   ]
+  },
+  {
+   "month": 6,
+   "wet_share": 0.1854,
+   "snow_on_ground_share": null,
+   "success": 0.7712533333333333,
+   "ci90": [
+    0.715294,
+    0.8369833333333333
+   ]
+  },
+  {
+   "month": 7,
+   "wet_share": 0.0975,
+   "snow_on_ground_share": null,
+   "success": 0.7888333333333333,
+   "ci90": [
+    0.7293979166666666,
+    0.8549260416666666
+   ]
+  },
+  {
+   "month": 8,
+   "wet_share": 0.1062,
+   "snow_on_ground_share": null,
+   "success": 0.7870933333333334,
+   "ci90": [
+    0.7283031666666667,
+    0.85291925
+   ]
+  },
+  {
+   "month": 9,
+   "wet_share": 0.1448,
+   "snow_on_ground_share": 0.0,
+   "success": 0.7793733333333333,
+   "ci90": [
+    0.7211476666666666,
+    0.8450013333333334
+   ]
+  },
+  {
+   "month": 10,
+   "wet_share": 0.1929,
+   "snow_on_ground_share": 0.0471,
+   "success": 0.7697533333333333,
+   "ci90": [
+    0.714244,
+    0.8351083333333333
+   ]
+  },
+  {
+   "month": 11,
+   "wet_share": 0.2241,
+   "snow_on_ground_share": 0.5372,
+   "success": 0.7635133333333333,
+   "ci90": [
+    0.7097422083333332,
+    0.8283125
+   ]
+  },
+  {
+   "month": 12,
+   "wet_share": 0.2775,
+   "snow_on_ground_share": 0.8531,
+   "success": 0.7528333333333334,
+   "ci90": [
+    0.6986635416666667,
+    0.8145052083333334
+   ]
+  }
+ ]
+}
