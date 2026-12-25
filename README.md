@@ -41,7 +41,8 @@ python -m embr_twin --help  # missions, odds, training, measured rover values
   - `mission/` hot-spot search, `forecast/` scenario odds, `logs/` drive log format,
   - `api/` server and `embr_autonomy/twin/web` dashboard, `viz/` other views, `checks/` evidence, `tests/`.
 
-Measured in the cloud, simulated 50 kg rover, interim: a dry-day drive of 8-25 m succeeds 79% of the time (90% range 70-86), a steep one 56%.
+Measured in the cloud with a simulated 50 kg rover: a dry-day drive of 8-25 m succeeds 80% of the time (90% range 73-87), a steep one 70%, a wet one 61%
+([report](docs/forecasts/quail_ridge_v1_drive_pods/report.md)). A whole search mission succeeds on 23 of 24 unseen worlds ([missions](docs/missions/README.md)).
 All results and their limits: [docs/forecasts/](docs/forecasts/).
 
 ## Check the kit
