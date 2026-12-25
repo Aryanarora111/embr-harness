@@ -106,6 +106,7 @@ class QuailRidgeNavEnv(gym.Env):
         self.scene = None
         self._budget = (RoverBudget.load(self.cfg.rover.split(":", 1)[1]) if self.cfg.rover.startswith("budget:")
                         else None)
+        self._rover: RoverConfig | None = None  # set per episode; None: the preset in the config
         self.rover_facts: dict | None = None  # what this episode's body is like; logs only, never observed
         self.supervisor = SafetySupervisor()
         self._spawn = (0.0, 0.0, 0.0)
@@ -137,7 +138,9 @@ class QuailRidgeNavEnv(gym.Env):
     def reset(self, *, seed=None, options=None):
         super().reset(seed=seed)
         o = options or {}
-        self._draw_rover()
+        if "prior" in o:  # another world model from this episode on (same terrain)
+            self.prior = o["prior"]
+        self._draw_rover(o.get("rover"))
         patch = self._sample_patch(o.get("centre"), o.get("roughness"))
         yaw = float(o.get("yaw", self.np_random.uniform(-math.pi, math.pi)))
         if "goal" in o:
@@ -161,7 +164,7 @@ class QuailRidgeNavEnv(gym.Env):
             heat = [{"x": h.x, "y": h.y, "z": h.z + 0.02, "peak_c": h.peak_c, "sigma": h.sigma, "kind": "smolder",
                      "buried": h.buried, "reveal_m": 1.0 if h.buried else 0.0, "leak": 0.1 if h.buried else 1.0,
                      "provenance": f"sampled:{self.prior.name}"} for h in self.scene.hotspots]
-            if self.scene.rover_scale and self._budget is None:  # a budget already covers mass and torque
+            if self.scene.rover_scale and self._rover is None:  # a budget already covers mass and torque
                 from embr_local_sim.body import apply_body
                 from embr_local_sim.model import RobotParams
 
@@ -175,7 +178,7 @@ class QuailRidgeNavEnv(gym.Env):
                 extra["floor_friction"] = (self.scene.ground_friction, 0.005, 0.0001)
         else:
             self.scene, truth, xml = None, patch, ""
-        if self._tsim is None or self.prior is not None or self._budget is not None or self._tsim.objects_xml:
+        if self._tsim is None or self.prior is not None or self._rover is not None or self._tsim.objects_xml:
             self._tsim = TerrainSim(truth, rover=self.rover_config(), seed=int(seed or 0),
                                     settle_s=self.cfg.settle_s, placement=self.cfg.placement,
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
@@ -207,6 +210,10 @@ class QuailRidgeNavEnv(gym.Env):
         self.t = 0.0
         self.last_applied = (0.0, 0.0)
         self._request = (0.0, 0.0)
+        noise = self.scene.sensor_noise if self.scene is not None and self.scene.sensor_noise else {}
+        ticks = int(round(noise.get("command_delay_s", 0.0) * self._tsim.params.control_hz))
+        self._late = collections.deque([(0.0, 0.0)] * ticks)  # requests on their way to the drive
+        self.on_tick = []  # callbacks (sensors, truth, request, applied) for recorders; cleared per episode
         self.observer.reset()
         gt = self._tsim.sim.snapshot()[0]
         self._prev_dist = self._dist(gt)
@@ -226,11 +233,12 @@ class QuailRidgeNavEnv(gym.Env):
         dt, acted, hits = 1.0 / p.control_hz, False, set()
         for _ in range(int(round(self.cfg.action_period_s * p.control_hz))):
             sens = self._sens
-            ax, aw = vx, wz
+            ax, aw = asked = self._delayed(vx, wz)
             if self.cfg.safety:
-                ax, aw = self.supervisor.filter(vx, wz, SafetyInput.from_sensors(sens, self.estimator.forward_m),
+                ax, aw = self.supervisor.filter(ax, aw, SafetyInput.from_sensors(sens, self.estimator.forward_m),
                                                 manual=source == "manual")
-                acted |= not (math.isclose(ax, vx) and math.isclose(aw, wz))
+                acted |= not (math.isclose(ax, asked[0]) and math.isclose(aw, asked[1]))
+            allowed = ax, aw
             if self.cfg.drive_loop and hold:
                 ax, aw = self.drive.step(ax, aw, sens, dt)
             else:
@@ -244,11 +252,18 @@ class QuailRidgeNavEnv(gym.Env):
             if fix is not None:
                 self._fix = fix
                 self.estimator.correct(fix)
+            for cb in self.on_tick:
+                cb(self._sens, gt, (vx, wz), allowed, fix)
             if self.scene is not None:
                 hits.update(self._tsim.obstacle_contacts())
         self.supervisor.interventions += acted
         self.last_applied = (ax, aw)
         return gt, sorted(hits)
+
+    def _delayed(self, vx: float, wz: float) -> tuple[float, float]:
+        """Computing, network and motor controller take time; safety acts on what arrives."""
+        self._late.append((vx, wz))
+        return self._late.popleft()
 
     @property
     def over(self) -> bool:
@@ -371,17 +386,19 @@ class QuailRidgeNavEnv(gym.Env):
     def _obs(self, gt=None) -> np.ndarray:
         return self.observer.build(self.view(), self._request)
 
-    def _draw_rover(self) -> None:
-        """With a rover budget every episode gets another consistent body (rover/budget.py)."""
-        if self._budget is not None:
+    def _draw_rover(self, given: RoverConfig | None) -> None:
+        """The body of this episode: given by the caller, or a new consistent draw from a budget."""
+        if given is not None:
+            self._rover, self.rover_facts = given, None
+        elif self._budget is not None:
             d = self._budget.sample(np.random.default_rng(int(self.np_random.integers(1 << 62))), "episode")
             self._rover, self.rover_facts = d.config, {k: v for k, v in d.facts.items() if not k.startswith("part_")}
 
     def rover_config(self) -> RoverConfig:
-        budget = self.cfg.rover.startswith("budget:")
-        rc = getattr(self, "_rover", None) if budget else RoverConfig.load(self.cfg.rover)
+        rc = getattr(self, "_rover", None)
         if rc is None:
-            rc = RoverBudget.load(self.cfg.rover.split(":", 1)[1]).nominal().config
+            rc = (RoverBudget.load(self.cfg.rover.split(":", 1)[1]).nominal().config
+                  if self.cfg.rover.startswith("budget:") else RoverConfig.load(self.cfg.rover))
         if self.cfg.rover_overrides:
             rc = rc.with_drivetrain(**self.cfg.rover_overrides)
         if self.cfg.chassis_mass_kg is not None:

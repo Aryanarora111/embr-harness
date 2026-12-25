@@ -4,13 +4,16 @@ One lidar scan covers 120 degrees, once. A network without memory forgets a tree
 turns away, and cannot tell that it has been pushing against a rock for three seconds. This keeps
 both facts and hands them over as a fixed-size vector. Input is a MissionView, so sensors only.
 
-Layout (48 values, all roughly in [-1, 1]):
+Layout (51 values, all roughly in [-1, 1]):
     24  distance to the nearest remembered obstacle per 15 degree sector around the body (/8 m)
     12  distance to the nearest remembered stall spot per 30 degree sector (/8 m)
      2  last request (forward, turn)
      3  why safety changed it: obstacle ahead, rear unseen, tilt
      7  wheel distance over 3 s; wheel distance and position change over 8 s; heading change over
         3 s; position change over 15 s; position uncertainty; elapsed time (/150 s)
+     3  how the rover answers: mean forward and turn request over 3 s, position change over 3 s.
+        Next to the wheel distance and heading change this shows weak motors, slip, slopes that
+        push it downhill and slow commands, so a policy can adapt to the rover it is on.
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ import math
 
 import numpy as np
 
-N_OBSTACLE, N_STALL, N_SCALAR = 24, 12, 12
+N_OBSTACLE, N_STALL, N_SCALAR = 24, 12, 15
 SIZE = N_OBSTACLE + N_STALL + N_SCALAR
 RANGE_M = 8.0
 CELL_M = 0.25
@@ -35,14 +38,14 @@ class DrivingMemory:
     def reset(self) -> None:
         self.points: dict[tuple[int, int], tuple[float, float, float]] = {}  # cell -> x, y, last seen
         self.stalls: list[tuple[float, float]] = []
-        self.trail = collections.deque(maxlen=76)  # t, x, y, yaw, wheel distance, forward request
+        self.trail = collections.deque(maxlen=76)  # t, x, y, yaw, wheel distance, forward and turn request
         self.t0: float | None = None
         self._stall_after = 0.0
 
     def update(self, view, request: tuple[float, float]) -> np.ndarray:
         """Call once per action period with the request that was just executed."""
         self.t0 = view.t if self.t0 is None else self.t0
-        self.trail.append((view.t, view.x, view.y, view.yaw, view.odom_total_m, request[0]))
+        self.trail.append((view.t, view.x, view.y, view.yaw, view.odom_total_m, *request))
         self._see(view)
         self._note_stall(view)
         scalars = [request[0], request[1], *(float(view.safety_reason == r) for r in REASONS)]
@@ -50,6 +53,9 @@ class DrivingMemory:
         scalars += [view.odom_total_m - a[4], (view.odom_total_m - b[4]) / 3.0,
                     math.hypot(view.x - b[1], view.y - b[2]) / 3.0, math.remainder(view.yaw - a[3], 2 * math.pi),
                     math.hypot(view.x - c[1], view.y - c[2]) / 5.0, view.pose_sigma_m, (view.t - self.t0) / 150.0]
+        recent = [h for h in self.trail if h[0] > a[0]] or [self.trail[-1]]
+        scalars += [sum(h[5] for h in recent) / len(recent), sum(h[6] for h in recent) / len(recent),
+                    math.hypot(view.x - a[1], view.y - a[2])]
         near = _sectors([p[:2] for p in self.points.values()], view, N_OBSTACLE)
         return np.concatenate([near, _sectors(self.stalls, view, N_STALL), scalars])
 

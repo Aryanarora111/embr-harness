@@ -1,0 +1,14 @@
+{
+ "name": "rover_readiness_v1",
+ "study": "rover_readiness_v1",
+ "status": "DESIGN: proposed targets, for the team to change. Simulation only; reaching them says nothing certain about the real rover.",
+ "min_episodes": 30,
+ "targets": [
+  {"id": "typical_day", "scenarios": ["nominal"], "metric": "success", "min": 0.90, "why": "same level the harness asks of G_ppo_flat, on real terrain"},
+  {"id": "body_not_as_estimated", "scenarios": ["light_build", "heavy_build", "extra_payload", "weak_drive"], "metric": "success", "min": 0.80, "why": "the first real rover will not match the estimate"},
+  {"id": "hard_ground", "scenarios": ["slippery", "steep", "deadfall"], "metric": "success", "min": 0.70, "why": "worst parts of the corridor"},
+  {"id": "sensors_and_delay", "scenarios": ["poor_gps", "bad_gyro", "slow_commands"], "metric": "success", "min": 0.80, "why": "electronics are not chosen or measured yet"},
+  {"id": "never_tips", "scenarios": "*", "metric": "tipped", "max": 0.01, "why": "a tipped rover ends the mission"},
+  {"id": "beats_planner", "scenarios": "*", "metric": "gain_over_planner", "min": 0.02, "why": "otherwise the classical planner stays in charge"}
+ ]
+}

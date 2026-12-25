@@ -67,7 +67,7 @@ def test_release_never_overwrites(first, tmp_path, monkeypatch):
     from embr_twin.rl import learned
     monkeypatch.setattr(learned, "RELEASED", tmp_path)
     learned.release(first[0], "p", "test", [])
-    assert learned.load_driver("policy:p").observer.size == 125
+    assert learned.load_driver("policy:p").observer.size == 128
     with pytest.raises(FileExistsError):
         learned.release(first[0], "p", "test", [])
 
@@ -121,12 +121,56 @@ def test_hybrid_hands_over_near_obstacles():
 
 
 def test_practice_repeats_failed_worlds():
-    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.rl.env import EnvConfig
     from embr_twin.rl.practice import PracticeWorlds
+    from embr_twin.rl.worlds import make
 
-    env = PracticeWorlds(QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_dtm_v1", fast_ticks=True,
-                                                    max_episode_s=0.4)), repeat_failed=1.0)
-    first = env.reset(seed=0)[1]["goal"]
+    env = PracticeWorlds(make("rover_readiness_v1", 200_000_000, EnvConfig(fast_ticks=True, max_episode_s=0.4)), repeat_failed=1.0)
+    first = env.reset(seed=0)[1]
     while not env.step((0.0, 0.0))[3]:
         pass
-    assert env.reset()[1]["goal"] == first
+    again = env.reset()[1]
+    assert again["goal"] == first["goal"] and again["scenario"] == first["scenario"] and again["rover"] == first["rover"]
+
+
+def test_practice_and_exam_never_share_a_world():
+    from embr_twin.forecast.study import Study
+    from embr_twin.rl import imitate, practice, worlds
+
+    span = worlds.N_WORLDS * 1000
+    ranges = sorted([(imitate.TRAIN_SEED_BASE, imitate.TRAIN_SEED_BASE + span),
+                     (practice.PRACTICE_SEED_BASE, practice.PRACTICE_SEED_BASE + span)])
+    assert ranges[0][1] <= ranges[1][0]
+    assert Study.load("rover_readiness_v1").spec["seed_base"] + 1_000_000 < ranges[0][0]
+
+
+def test_command_delay_reaches_the_wheels_late():
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+    from embr_twin.scene.priors import ScenePrior
+
+    spec, first = ScenePrior.load("quail_ridge_readiness_v1").spec, []
+    for delay in (0.0, 0.3):
+        spec["sensors"]["command_delay_s"] = {"dist": "fixed", "value": delay}
+        env = QuailRidgeNavEnv(EnvConfig(rover=BUDGET, scene_prior="quail_ridge_readiness_v1", fast_ticks=True, safety=False))
+        env.reset(seed=9_500_001, options={"prior": ScenePrior(spec)})
+        seen = []
+        env.on_tick.append(lambda sens, gt, asked, allowed, fix: seen.append(allowed[0]))
+        for _ in range(3):
+            env.step((1.0, 0.0))
+        first.append(next(i for i, v in enumerate(seen) if v > 0))
+    assert first == [0, 15]  # 0.3 s at 50 ticks per second
+
+
+def test_judge_needs_enough_drives_and_compares_pairs():
+    from embr_twin.rl.exam import gain, judge
+
+    row = lambda s, d, o: {"scenario": s, "draw": d, "episode": 0, "outcome": o}
+    mine = [row("nominal", d, "success") for d in range(40)] + [row("nominal", 40, "sim_error")]
+    ref = [row("nominal", d, "success" if d % 2 else "timeout") for d in range(41)]
+    assert gain(mine, ref)["value"] == pytest.approx(0.5) and gain(mine, ref)["pairs"] == 40
+    t = {"name": "t", "status": "", "min_episodes": 30, "targets": [
+        {"id": "a", "scenarios": ["nominal"], "metric": "success", "min": 0.9},
+        {"id": "b", "scenarios": ["steep"], "metric": "success", "min": 0.1},
+        {"id": "c", "scenarios": "*", "metric": "tipped", "max": 0.01}]}
+    assert [r["state"] for r in judge(mine, ref, t)["results"]] == ["met", "not enough drives", "met"]
+    assert judge(mine[:10], ref, t)["results"][0]["state"] == "not enough drives"

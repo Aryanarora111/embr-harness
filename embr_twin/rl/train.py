@@ -4,7 +4,11 @@
     python -m embr_twin.rl.imitate --out runs/rl/imitation                       # learn from the planner first
     python -m embr_twin.rl.train --resume runs/rl/imitation --timesteps 1000000 --out runs/rl/ppo_a
     python -m embr_twin.rl.train --resume runs/rl/ppo_a --timesteps 1000000 --out runs/rl/ppo_b   # keep going
-    python -m embr_twin.rl.train --resume policy:quail_ridge_ppo_v1 --prior my_area_v1 --timesteps 500000
+    python -m embr_twin.rl.train --resume policy:quail_ridge_ppo_v1 --study my_area_v1 --timesteps 500000
+
+Rovers, worlds and places come from a study (forecast/studies/*.json). `--rover` or `--prior` select one
+fixed setup instead. A run that was stopped continues from its last checkpoint when started again
+with the same command. `embr_twin.rl.pipeline` runs all of this, several seeds at once.
 
 `--resume` takes a run folder, a model.zip, a checkpoint or a released `policy:<name>`. The network,
 optimizer and step count carry on; the old policy is never changed. config.json lists every
@@ -22,11 +26,12 @@ import os
 import platform
 import subprocess
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
-from embr_twin.rl.practice import PracticeWorlds
+from embr_twin.rl.practice import PRACTICE_SEED_BASE, PracticeWorlds
+from embr_twin.rl.worlds import make
 
 DEV_SEED_BASE = 3_000_000  # development worlds: fine for choosing, not for the final claim
 
@@ -50,12 +55,12 @@ def run_record(algo: str, cfg: EnvConfig, seed: int) -> dict:
             "python": platform.python_version(), "machine": platform.machine(), "system": platform.system()}
 
 
-def build_vec_env(n_envs: int, cfg: EnvConfig, seed: int, out: Path, repeat_failed: float = 0.5):
+def build_vec_env(n_envs: int, study: str | None, cfg: EnvConfig, seed: int, out: Path, repeat_failed: float = 0.5):
     from stable_baselines3.common.env_util import make_vec_env
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
     vec_cls = SubprocVecEnv if n_envs > 1 else DummyVecEnv
-    return make_vec_env(lambda: PracticeWorlds(QuailRidgeNavEnv(cfg), repeat_failed), n_envs=n_envs, seed=seed,
+    return make_vec_env(lambda: PracticeWorlds(make(study, PRACTICE_SEED_BASE, replace(cfg)), repeat_failed), n_envs=n_envs, seed=seed,
                         monitor_dir=str(out / "monitor"), vec_env_cls=vec_cls)
 
 
@@ -73,6 +78,11 @@ def resume(spec: str, env, learning_rate: float | None, seed: int):
     return model, cfg
 
 
+def latest_checkpoint(out: Path) -> Path | None:
+    f = sorted((out / "checkpoints").glob("*_steps.zip"), key=lambda p: int(p.stem.split("_")[-2]))
+    return f[-1] if f else None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--algo", choices=["ppo", "sac"], default="ppo", help="ignored with --resume")
@@ -83,16 +93,17 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--repeat-failed", type=float, default=0.5, help="share of practice on worlds that failed before")
     ap.add_argument("--roughness", type=float, default=0.0, help="max extra SYNTHETIC roughness (m)")
-    ap.add_argument("--rover", default="upstream_default",
+    ap.add_argument("--study", default="rover_readiness_v1", help="rovers, worlds and places to practise on")
+    ap.add_argument("--rover",
                     help="preset in embr_twin/rover/presets (e.g. maxon_ec_i52_gpx52_21) or a JSON path")
     ap.add_argument("--gear-ratio", type=float, help="override the preset drivetrain gear ratio")
     ap.add_argument("--motor-torque", type=float, help="override continuous motor torque (N*m)")
     ap.add_argument("--motor-speed", type=float, help="override motor speed at that torque (rad/s)")
     ap.add_argument("--chassis-mass", type=float, help="override chassis mass (kg)")
-    ap.add_argument("--prior", default="quail_ridge_dtm_v1",
+    ap.add_argument("--prior",
                     help="scene prior (embr_twin/scene/priors) or 'none' for the exact DEM with no objects")
     ap.add_argument("--obs", choices=["v1", "v2"], default="v2", help="observation version (rl/observation.py)")
-    ap.add_argument("--eval-episodes", type=int, default=100)
+    ap.add_argument("--eval-episodes", type=int, default=100, help="0: no evaluation here (the pipeline runs exams)")
     ap.add_argument("--out", type=Path)
     ap.add_argument("--smoke", action="store_true", help="tiny run for CI: proves the pipeline, not the policy")
     a = ap.parse_args(argv)
@@ -107,9 +118,13 @@ def main(argv=None) -> int:
         a.algo, a.obs = parent["algo"], parent["env"].get("obs", "v1")
     dt = {k: v for k, v in {"gear_ratio": a.gear_ratio, "motor_torque_nm": a.motor_torque,
                              "motor_speed_rad_s": a.motor_speed}.items() if v is not None}
-    cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover, rover_overrides=dt or None,
-                    chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior,
+    single = a.rover or a.prior or dt or a.chassis_mass
+    study = None if single else a.study
+    cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover or "upstream_default", rover_overrides=dt or None,
+                    chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior or "quail_ridge_dtm_v1",
                     obs=a.obs, fast_ticks=True)
+    if study:
+        make(study, PRACTICE_SEED_BASE, cfg)  # fills in the rover and world the study names
     if a.smoke:
         a.timesteps, a.n_envs, a.eval_episodes = 512, 1, 2
         cfg.max_episode_s, cfg.goal_min, cfg.goal_max = 10.0, 3.0, 6.0
@@ -117,33 +132,44 @@ def main(argv=None) -> int:
     if a.resume and resolve(a.resume).parent.resolve() == out.resolve():
         ap.error("--out must differ from the resumed run, so the old policy stays as it is")
     out.mkdir(parents=True, exist_ok=True)
-    env = build_vec_env(a.n_envs, cfg, a.seed, out, a.repeat_failed)
-    if a.resume:
+    env = build_vec_env(a.n_envs, study, cfg, a.seed, out, a.repeat_failed)
+    last = latest_checkpoint(out)
+    if last:  # this run was stopped: carry on with it
+        model, _ = resume(str(last), env, a.learning_rate, a.seed + 1)
+    elif a.resume:
         model, _ = resume(a.resume, env, a.learning_rate, a.seed)
     else:
         model = networks.build(a.algo, env, a.seed, a.smoke,
                                **({} if a.learning_rate is None else {"learning_rate": a.learning_rate}))
         parent = {}
-    before = parent.get("total_steps", model.num_timesteps) or 0
+    start = parent.get("num_timesteps", 0) if a.resume else 0  # the optimizer's own step counter
+    before = parent.get("total_steps", 0)
     parents = parent.get("parents", []) + ([parent_record(a.resume)] if a.resume else [])
 
-    def write_config(done: int) -> None:
+    def write_config(done: int, finished: bool = False) -> None:
         (out / "config.json").write_text(json.dumps(
-            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "smoke": a.smoke, "n_envs": a.n_envs, "repeat_failed": a.repeat_failed,
-             "timesteps": done, "total_steps": before + done, "learning_rate": float(model.lr_schedule(1.0)),
+            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "smoke": a.smoke, "n_envs": a.n_envs,
+             "repeat_failed": a.repeat_failed, "timesteps": done, "total_steps": before + done,
+             "num_timesteps": start + done, "finished": finished, "learning_rate": float(model.lr_schedule(1.0)),
              "parents": parents}, indent=2) + "\n")
 
-    write_config(0)
-    t0, start = time.time(), model.num_timesteps
-    ckpt = CheckpointCallback(save_freq=max(1, 100_000 // a.n_envs), save_path=str(out / "checkpoints"),
+    done = model.num_timesteps - start
+    write_config(done)
+    t0 = time.time()
+    ckpt = CheckpointCallback(save_freq=max(1, 25_000 // a.n_envs), save_path=str(out / "checkpoints"),
                               name_prefix=a.algo)
-    model.learn(total_timesteps=a.timesteps, callback=ckpt, progress_bar=False, reset_num_timesteps=not a.resume)
+    if done < a.timesteps:
+        model.learn(total_timesteps=a.timesteps - done, callback=ckpt, progress_bar=False,
+                    reset_num_timesteps=not (a.resume or last))
     model.save(out / "model.zip")
     if a.algo == "sac":
         model.save_replay_buffer(out / "replay_buffer.pkl")
     env.close()
-    write_config(model.num_timesteps - (start if a.resume else 0))
+    write_config(model.num_timesteps - start, finished=True)
     train_s = time.time() - t0
+    if not a.eval_episodes:
+        print(f"[embr-train] {out} ({train_s / 60:.1f} min)")
+        return 0
     res = {"train_wall_s": train_s, **score(out, a.resume, cfg, a.eval_episodes)}
     (out / "eval.json").write_text(json.dumps(res, indent=2) + "\n")
     print(f"[embr-train] {out} ({train_s / 60:.1f} min): "

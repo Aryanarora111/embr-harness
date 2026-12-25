@@ -90,4 +90,10 @@ class Study:
             set_path(budget, path, copy.deepcopy(v))
         rover = RoverBudget(budget).sample(rng("rover"), f"{scenario}_{k}", extra_parts=sc.get("add_parts", ()))
         unknowns.update({f"rover.{n}": v for n, v in rover.facts.items() if not n.startswith("part_")})
-        return {"rover": rover.config.to_dict(), "prior": prior, "unknowns": unknowns}
+        config = rover.config.to_dict()
+        scale = sc.get("body_scale")  # what if the estimate itself is off: same shape, other mass
+        if scale:
+            config["chassis_mass_kg"] *= scale
+            config["inertial"]["inertia_kg_m2"] = [scale * v for v in config["inertial"]["inertia_kg_m2"]]
+            unknowns["rover.mass_kg"] += (scale - 1.0) * rover.config.chassis_mass_kg
+        return {"rover": config, "prior": prior, "unknowns": unknowns}
