@@ -22,7 +22,6 @@ from pathlib import Path
 import numpy as np
 
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
-from embr_twin.rl.memory import REQUEST_INPUTS, SIZE as MEMORY_SIZE
 from embr_twin.rl.worlds import make
 
 TRAIN_SEED_BASE = 100_000_000  # recordings; far away from every practice, exam and forecast range
@@ -91,6 +90,8 @@ def fit(model, data: list[dict], epochs: int, seed: int = 0) -> dict:
     """Fit the action mean to the teacher and the value network to the returns."""
     import torch as th
 
+    from embr_twin.rl.anchor import imitation_loss
+
     obs = np.concatenate([d["obs"] for d in data])
     act = np.concatenate([d["act"] for d in data])
     new = data[-1]
@@ -101,20 +102,12 @@ def fit(model, data: list[dict], epochs: int, seed: int = 0) -> dict:
     opt = th.optim.AdamW(pol.parameters(), lr=1e-3, weight_decay=1e-5)
     x, y = th.as_tensor(obs[~test]), th.as_tensor(act[~test])
     vx, vy = th.as_tensor(new["obs"]), th.as_tensor(new["ret"])
-    # The teacher mostly repeats its last request, so a network that sees that request learns to copy
-    # it instead of looking at the ground: 0.03 action error on recordings, 0 of 22 goals when driving
-    # (2026-12-25). While imitating, these inputs therefore come from another random step. PPO gets the
-    # real ones and can learn to use them.
-    hide = [len(obs[0]) - MEMORY_SIZE + k for k in REQUEST_INPUTS]
     n, batch = len(x), 1024
     steps = max(1, epochs * n // batch)
     sched = th.optim.lr_scheduler.OneCycleLR(opt, 1e-3, total_steps=steps)
     for _ in range(steps):
         i, j = th.randint(n, (batch,)), th.randint(len(vx), (batch,))
-        seen = x[i]
-        seen[:, hide] = x[th.randint(n, (batch,))][:, hide]
-        mean = pol.get_distribution(seen).distribution.mean
-        loss = th.nn.functional.smooth_l1_loss(mean, y[i], beta=0.2) \
+        loss = imitation_loss(pol, x[i], y[i], x[th.randint(n, (batch,))]) \
             + 0.01 * th.nn.functional.mse_loss(pol.predict_values(vx[j]).squeeze(-1), vy[j])
         opt.zero_grad()
         loss.backward()

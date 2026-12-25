@@ -93,6 +93,9 @@ class Pipeline:
             jobs[name] = ["embr_twin.rl.train", "--resume", best, "--study", self.r["study"], "--timesteps", str(p["timesteps"]),
                           "--n-envs", str(p["n_envs"]), "--learning-rate", str(p["learning_rate"]), "--seed", str(100 * cycle + s),
                           "--eval-episodes", "0", "--out", str(out)]
+            data = self.out / "teach" / "data"
+            if p.get("teacher_steps") and data.exists():  # none when the run started from a released policy
+                jobs[name] += ["--teacher-data", str(data), "--teacher-steps", str(p["teacher_steps"])]
         if jobs:
             print(f"[embr-pipeline] cycle {cycle}: {len(jobs)} seeds practise from {best}", flush=True)
         failed = [n for n, c in self._call(jobs).items() if c]

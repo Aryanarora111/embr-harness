@@ -189,3 +189,31 @@ def test_request_inputs_are_the_ones_named_in_memory():
             out = m.update(v, request)
         return out
     assert tuple(np.flatnonzero(last((0.0, 0.0)) != last((0.7, -0.4)))) == REQUEST_INPUTS
+
+
+def test_practice_is_pulled_back_to_the_recordings(first, tmp_path):
+    """The reminder after a PPO update must lower the distance to the teacher, and train.py must use it."""
+    import torch as th
+
+    from embr_twin.rl.anchor import KeepTaught, imitation_loss
+    from embr_twin.rl.learned import load_model
+
+    model, _ = load_model(first[0])
+    n = model.observation_space.shape[0]
+    rng = np.random.default_rng(0)
+    obs = rng.normal(size=(2000, n)).astype(np.float32)
+    act = np.clip(np.stack([obs[:, 0], -obs[:, 1]], 1), -1, 1).astype(np.float32)
+    np.savez(tmp_path / "round0.npz", obs=obs, act=act)
+    x, y = th.as_tensor(obs), th.as_tensor(act)
+    before = float(imitation_loss(model.policy, x, y, x))
+    reminder = KeepTaught(tmp_path, steps=60, learning_rate=1e-3)
+    from stable_baselines3.common.logger import configure
+
+    model.set_logger(configure(None, []))
+    reminder.init_callback(model)
+    reminder._on_rollout_start()
+    assert float(imitation_loss(model.policy, x, y, x)) == pytest.approx(before), "nothing to repair before the first update"
+    reminder._on_rollout_start()
+    assert float(imitation_loss(model.policy, x, y, x)) < 0.7 * before
+    with pytest.raises(FileNotFoundError):
+        KeepTaught(tmp_path / "none", 1, 1e-3)
