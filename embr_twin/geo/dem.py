@@ -30,6 +30,15 @@ def dataset_path(name: str | Path) -> Path:
     return p
 
 
+def zone_bounds(zone: str) -> tuple[float, float, float, float]:
+    """West, south, east, north of a named zone in any site file (geo/sites/*.json)."""
+    for p in sorted((Path(__file__).resolve().parent / "sites").glob("*.json")):
+        z = json.loads(p.read_text()).get("zones", {}).get(zone)
+        if z:
+            return tuple(float(v) for v in z["bounds_EN"])
+    raise KeyError(f"no site defines a zone {zone!r}")
+
+
 def file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -56,6 +65,8 @@ class DEM:
 
     @classmethod
     def load(cls, path: Path | None = None, verify_hash: bool = True, name: str = "cop30") -> "DEM":
+        """`name` may end in "@<zone>" to keep only a named zone of the site, e.g. "hrdem1m@campus_to_quail_ridge"."""
+        name, _, zone = str(name).partition("@")
         path = path or dataset_path(name)
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())
         if verify_hash:
@@ -72,7 +83,20 @@ class DEM:
             nrow=h.shape[0],
             ncol=h.shape[1],
         )
-        return cls(h, grid, manifest)
+        dem = cls(h, grid, manifest)
+        return dem.crop(*zone_bounds(zone)) if zone else dem
+
+    def crop(self, west: float, south: float, east: float, north: float) -> "DEM":
+        """The grid cells inside a box. Heights are untouched."""
+        g = self.grid
+        c0, c1 = round((west - g.west_center_E) / g.dx), round((east - g.west_center_E) / g.dx)
+        r0, r1 = round((g.north_center_N - north) / g.dy), round((g.north_center_N - south) / g.dy)
+        if min(c0, r0) < 0 or c1 >= g.ncol or r1 >= g.nrow or c1 <= c0 or r1 <= r0:
+            raise ValueError("the box reaches outside the terrain")
+        h = self.heights[r0: r1 + 1, c0: c1 + 1]
+        grid = GridSpec(west_center_E=g.west_center_E + c0 * g.dx, north_center_N=g.north_center_N - r0 * g.dy,
+                        dx=g.dx, dy=g.dy, nrow=h.shape[0], ncol=h.shape[1])
+        return DEM(h, grid, {**self.manifest, "cropped_to_EN": [west, south, east, north]})
 
     # --- queries -----------------------------------------------------------------------
     def height(self, E: float, N: float) -> float:
