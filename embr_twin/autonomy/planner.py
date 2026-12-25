@@ -50,6 +50,7 @@ class LocalPlanner:
         self.path: list[tuple[float, float]] = []
         self._next_plan = 0.0
         self._hist = collections.deque(maxlen=80)
+        self._track_log = collections.deque(maxlen=30)  # one entry per position fix
         self._recover, self._aim, self._aim_until, self.turning, self._ahead = None, None, 0.0, False, 0
         self.recoveries, self.replans, self._no_route_since = 0, 0, None
         self._rate = 0.2  # rad/s achieved while turning in place, running average
@@ -210,7 +211,22 @@ class LocalPlanner:
             rolled = v.odom_total_m - self._hist[0][3]
             if forward > 0.8 and rolled * 0.7 - moved > 1.0 + 1.8 * f[-1].sigma_m:
                 return "slip"
-        return None
+        return "slip" if self._spinning(v, vx) else None
+
+    def _spinning(self, v, vx: float) -> bool:
+        """The same test over 30 s, for a receiver too coarse for the short one: the wheels report a
+        steady drive and the averaged fixes stay where they are."""
+        if v.gnss_fix is None:
+            return False
+        if not self._track_log or v.gnss_fix.t > self._track_log[-1][0].t:
+            self._track_log.append((v.gnss_fix, v.odom_total_m, vx > 0.15, v.yaw))
+        log = list(self._track_log)
+        if len(log) < 30 or sum(q[2] for q in log) < 26 or max(abs(math.remainder(q[3] - v.yaw, 2 * math.pi)) for q in log) > 0.7:
+            return False
+        a, b = log[:8], log[-8:]
+        moved = math.hypot(*(np.mean([(q[0].x, q[0].y) for q in b], 0) - np.mean([(q[0].x, q[0].y) for q in a], 0)))
+        rolled = np.mean([q[1] for q in b]) - np.mean([q[1] for q in a])
+        return bool(moved < 0.4 * rolled - v.gnss_fix.sigma_m)
 
     def _start_recovery(self, v, kind: str) -> None:
         self.recoveries += 1
@@ -224,6 +240,7 @@ class LocalPlanner:
                          "dist": 0.6 * min(4, max(1, self._stalls))}
         self._phase(v)
         self._hist.clear()
+        self._track_log.clear()
         self.path = []
 
     def _phase(self, v) -> None:

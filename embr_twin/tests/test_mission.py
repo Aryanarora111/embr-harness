@@ -207,6 +207,20 @@ def test_one_slow_leg_does_not_send_the_rover_home():
     assert quick < m._return_time(v) < 3.0 * quick
 
 
+@pytest.mark.parametrize("ground, found", [(0.0, True), (1.0, False)])
+def test_spinning_wheels_are_noticed_with_a_coarse_receiver(ground, found):
+    from embr_twin.autonomy.planner import LocalPlanner
+    from embr_twin.sensors.gnss import GnssFix
+
+    p, rng, kinds = LocalPlanner(), np.random.default_rng(3), set()
+    for i in range(1, 501):  # 100 s at 0.26 m/s on the wheels
+        t = 0.2 * i
+        if i % 5 == 0:
+            fix = GnssFix(t, ground * 0.26 * t + rng.normal(0, 1.2), rng.normal(0, 1.2), 1.2)
+        kinds.add(p._stuck(_view(t, odom_total_m=0.26 * t, gnss_fix=fix if i >= 5 else None), 0.8, 0.0))
+    assert ("slip" in kinds) == found
+
+
 def test_a_listed_spot_is_looked_at_again_before_going_home():
     m, v = _mission(), _view()
     m.registry.commit(1, x=5.0, y=0.0, sigma_m=0.2, probe_c=90.0, t=1.0, evidence={})
