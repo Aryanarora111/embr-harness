@@ -4,6 +4,7 @@ _Last updated: 2026-12-22, cloud, audit fixes (not the Mac)._
 
 ## Where things stand
 - Details, results and commands: `embr_harness/state/handoffs/2026-12-22_audit_fixes.md`. No gate is signed.
+- 2026-12-24: scenario forecasts and a rover estimate from the CAD (about 50 kg). Read `embr_harness/state/handoffs/2026-12-24_forecast.md` before touching `forecast/`, `rover/budget.py` or `geo/`.
 - The rover starts on its wheels, drives with a sensor-only planner, and runs a blind three-hotspot search mission.
 - Held-out drives 38/50 (was 27/50). Held-out missions 8/12 (maxon_limited_2nm) and 7/12 (upstream_default), below the 70% gate; position error is the cause.
 - Terrain: 1 m NRCan lidar DTM (`hrdem1m`) and Copernicus (`cop30`). Current prior: `quail_ridge_dtm_v1`; v0 is kept for old comparisons.

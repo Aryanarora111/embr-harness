@@ -19,7 +19,7 @@ Order matters: each phase unblocks the next. "Needs" says what has to come from 
 ## Phase 2: real rover numbers (team)
 | Step | Needs | Closes |
 |---|---|---|
-| Weigh the rover, find COM, confirm drive topology (4WD? skid?) | the physical rover | robot_model, calibration_ready |
+| Weigh the rover, find COM (until then: ranges from the CAD in `rover/budgets/embr_cad_v1.json`; replace an entry when a part is weighed), confirm drive topology (4WD? skid?) | the physical rover | robot_model, calibration_ready |
 | Confirm motor + gearbox (Maxon EC-i52 + GPX52 21:1 preset exists) | BOM | drivetrain preset |
 | Drag/slope test for friction, IMU + encoder log at rest and driving | rover + a slope | sensor noise and friction priors |
 | Replace the proportional-only wheel loop with PI (sags uphill now) | decision from the team | physics on slopes |
