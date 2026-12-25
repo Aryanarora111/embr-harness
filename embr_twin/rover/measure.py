@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import functools
 import json
 import math
 from pathlib import Path
@@ -55,7 +56,17 @@ WORLD = {
 # Shape comes from the CAD body in the rover simulator and cannot be set here, only checked.
 SHAPE = {"track_separation_m": 0.876046, "wheelbase_m": 1.192186, "pod_wheel_diameter_m": None}
 
+# What a rover with this body can have at all. Wide on purpose: it catches a wrong unit or a slipped digit, not a surprise.
+POSSIBLE = {
+    "mass_kg": (1.0, 300.0), "com_x_m": (-0.596, 0.596), "com_y_m": (-0.438, 0.438), "com_height_m": (0.02, 0.8),
+    "wheel_torque_nm": (0.1, 200.0), "motion_resistance": (0.005, 1.0), "battery_wh": (20.0, 5000.0), "speed_cap_m_s": (0.05, 3.0),
+    "gear_ratio": (1.0, 500.0), "motor_torque_nm": (0.01, 20.0), "motor_speed_rad_s": (10.0, 5000.0),
+    "ground_friction": (0.05, 1.5), "gnss_sigma_m": (0.005, 30.0),
+}
+SINGLE = {*DRIVE, "speed_cap_m_s"}  # used as one number; a range for them is not modelled
 
+
+@functools.lru_cache(maxsize=1)
 def practised(draws: int = 40) -> dict[str, tuple[float, float]]:
     """Smallest and largest value of everything the training scenarios vary."""
     from embr_twin.forecast.study import Study
@@ -100,26 +111,37 @@ def _roller(spec: dict) -> float:
     return next(p for p in spec["parts"] if p["name"] == spec["rollers"]["part"])["size_m"][0]
 
 
+def _number(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
 def _given(m: dict) -> list[tuple[str, str, float, float]]:
-    """Every filled-in value as (group, name, value, uncertainty). Refuses half-filled and unknown entries."""
-    known = {"rover": ROVER, "drive": DRIVE, "world": WORLD, "shape": SHAPE}
-    if m.get("format") != FORMAT:
+    """Every filled-in value as (group, name, value, uncertainty). Refuses half-filled, unknown and impossible entries."""
+    known = {"rover": ROVER, "drive": DRIVE, "world": WORLD, "shape": SHAPE, "parts": None}
+    if not isinstance(m, dict) or m.get("format") != FORMAT:
         raise ValueError(f"not a {FORMAT} file; start from `python -m embr_twin rover template`")
-    out, bad = [], []
-    for group in ("rover", "drive", "world", "shape", "parts"):
-        for k, e in m.get(group, {}).items():
-            if group in known and k not in known[group]:
+    out, bad = [], [f"{k} is not a known group" for k in m if k not in {*known, "format", "budget", "measured_on", "measured_by", "notes"}]
+    for group, names in known.items():
+        entries = m.get(group, {})
+        if not isinstance(entries, dict) or not all(isinstance(e, dict) for e in entries.values()):
+            bad.append(f"{group} must hold entries like the ones in the template")
+            continue
+        for k, e in entries.items():
+            if names is not None and k not in names:
                 bad.append(f"{group}.{k} is not a known measurement")
                 continue
             v, u = e.get("measured"), e.get("uncertainty")
             if v is None:
                 continue
+            lo, hi = POSSIBLE.get(k, (0.0, math.inf))
             if u is None:
                 bad.append(f"{group}.{k} needs an uncertainty (plus or minus, {e.get('unit')})")
-            elif not (math.isfinite(v) and math.isfinite(u) and u >= 0):
-                bad.append(f"{group}.{k} must be a finite number with an uncertainty of zero or more")
+            elif not (_number(v) and _number(u) and u >= 0):
+                bad.append(f"{group}.{k} must be a finite number, without quotes, with an uncertainty of zero or more")
             elif not k.startswith("com_") and v - u <= 0:
                 bad.append(f"{group}.{k} must stay above zero")
+            elif not lo <= v - u <= v + u <= hi:
+                bad.append(f"{group}.{k} = {v} +- {u} is not possible for this rover ({lo:g} to {hi:g} {e.get('unit') or ''}): check the unit".replace(" )", ")"))
             else:
                 out.append((group, k, float(v), float(u)))
     if bad:
@@ -137,6 +159,8 @@ def build(m: dict, name: str) -> dict:
     if not any(g != "shape" for g, *_ in given):
         raise ValueError("nothing is measured yet: fill in `measured` and `uncertainty` for at least one value")
     basis = f"MEASURED {m.get('measured_on') or '(date missing)'} by {m.get('measured_by') or '(name missing)'}"
+    if not isinstance(m.get("budget"), str) or not (BUDGETS / f"{m['budget']}.json").is_file():
+        raise ValueError(f"unknown budget {m.get('budget')!r}; choose from {', '.join(sorted(p.stem for p in BUDGETS.glob('*.json')))}")
     old = RoverBudget.load(m["budget"])
     spec = copy.deepcopy(old.spec)
     spec.update(name=name, measured={f"{g}.{k}": [v, u] for g, k, v, u in given},
@@ -150,6 +174,10 @@ def build(m: dict, name: str) -> dict:
                 raise ValueError(f"no part {k!r} in budget {old.name}")
             parts[k].pop("density_kg_m3", None), parts[k].pop("volume_m3", None)
             parts[k].update(mass_kg=_dist(v, u, basis), basis=basis)
+    if "mass_kg" in got:
+        weighed = sum((v - u) * len(parts[k]["at_m"]) for g, k, v, u in given if g == "parts")
+        if weighed > sum(got["mass_kg"]):
+            raise ValueError(f"the weighed parts alone are {weighed:.3g} kg, more than the whole rover ({got['mass_kg'][0]:g} kg)")
     d = spec["drivetrain"]
     for k in DRIVE:
         if k in got:
@@ -184,18 +212,20 @@ def build(m: dict, name: str) -> dict:
     preset = new.nominal().config.to_dict() | {"name": name}
     root = Path(__file__).resolve().parents[1]
     files = {BUDGETS / f"{name}.json": spec, PRESETS / f"{name}.json": preset}
-    files.update(_followers(root, name, new, got, basis))
-    return {"files": files, "report": _report(given, _estimates(old), practised(), spec), "after": _estimates(new),
+    after = _estimates(new)
+    files.update(_followers(root, name, after, got, basis))
+    return {"files": files, "report": _report(given, _estimates(old), practised(), spec), "after": after,
             "missing": [f"rover.{k}" for k in ROVER if k not in got] + [f"world.{k}" for k in WORLD if k not in got]}
 
 
-def _followers(root: Path, name: str, new: RoverBudget, got: dict, basis: str) -> dict:
+def _followers(root: Path, name: str, est: dict, got: dict, basis: str) -> dict:
     """World, studies and training recipe for this rover, derived from the current ones."""
     from embr_twin.scene.priors import ScenePrior
 
-    prior = copy.deepcopy(ScenePrior.load(defaults.PRIOR).spec)
+    base = ScenePrior.load(defaults.PRIOR).spec.get("derived_from", defaults.PRIOR)  # not another rover's measurements
+    prior = copy.deepcopy(ScenePrior.load(base).spec)
     prior["name"] = f"{prior['name']}_{name}"
-    est = _estimates(new)
+    prior["derived_from"] = base
     for key, fact in (("mass_scale", "mass_kg"), ("torque_scale", "wheel_torque_nm")):  # spread left around the preset
         lo, mid, hi = est[fact]
         prior["rover"][key] = {"dist": "uniform", "low": lo / mid, "high": hi / mid, "basis": f"5 to 95% range of budget {name}"}
@@ -220,6 +250,10 @@ def _followers(root: Path, name: str, new: RoverBudget, got: dict, basis: str) -
     return files
 
 
+def _taken(k: str, u: float) -> str:
+    return "taken over; used as one number, its uncertainty is NOT used" if u and k in SINGLE else "taken over"
+
+
 def _report(given, est, trained, spec) -> list[dict]:
     rows = []
     for g, k, v, u in given:
@@ -231,7 +265,7 @@ def _report(given, est, trained, spec) -> list[dict]:
             row["verdict"] = "matches the CAD body" if abs(v - cad) <= max(u, 0.02 * cad) else \
                 "DIFFERS from the CAD body: the simulated shape has to be changed in the rover simulator"
         elif g == "drive":
-            row["verdict"] = "taken over"
+            row["verdict"] = _taken(k, u)
         elif g == "parts":
             n = len(next(p for p in spec["parts"] if p["name"] == k)["at_m"])
             lo, _, hi = (q / n for q in est[f"part_{k}_kg"])
@@ -247,7 +281,7 @@ def _report(given, est, trained, spec) -> list[dict]:
                 row["verdict"] = "inside what training covers" if lo <= v - u and v + u <= hi else \
                     "OUTSIDE what training covers: examine the policy for this rover, then train on"
             else:
-                row["verdict"] = "taken over"
+                row["verdict"] = _taken(k, u)
         rows.append(row)
     return rows
 
@@ -269,7 +303,7 @@ def main(argv=None) -> int:
         ap.error("--name may hold letters, digits and _ only")
     try:
         res = build(json.loads(a.sheet.read_text()), a.name)
-    except ValueError as e:
+    except (OSError, ValueError) as e:  # a broken JSON file is a ValueError too
         ap.exit(1, f"{e}\n")
     span = lambda q: "" if not q else " to ".join(f"{v:.3g}" for v in q)  # noqa: E731
     print(f"{'value':28s} {'measured':>18s} {'estimated':>18s} {'practised':>18s}  verdict")
@@ -285,7 +319,8 @@ def main(argv=None) -> int:
     for p, content in res["files"].items():
         p.write_text(json.dumps(content, indent=1) + "\n")
         print("wrote", p)
-    print(f'use it everywhere: ROVER = "{a.name}" and PRIOR = "{defaults.PRIOR}_{a.name}" in embr_twin/defaults.py')
+    prior = next(p.stem for p in res["files"] if p.parent.name == "priors")
+    print(f'use it everywhere: ROVER = "{a.name}" and PRIOR = "{prior}" in embr_twin/defaults.py')
     print(f"odds: python -m embr_twin forecast run --study {FORECAST}_{a.name} --out runs/forecast/{a.name}")
     print(f"training: python -m embr_twin train --recipe {a.name}")
     return 0

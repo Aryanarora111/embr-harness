@@ -75,7 +75,48 @@ def test_the_report_says_what_training_covers(sheet):
 
 @pytest.mark.parametrize("values,why", [({}, "nothing is measured"), ({"rover__mass_kg": (50.0, None)}, "needs an uncertainty"),
                                         ({"rover__mass_kg": (5.0, 1.0)}, "rollers alone"), ({"rover__wheel_torque_nm": (40.0, 1.0)}, "gearbox rating"),
-                                        ({"rover__mass_kg": (-1.0, 0.1)}, "above zero")])
+                                        ({"rover__mass_kg": (-1.0, 0.1)}, "above zero"), ({"rover__mass_kg": (50000.0, 1.0)}, "check the unit"),
+                                        ({"rover__com_height_m": (17.0, 0.1)}, "check the unit"), ({"rover__com_height_m": (-0.1, 0.0)}, "check the unit"),
+                                        ({"rover__com_x_m": (2.0, 0.0)}, "check the unit"), ({"rover__motion_resistance": (40.0, 1.0)}, "check the unit"),
+                                        ({"rover__battery_wh": (0.4, 0.0)}, "check the unit"), ({"world__ground_friction": (300.0, 1.0)}, "check the unit"),
+                                        ({"rover__speed_cap_m_s": (500.0, 0.0)}, "check the unit"), ({"drive__gear_ratio": (0.01, 0.0)}, "check the unit"),
+                                        ({"drive__motor_torque_nm": (500.0, 0.0)}, "check the unit"), ({"rover__mass_kg": ("50", 1.0)}, "without quotes"),
+                                        ({"rover__mass_kg": (50.0, 0.5), "parts__battery_cells": (60.0, 0.1)}, "more than the whole rover")])
 def test_a_wrong_sheet_is_refused(sheet, values, why):
     with pytest.raises(ValueError, match=why):
         measure.build(_fill(sheet, **values), "t_5")
+
+
+@pytest.mark.parametrize("change,why", [({"rovr": {}}, "not a known group"), ({"rover": None}, "like the ones in the template"),
+                                        ({"budget": "nope"}, "unknown budget"), ({"budget": None}, "unknown budget")])
+def test_a_misshapen_sheet_is_refused(sheet, change, why):
+    with pytest.raises(ValueError, match=why):
+        measure.build(_fill(sheet, rover__mass_kg=(50.0, 1.0)) | change, "t_6")
+
+
+def test_an_uncertainty_that_is_not_used_is_said_so(sheet):
+    rows = measure.build(_fill(sheet, drive__gear_ratio=(25.0, 1.0), rover__speed_cap_m_s=(0.4, 0.0)), "t_7")["report"]
+    v = {r["value"]: r["verdict"] for r in rows}
+    assert "NOT used" in v["drive.gear_ratio"] and v["rover.speed_cap_m_s"] == "taken over"
+
+
+def test_a_second_rover_does_not_inherit_the_first_ones_world(sheet, tmp_path, monkeypatch):
+    from embr_twin import defaults
+    from embr_twin.scene import priors
+
+    prior = lambda files: next((p, v) for p, v in files.items() if p.parent.name == "priors")  # noqa: E731
+    first, content = prior(measure.build(_fill(sheet, world__gnss_sigma_m=(9.0, 0.1)), "t_8")["files"])
+    base = defaults.PRIOR
+    (tmp_path / f"{base}.json").write_text((priors.PRIORS / f"{base}.json").read_text())
+    (tmp_path / first.name).write_text(json.dumps(content))
+    monkeypatch.setattr(priors, "PRIORS", tmp_path)
+    monkeypatch.setattr(defaults, "PRIOR", first.stem)
+    path, second = prior(measure.build(_fill(sheet, rover__mass_kg=(50.0, 1.0)), "t_9")["files"])
+    assert path.stem == f"{base}_t_9"
+    assert second["sensors"]["gnss_sigma_m"] == json.loads((tmp_path / f"{base}.json").read_text())["sensors"]["gnss_sigma_m"]
+
+
+def test_a_missing_file_is_a_message_not_a_crash(tmp_path, capsys):
+    with pytest.raises(SystemExit) as e:
+        measure.main(["build", str(tmp_path / "none.json"), "--name", "x"])
+    assert e.value.code == 1 and "none.json" in capsys.readouterr().err

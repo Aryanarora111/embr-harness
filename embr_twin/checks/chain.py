@@ -50,7 +50,7 @@ def steps(out: Path) -> dict[str, tuple[str, list[str]]]:
         "drive": ("terrain, rover, sensors and planner drive together",
                   [*py, "embr_twin", "drives", "--episodes", "2", "--workers", "1", "--policy", "planner", "--seed-base", "3000000",
                    "--out", str(out / "drives")]),
-        "mission": ("the search mission runs from start to end",
+        "mission": ("the search mission runs and is judged (success is not needed here)",
                     [*py, "embr_twin", "mission", "--seeds", "1", "--hotspots", "1", "--budget", "400", "--workers", "1", "--out", str(out / "mission")]),
         "forecast": ("scenario odds are computed and reported",
                      [*py, "embr_twin", "forecast", "run", "--scenarios", "nominal", "--draws", "2", "--episodes", "1", "--out", str(out / "forecast")]),
@@ -72,6 +72,10 @@ def run_step(name: str, what: str, cmd: list[str], out: Path) -> dict:
             code = "timeout"
     row = {"step": name, "shows": what, "ok": code == 0, "exit": code, "seconds": round(time.monotonic() - t0, 1), "command": cmd, "log": str(log)}
     print(f"{'ok  ' if row['ok'] else 'FAIL'} {name:10s} {row['seconds']:6.1f} s  {what}", flush=True)
+    result = out / name / "summary.json"
+    if row["ok"] and name == "mission" and result.is_file():
+        row["result"] = {k: v for k, v in json.loads(result.read_text()).items() if k in ("successes", "seeds", "states", "found", "hotspots")}
+        print(f"     not a score, but for the record: {row['result']}", flush=True)
     if not row["ok"]:
         print("     " + "\n     ".join(log.read_text().splitlines()[-12:]), flush=True)
     return row
@@ -96,7 +100,7 @@ def main(argv=None) -> int:
         rows = list(pool.map(lambda kv: run_step(kv[0], *kv[1], a.out), todo.items()))
     ok = all(r["ok"] for r in rows)
     (a.out / "report.json").write_text(json.dumps({"ok": ok, "steps": rows}, indent=1) + "\n")
-    print(f"{'everything works' if ok else 'something is broken'}; {time.monotonic() - t0:.0f} s; report: {a.out / 'report.json'}")
+    print(f"{'every part runs' if ok else 'something is broken'}; {time.monotonic() - t0:.0f} s; report: {a.out / 'report.json'}")
     return 0 if ok else 1
 
 
