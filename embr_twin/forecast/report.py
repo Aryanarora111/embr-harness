@@ -10,7 +10,7 @@ NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_1
          "logs.density_per_ha.median": "How many logs", "sensors.gnss_sigma_m": "GPS error", "rover.mass_kg": "Rover mass",
          "rover.com_height_m": "Balance point height", "rover.com_x_m": "Balance point, front-back", "rover.com_y_m": "Balance point, left-right",
          "rover.wheel_torque_nm": "Wheel torque", "rover.ixx_kg_m2": "Resistance to rolling over", "rover.iyy_kg_m2": "Resistance to pitching",
-         "rover.izz_kg_m2": "Resistance to spinning", "rover.motion_resistance": "Track drag", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
+         "rover.izz_kg_m2": "Resistance to spinning", "rover.motion_resistance": "Track drag", "rover.battery_wh": "Battery size", "rover.battery_usable_wh": "Usable battery", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
          "sensors.encoder_noise_rad": "Wheel sensor noise", "sensors.gyro_noise_rad_s": "Gyro noise", "sensors.accel_noise_m_s2": "Accelerometer noise",
