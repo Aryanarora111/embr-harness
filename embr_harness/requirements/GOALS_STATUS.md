@@ -19,6 +19,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
 | Reliable driving on slippery ground (physics, classical) | the planner should turn down places it would slide off; steep dry ground improved on 2026-12-25 | code | ROADMAP A2b |
 | Drive the whole corridor (corridor_drive) | follow Pine Trail (`geo/paths.py`) leg by leg over 1.2 km; the simulator has one 80 m patch at a time | code | forecast study `quail_ridge_trail_v1` has the legs |
+| Missions with poor GPS | 5 of 30 succeed: the rover cannot confirm it is home; a marker at the start would help | team, then code | ROADMAP A2c |
 | Compare alternative routes | score several routes with the forecast legs | code | `forecast/`, `geo/paths.py` |
 | Risk map of the area (B1 s.14) | odds per place drawn on the terrain | code and run | `docs/forecasts/*/episodes.jsonl.gz` has the places |
 | Licensed aerial photo on the terrain (imagery) | download host is blocked in the cloud; licence check | person | Q12 |
@@ -81,7 +82,7 @@ B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 | Run classical and learned controllers | PARTIAL | Classical runs; training pipeline ready and tested. No released learned policy yet. |
 | Obstacles and environmental uncertainty | BUILT | Scene priors: terrain error, trees, rocks, logs, blocked trail, friction, sensor noise, motor torque, mass. |
 | Hundreds of randomised simulations | BUILT | `python -m embr_twin.montecarlo --episodes 500 --workers 8`; per scenario and with rover unknowns: `python -m embr_twin.forecast run` (resumable). |
-| Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | PARTIAL | Drives: `docs/forecasts/`, eight scenarios with ranges. Whole missions: `forecast --task mission` works, not run at size. |
+| Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | BUILT | Drives: `docs/forecasts/`, eight scenarios with ranges. Whole missions: four scenarios, 30 each (`quail_ridge_missions_v1`). |
 | Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: Pine Trail is mapped (`geo/paths.py`); comparing alternatives is not built. |
 | Polished interactive 3D God's-eye dashboard | BUILT | `./run_demo.sh`; live, scenario lab, forecast, replay and compare, data. |
 | Later calibrate against the physical rover | PARTIAL | `python -m embr_twin rover template / build`; needs the rover. Fitting to logs not built. |

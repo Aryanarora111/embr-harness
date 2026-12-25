@@ -20,3 +20,4 @@
 | Q16 | The audit's evidence pack (evidence/, toolkit/, chapters 01-10, 12, 13) was not uploaded. Regressions here are rebuilt, not the audit's originals | audit comparison | Aryan |
 | Q17 | Can the four track motors be given four separate speeds? The simulation assumes yes; without it the rover cannot turn when facing up or down a slope of about 12 degrees or more | steep ground, drivetrain | electrical team |
 | Q18 | Does the emergency stop cut motor power? If so, what holds the rover on a slope? | safety | electrical team |
+| Q19 | May a marker stand at the start point, one the lidar or camera can see? With 3 to 6 m GPS error the rover cannot tell that it is home (5 of 30 simulated missions succeed). | mission | team |
