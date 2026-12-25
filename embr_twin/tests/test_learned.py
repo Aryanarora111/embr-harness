@@ -205,15 +205,15 @@ def test_practice_is_pulled_back_to_the_recordings(first, tmp_path):
     act = np.clip(np.stack([obs[:, 0], -obs[:, 1]], 1), -1, 1).astype(np.float32)
     np.savez(tmp_path / "round0.npz", obs=obs, act=act)
     x, y = th.as_tensor(obs), th.as_tensor(act)
-    before = float(imitation_loss(model.policy, x, y, x))
+    before = imitation_loss(model.policy, x, y, x).item()
     reminder = KeepTaught(tmp_path, steps=60, learning_rate=1e-3)
     from stable_baselines3.common.logger import configure
 
     model.set_logger(configure(None, []))
     reminder.init_callback(model)
     reminder._on_rollout_start()
-    assert float(imitation_loss(model.policy, x, y, x)) == pytest.approx(before), "nothing to repair before the first update"
+    assert imitation_loss(model.policy, x, y, x).item() == pytest.approx(before), "nothing to repair before the first update"
     reminder._on_rollout_start()
-    assert float(imitation_loss(model.policy, x, y, x)) < 0.7 * before
+    assert imitation_loss(model.policy, x, y, x).item() < 0.7 * before
     with pytest.raises(FileNotFoundError):
         KeepTaught(tmp_path / "none", 1, 1e-3)
