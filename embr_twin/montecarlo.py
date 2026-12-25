@@ -26,12 +26,12 @@ SEED_BASE = 2_000_000
 
 
 def _run_chunk(args) -> list[dict]:
-    policy_spec, prior, rover, seeds = args
+    policy_spec, prior, rover, seeds, options = args
     from embr_twin.autonomy.view import choose_action, start_episode
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
     from embr_twin.rl.evaluate import load_policy
 
-    env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior))
+    env = QuailRidgeNavEnv(EnvConfig(**{**options, "rover": rover, "scene_prior": prior}))
     policy = load_policy(policy_spec)
     rows = []
     for seed in seeds:
@@ -102,10 +102,12 @@ def summarise(rows: list[dict]) -> dict:
     return out
 
 
-def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE) -> list[dict]:
+def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE,
+        env_options: dict | None = None) -> list[dict]:
+    """`env_options`: further EnvConfig fields, for callers that need other than the defaults."""
     seeds = list(range(seed_base, seed_base + episodes))
     workers = max(1, min(workers, episodes))
-    chunks = [(policy, prior, rover, seeds[i::workers]) for i in range(workers)]
+    chunks = [(policy, prior, rover, seeds[i::workers], env_options or {}) for i in range(workers)]
     if workers == 1:
         rows = _run_chunk(chunks[0])
     else:
@@ -115,12 +117,17 @@ def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_b
 
 
 def compare(run_a: Path, run_b: Path) -> dict:
-    """Paired comparison of two runs on the same seeds (requirement P14): exact McNemar test on
-    discordant pairs and a Newcombe interval for the difference in success rate."""
+    """Paired comparison of two saved runs on the same seeds (requirement P14)."""
+    load = lambda d: [json.loads(l) for l in open(Path(d) / "episodes.jsonl")]
+    return paired(load(run_a), load(run_b))
+
+
+def paired(rows_a: list[dict], rows_b: list[dict]) -> dict:
+    """Exact McNemar test on the worlds where only one run succeeded, and a Newcombe interval for
+    the difference in success rate."""
     from embr_harness.reference.stats import mcnemar_exact, newcombe_diff
 
-    load = lambda d: {json.loads(l)["seed"]: json.loads(l) for l in open(Path(d) / "episodes.jsonl")}
-    a, b = load(run_a), load(run_b)
+    a, b = {r["seed"]: r for r in rows_a}, {r["seed"]: r for r in rows_b}
     seeds = sorted(set(a) & set(b))
     if not seeds:
         raise ValueError("no common seeds; run both with the same --episodes and seed base")

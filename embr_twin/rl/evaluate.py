@@ -22,7 +22,7 @@ EVAL_SEED_BASE = 1_000_000  # never used for training resets
 
 
 def load_policy(spec: str):
-    """'baseline', 'planner', a model.zip path, or 'hybrid:<model.zip>'."""
+    """'baseline', 'planner', a run folder or model.zip, 'policy:<released name>', or 'hybrid:<any of these>'."""
     if spec == "baseline":
         return HeadingController()
     if spec == "planner":
@@ -33,11 +33,9 @@ def load_policy(spec: str):
         from embr_twin.rl.hybrid import HybridPolicy
 
         return HybridPolicy(load_policy(spec.split(":", 1)[1]))
-    from stable_baselines3 import PPO, SAC
+    from embr_twin.rl.learned import load_driver
 
-    path = Path(spec)
-    algo = json.loads((path.parent / "config.json").read_text()).get("algo", "ppo") if (path.parent / "config.json").exists() else "ppo"
-    return (SAC if algo == "sac" else PPO).load(path, device="cpu")
+    return load_driver(spec)
 
 
 def evaluate(policy, episodes: int, config: EnvConfig | None = None, seed_base: int = EVAL_SEED_BASE) -> dict:
