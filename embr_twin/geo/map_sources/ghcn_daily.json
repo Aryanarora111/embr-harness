@@ -1,0 +1,9 @@
+{
+  "id": "ghcn_daily",
+  "kind": "ghcn",
+  "name": "GHCN-Daily weather station records",
+  "url": "https://noaa-ghcn-pds.s3.amazonaws.com/csv/by_station/{station}.csv",
+  "licence": "NOAA open data, no use restrictions stated; Canadian stations come from Environment and Climate Change Canada",
+  "attribution": "Global Historical Climatology Network - Daily, NOAA NCEI (doi:10.7289/V5D21VHZ)",
+  "limits": "Daily totals: rain at night after a dry day counts for the day it was booked on. Snow depth is not reported every day."
+}

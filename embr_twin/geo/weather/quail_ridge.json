@@ -1,0 +1,88 @@
+{
+ "site": "quail_ridge",
+ "source": "ghcn_daily",
+ "licence": "NOAA open data, no use restrictions stated; Canadian stations come from Environment and Climate Change Canada",
+ "attribution": "Global Historical Climatology Network - Daily, NOAA NCEI (doi:10.7289/V5D21VHZ)",
+ "limits": "Daily totals: rain at night after a dry day counts for the day it was booked on. Snow depth is not reported every day.",
+ "station": "CAN01123996",
+ "station_name": "KELOWNA UBCO, 456 m, on the campus",
+ "wet_mm": 1.0,
+ "wet_basis": "ASSUMED: a day with at least 1 mm of rain or melted snow leaves the trail wet",
+ "imported_utc": "2026-12-25T01:22:59+00:00",
+ "first_day": "20131216",
+ "last_day": "20261212",
+ "months": {
+  "1": {
+   "wet_share": 0.1946,
+   "days": 370,
+   "snow_on_ground_share": 0.9527,
+   "snow_readings": 317
+  },
+  "2": {
+   "wet_share": 0.1721,
+   "days": 337,
+   "snow_on_ground_share": 0.7881,
+   "snow_readings": 236
+  },
+  "3": {
+   "wet_share": 0.159,
+   "days": 371,
+   "snow_on_ground_share": 0.4804,
+   "snow_readings": 102
+  },
+  "4": {
+   "wet_share": 0.1261,
+   "days": 357,
+   "snow_on_ground_share": null,
+   "snow_readings": 0
+  },
+  "5": {
+   "wet_share": 0.1589,
+   "days": 365,
+   "snow_on_ground_share": null,
+   "snow_readings": 0
+  },
+  "6": {
+   "wet_share": 0.1854,
+   "days": 356,
+   "snow_on_ground_share": null,
+   "snow_readings": 0
+  },
+  "7": {
+   "wet_share": 0.0975,
+   "days": 400,
+   "snow_on_ground_share": null,
+   "snow_readings": 0
+  },
+  "8": {
+   "wet_share": 0.1062,
+   "days": 386,
+   "snow_on_ground_share": null,
+   "snow_readings": 0
+  },
+  "9": {
+   "wet_share": 0.1448,
+   "days": 359,
+   "snow_on_ground_share": 0.0,
+   "snow_readings": 99
+  },
+  "10": {
+   "wet_share": 0.1929,
+   "days": 368,
+   "snow_on_ground_share": 0.0471,
+   "snow_readings": 85
+  },
+  "11": {
+   "wet_share": 0.2241,
+   "days": 357,
+   "snow_on_ground_share": 0.5372,
+   "snow_readings": 121
+  },
+  "12": {
+   "wet_share": 0.2775,
+   "days": 364,
+   "snow_on_ground_share": 0.8531,
+   "snow_readings": 245
+  }
+ }
+}

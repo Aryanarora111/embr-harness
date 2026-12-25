@@ -29,7 +29,7 @@ Then: `python -m embr_twin.checks.rover_traces` on sim vs the real log, and upda
 | Step | Needs | Closes |
 |---|---|---|
 | ~~1 m lidar DTM~~ done 2026-12-22 (NRCan HRDEM, `geo/import_terrain.py`). Left: check the vertical datum against a benchmark | one surveyed point | quail_patch |
-| Digitise the Upper Cascades → Pine Trail → Quail Ridge route (GPX walk or OSM) | a GPS track or OSM export | corridor_visual, waypoints no longer ESTIMATED |
+| ~~Digitise the Upper Cascades → Pine Trail → Quail Ridge route~~ done 2026-12-24 from OpenStreetMap (`geo/routes/quail_ridge.json`). Left: check it against a GPS walk | a GPS track | corridor_visual, waypoints no longer ESTIMATED |
 | Licensed orthophoto for textures | City of Kelowna / BC imagery licence | imagery |
 | Field notes or photos for tree/rock density (tighten `scene/priors/quail_ridge_v0.json`) | one site walk | scenario_lab realism |
 

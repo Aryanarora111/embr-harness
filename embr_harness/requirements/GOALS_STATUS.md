@@ -65,7 +65,7 @@ B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 | Obstacles and environmental uncertainty | BUILT | Scene priors: terrain error, trees, rocks, logs, blocked trail, friction, sensor noise, motor torque, mass. |
 | Hundreds of randomised simulations | BUILT | `python -m embr_twin.montecarlo --episodes 500 --workers 8`; per scenario and with rover unknowns: `python -m embr_twin.forecast run` (resumable). |
 | Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | PARTIAL | Success, collision, stuck, unsafe tilt, tipped with Wilson CIs, travel-time and path-length quantiles. Mission completion / return home needs the mission (P7). |
-| Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: need the digitised route. |
+| Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: Pine Trail is mapped (`geo/paths.py`); comparing alternatives is not built. |
 | Polished interactive 3D God's-eye dashboard | PARTIAL | Viser viewer (terrain, rover, objects, controls). The React mission-control UI of 14_FRONTEND_DESIGN is not built. |
 | Later calibrate against the physical rover | PARTIAL | Parameter registry, presets, every prior has `estimate_by`, trace format. Fitting tool needs real logs. |
 | Engineering platform, not a game | BUILT | Every number traces to a source, a run or an ASSUMED label; probabilities are labelled conditional. |
@@ -88,7 +88,7 @@ P1, P3, P5, P8, P9, P12, P13 (seed), P14 (paired compare) BUILT; P2, P4, P6 (nee
 
 ## What cannot be finished from the cloud, and why
 1. ~~Make the repo public~~ done by Aryan (2026-12-10).
-2. **Orthophoto, route digitising:** OpenStreetMap and City GIS hosts are blocked here. (1 m lidar terrain: done 2026-12-22.)
+2. **Orthophoto:** City GIS hosts are blocked here. (1 m lidar terrain: done 2026-12-22. Route: done 2026-12-24 from OpenStreetMap through Overture Maps.)
 3. **Cursor checkout audit, three-room thermal run, teammate PR decisions (R0/R2/R3):** need the Mac (local files) and Aryan's decisions on which PRs merge.
 4. **Real mass, COM, drive topology, friction, sensor noise:** need the physical rover (weigh it, drag test, IMU log).
 5. **Long RL training and signed gate verification:** hours of compute and the harness signing key live on the Mac.

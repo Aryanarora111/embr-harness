@@ -56,5 +56,27 @@
       ]
     }
   },
-  "objects": "quail_ridge_objects2018"
+  "objects": "quail_ridge_objects2018",
+  "routes": {
+    "pine_trail": {
+      "title": "Upper Cascades to Quail Ridge by Pine Trail",
+      "source": "overture_paths",
+      "from_wgs84": [
+        -119.40021663964473,
+        49.942530556645366
+      ],
+      "from_basis": "Upper Cascades J building centre, OpenStreetMap via Overture 2026-12-16.0",
+      "to_wgs84": [
+        -119.4005603,
+        49.9505119
+      ],
+      "to_basis": "South end of Country Club Drive, the first street in Quail Ridge that the trails reach (OpenStreetMap)"
+    }
+  },
+  "weather": {
+    "station": "CAN01123996",
+    "station_name": "KELOWNA UBCO, 456 m, on the campus",
+    "wet_mm": 1.0,
+    "wet_basis": "ASSUMED: a day with at least 1 mm of rain or melted snow leaves the trail wet"
+  }
 }
