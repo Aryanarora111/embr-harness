@@ -31,7 +31,7 @@ ALLOWED_MODES = {"default", "acceptEdits", "auto", "dontAsk", "plan"}  # bypassP
 LIMIT_PATTERNS = re.compile(
     r"(usage limit|limit reached|rate[_ ]limit|resets? at|out of (extra )?usage|quota exceeded|too many requests|\b429\b)",
     re.IGNORECASE)
-AUTH_PATTERNS = re.compile(r"(authentication_failed|not logged in|please run /login|invalid api key|oauth)", re.IGNORECASE)
+AUTH_PATTERNS = re.compile(r"(authentication[_ ](failed|error)|not (logged|signed) in|isn.t signed in|please run /login|invalid api key|oauth)", re.IGNORECASE)
 
 MAX_NOMINATIONS = 4  # signed verifications per iteration
 BOOKKEEPING = ("embr_harness/state/", "embr_harness/runs/")  # rewriting notes is not progress ...

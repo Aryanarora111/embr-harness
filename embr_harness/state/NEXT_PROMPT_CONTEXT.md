@@ -12,7 +12,7 @@ _Last updated: 2026-12-22, cloud, audit fixes (not the Mac)._
 
 ## Next 3 actions
 1. On the Mac: install, run tests, freeze R1's tests, let the loop sign R1. Finish R0 with the Cursor checkout.
-2. Owner decision on `state/proposals/checker_vacuous_passes.patch` (some gates can pass without checking anything today).
+2. Write the missing gate generators (`embr_twin/checks/metrics/<gate>.py`) and acceptance tests; without them a gate fails. The checker fix is applied (2026-12-25).
 3. Get real mass/COM, drive topology, wheel torque limit, GNSS model and the route; then retune the mission on dev seeds.
 
 ## Blockers / questions for the person

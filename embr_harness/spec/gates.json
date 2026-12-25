@@ -1708,7 +1708,10 @@
    ],
    "priority": 11,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/world/*.py",
+    "embr_twin/sim/*.py",
+    "embr_twin/scene/*.py",
+    "embr_twin/autonomy/*.py",
+    "embr_twin/control/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py"
    ],
    "frozen_tests": [

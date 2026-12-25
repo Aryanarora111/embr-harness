@@ -181,6 +181,12 @@ def test_loop_treats_a_session_without_result_as_failed(repo, fake_claude, monke
     assert "no result event" in report(repo)
 
 
+def test_signed_out_message_of_the_real_cli_is_an_auth_error():  # text from Claude Code 2.1.358
+    line = json.dumps({"type": "result", "subtype": "success", "is_error": True,
+                       "result": "Authentication error · Claude Code isn't signed in inside this container"})
+    assert loop.parse_stream(line)["auth_error"]
+
+
 def test_rewriting_notes_is_not_progress_but_committed_work_is(repo):
     before = sh(repo, "git", "rev-parse", "HEAD").strip()
     (repo / "embr_harness/state").mkdir(exist_ok=True)
