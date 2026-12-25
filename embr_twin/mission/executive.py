@@ -35,6 +35,7 @@ NEW_SIGHTING_S = 15.0  # seeing a registered spot again within this time is the 
 LOOK_END_S = 1.5  # a look is over, and measured, this long after its last warm reading
 EDGE_M = 1.2
 PROBE_SIGMA = 0.35  # m, probe contact relative to the centre of the spot
+HOME_ROUNDS = 20  # corrections at home before giving up; the time budget usually ends it first
 TERMINAL = ("COMPLETE", "FAULT", "RETURN_FAILED")
 
 
@@ -645,7 +646,7 @@ class SearchMission:
         enough = max(5.0, min(90.0, (self._fix_sigma(v) / 0.2) ** 2))
         if v.t - self._entered < enough and not (gap - 2.2 * sig > self.order.home_tolerance_m):
             return 0.0, 0.0
-        if self._home_rounds >= 8:
+        if self._home_rounds >= HOME_ROUNDS:
             return self._go(v, "RETURN_FAILED", f"cannot settle closer than {gap:.2f} m; holding position")
         self._home_rounds += 1
         along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)

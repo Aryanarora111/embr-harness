@@ -7,6 +7,8 @@ Input is a MissionView only. Parts:
   * tracking: turn towards a point ahead on the route, then drive
   * recovery: a stall (wheels stopped under a forward request) or slip (wheels turn, GNSS does not
     move) backs up over ground just driven, marks what was ahead as blocked and replans
+  * detour: three recoveries at one spot mean the remembered map is wrong there by more than the gap
+    is wide, so turn until the live scan shows an open lane and drive along it before planning again
 If there is no route it stops and says so (`status == "no_route"`); it does not push on.
 """
 from __future__ import annotations
@@ -25,6 +27,8 @@ MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
 TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
 TRIM_START = 0.25  # rad of heading error before steering while driving
 SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
+DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
+DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
@@ -57,6 +61,7 @@ class LocalPlanner:
         self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
         self._try, self._long, self._turn_t = None, None, 0.0  # side, t, yaw of the turn in progress; side of a detour
         self._stalls, self._trim = 0, False
+        self._spots: list[tuple[float, float, float]] = []  # t, x, y of recoveries from a blocked way ahead
 
     # ---- obstacle memory -------------------------------------------------------------------
     def _setup(self, view) -> None:
@@ -238,10 +243,25 @@ class LocalPlanner:
         # Same stall again: go further, the ground here is what stops the turn.
         self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0,
                          "dist": 0.6 * min(4, max(1, self._stalls))}
+        if kind != "turn_stall":
+            self._spots = [q for q in self._spots if v.t - q[0] < DETOUR_MEMORY_S] + [(v.t, v.x, v.y)]
+            n = sum(math.hypot(q[1] - v.x, q[2] - v.y) < DETOUR_NEAR for q in self._spots) - DETOUR_AFTER
+            if n >= 0:  # one side twice, then the other: the first detour may have been too short
+                self._recover.update(todo=["back", "look", "along"], side=1.0 if (n // 2) % 2 else -1.0,
+                                     detour=DETOUR_M[min(n, 1)])
         self._phase(v)
         self._hist.clear()
         self._track_log.clear()
         self.path = []
+
+    def _lane_open(self, v, length_m: float) -> bool:
+        """The live scan shows a lane as wide as the rover ahead, and the map no steep ground on it."""
+        a, rng = np.asarray(v.lidar_angles), np.asarray(v.lidar_ranges)
+        ahead = (rng * np.cos(a))[np.abs(rng * np.sin(a)) < INFLATE_HARD]
+        if not v.lidar_valid or (ahead.size and ahead.min() < length_m + 0.4):
+            return False
+        return not any(self.steep[self._ij(v.x + d * math.cos(v.yaw), v.y + d * math.sin(v.yaw))]
+                       for d in np.arange(0.0, length_m + CELL, CELL))
 
     def _phase(self, v) -> None:
         self._recover.update(t0=v.t, odo=v.odom_total_m, yaw=v.yaw)
@@ -253,6 +273,13 @@ class LocalPlanner:
             if now == "turn":
                 if abs(math.remainder(v.yaw - r["yaw"], 2 * math.pi)) < 0.6 and v.t - r["t0"] < 4.0:
                     return 0.0, r["side"] * TURN_RATE / v.max_wz
+            elif now == "look":
+                turned = r["side"] * math.remainder(v.yaw - r["yaw"], 2 * math.pi)
+                if not (turned > 0.5 and self._lane_open(v, r["detour"])) and -0.5 < turned < 2.6 and v.t - r["t0"] < 20.0:
+                    return 0.0, r["side"] * TURN_RATE / v.max_wz
+            elif now == "along":
+                if moved < r["detour"] and v.t - r["t0"] < 5.0 * r["detour"] and self._lane_open(v, 0.3):
+                    return 1.0, 0.0
             elif moved < r["dist"] and v.t - r["t0"] < 7.0 * r["dist"]:
                 sign = -1.0 if now == "back" else 1.0
                 if v.t - r["t0"] < 0.3 or v.safety_reason not in ("rear_unseen", "obstacle_ahead"):
