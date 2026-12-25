@@ -11,7 +11,7 @@ _Last updated: 2026-12-22, cloud, audit fixes (not the Mac)._
 - Held-out seeds 5,000,000+ and 6,000,000+ are spent. Tune on 3,000,000+ / 3,100,000+ and take a new range for the next claim.
 
 ## Next 3 actions
-1. On the Mac: install, run tests, freeze R1's tests, let the loop sign R1. Finish R0 with the Cursor checkout.
+1. On the Mac: install, run tests, freeze R1's tests, let the loop sign R1. R0 has its audit file (GitHub is the source, by Aryan on 2026-12-25) and needs an independent verifier.
 2. Write the missing gate generators (`embr_twin/checks/metrics/<gate>.py`) and acceptance tests; without them a gate fails. The checker fix is applied (2026-12-25).
 3. Get real mass/COM, drive topology, wheel torque limit, GNSS model and the route; then retune the mission on dev seeds.
 
