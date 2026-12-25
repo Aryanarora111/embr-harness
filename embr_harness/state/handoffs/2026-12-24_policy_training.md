@@ -8,7 +8,7 @@ Setup: `HANDOFF.md` section 2. Then, from the repo root with the venv active:
 ```bash
 python -m embr_twin.rl.pipeline --recipe proof          # first: does the chain work on this machine? (its policies are bad, that is fine)
 python -m embr_twin.rl.pipeline --recipe taught         # then: is the taught starting policy good? measured 80 minutes on 4 cores
-caffeinate -i python -m embr_twin.rl.pipeline --recipe quail_ridge     # the long run (drop caffeinate on Linux)
+caffeinate -i python -m embr_twin.rl.pipeline --recipe quail_ridge     # the long run: NOT YET, see "Where it stands"
 ```
 Stop it whenever you like; the same command continues. **Run it from its own checkout**
 (`git worktree add ../train-tree`), because exams refuse to mix results from different code versions.
@@ -37,10 +37,10 @@ Same 88 unseen drives for both (11 scenarios, 8 each):
 | Driver | Reached the goal | Against the planner |
 |---|---|---|
 | Classical planner | 52 of 88 (59%) | |
-| Taught policy (4 rounds, 622 drives, no PPO) | 30 of 88 (34%) | -25 points (interval -36 to -12) |
+| Taught policy (4 rounds, 630 drives, no PPO) | 30 of 88 (34%) | -25 points (interval -36 to -12) |
 | Same policy after 100,000 PPO steps, seed 0 / seed 1 | 16 / 17 of 88 | -41 / -40 points |
 
-**Do not start the long run with plain PPO.** Both seeds got worse, and the pipeline rightly kept the taught policy. The checkpoints move
+**Plain PPO made it worse.** Both seeds lost drives, and the pipeline rightly kept the taught policy. The checkpoints move
 steadily away from the teacher (forward error 0.24 to 0.35, turn error 0.35 to 0.42 on the last recordings) and the value network forgets
 what it learned (explained variance on those recordings 0.98 to about 0.5). One PPO update sees only about 2,000 steps, a handful of drives.
 
@@ -48,13 +48,20 @@ what it learned (explained variance on those recordings 0.98 to about 0.5). One 
 steps: 23 and 25 of 88. The drift is gone (errors stay at 0.24 and 0.35), so it prevents most of the damage, but 100,000 steps of it did not
 improve the policy either.
 
-**What limits the policy now is the number of different drives it was taught on.** Networks fitted from scratch on part of the recordings,
-tested on 78 drives they never saw (share of drives, forward and turn error): 66 drives 0.35 / 0.54, 193 drives 0.30 / 0.48, 552 drives
-0.26 / 0.45. On their own recordings the error is 0.12 / 0.27, so they memorise, and the curve is still falling. Teach on more worlds first.
+**Also tried: twice the teaching** (8 rounds, 1,265 drives). 27 of 88: 9 drives won and 12 lost against the 4-round policy, so no gain.
+While it drove (almost) alone, rounds 4 to 7 reached 83/159, 68/159, 73/159 and 65/158, also without a trend. This was a surprise, because
+networks fitted on part of the recordings predict the planner better on unseen drives when they get more of them (66 drives: forward/turn
+error 0.35 / 0.54, 193: 0.30 / 0.48, 552: 0.26 / 0.45). Copying the planner more closely did not turn into more arrivals.
 
-The policy drives now, so the fix for copying itself (below) works, but it is clearly worse than the planner. Its failures are mostly
-running out of progress (42) and standing still (16). It never tipped over. Weakest: `weak_drive` 0 of 8, `poor_gps` 1 of 8,
-`slippery` 1 of 8; eight drives per scenario is too few to rank them.
+**Where that leaves the long run: do not start it.** Three attempts (five policies) ended at 16 to 27 of 88; none beat the 30 they started from.
+INFERENCE, not shown by a test: the planner keeps a map, a route and a recovery plan, while the network gets one flat list of numbers with a
+short memory, so it cannot reproduce those decisions.
+
+**Next step I recommend (DESIGN, not built):** let the network correct the planner instead of replacing it. Request = planner request plus a
+bounded learned correction that starts at zero, with the planner's request added to the observation. It then starts at the planner's
+score, not 25 points below. It has to run inside the env step and in `rl/learned.py`, so that training, exam and API use the same code.
+Test it with the `taught` settings (2 seeds, 100,000 steps, same exam). Go for the long run only if a seed beats the planner there. PPO updates
+from about 2,000 steps were too noisy here, so collect at least 8,000 steps per update.
 
 ## How long, and what to expect
 MEASURED: about 35-45 simulated steps per second per core on the cloud machine (2.1 GHz Xeon, 4 cores). ESTIMATE from that: one cycle
@@ -78,7 +85,7 @@ Change one thing at a time, and log it with `python3 embr_harness/harness.py exp
 1. Read the scenario table in `exam.md` and watch failed drives (their scenario and draw are in `episodes.jsonl`). Bugs come first.
 2. If one scenario drags, copy the study, keep that scenario and `nominal`, and practise on it for one cycle.
 3. Learning rate 3e-5 if scores jump about, 3e-4 if nothing moves.
-4. More teaching rounds or episodes if the taught policy is far below the planner before PPO starts.
+4. More teaching rounds: tried from 4 to 8 without a gain, see "Where it stands".
 5. If slopes stay the problem, compare with `hybrid:<policy>`, where the planner takes over after a stall.
 6. Reward last (`rl/env.py`, `step`): a new reward makes old and new training curves incomparable; exams stay comparable.
 
