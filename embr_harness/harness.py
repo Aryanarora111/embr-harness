@@ -44,6 +44,7 @@ def cmd_check(a, root):
     for c in res["checks"]:
         print(f"[{'PASS' if c['ok'] else 'FAIL'}] {c['id']} ({c['type']}): {c['detail']}")
     print(f"[{'PASS' if res['frozen']['ok'] else 'FAIL'}] frozen-tests: {res['frozen']['detail']}")
+    print(f"[{'PASS' if res['inputs_found']['ok'] else 'FAIL'}] inputs: {res['inputs_found']['detail']}")
     print(f"logs: {res['log_dir']}\nchecks_ok={res['checks_ok']} (unsigned dry run; only the loop signs VERIFIED)")
     return 0 if res["checks_ok"] else 1
 

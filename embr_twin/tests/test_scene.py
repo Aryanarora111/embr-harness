@@ -29,7 +29,7 @@ def test_every_prior_parameter_says_how_to_estimate_it():
 
 
 def test_sampling_is_reproducible_and_varies_by_seed(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     a = pr.sample(qr, np.random.default_rng(5))
     b = pr.sample(qr, np.random.default_rng(5))
     c = pr.sample(qr, np.random.default_rng(6))
@@ -39,7 +39,7 @@ def test_sampling_is_reproducible_and_varies_by_seed(qr):
 
 
 def test_truth_differs_from_belief_by_the_sampled_error(qr):
-    sc = ScenePrior.load().sample(qr, np.random.default_rng(1), objects=False)
+    sc = ScenePrior.load("quail_ridge_v0").sample(qr, np.random.default_rng(1), objects=False)
     err = sc.truth.heights_local - sc.belief.heights_local
     assert err.std() == pytest.approx(sc.params["terrain_sigma_m"], rel=0.25)
     assert abs(sc.truth.height_local(0, 0)) < 1e-9  # start stays at z = 0
@@ -55,7 +55,7 @@ def test_correlated_field_statistics():
 
 
 def test_objects_respect_clear_zones_and_spacing(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     goal = (15.0, 5.0)
     for s in range(5):
         sc = pr.sample(qr, np.random.default_rng(s), keep_clear=[goal])
@@ -69,7 +69,7 @@ def test_objects_respect_clear_zones_and_spacing(qr):
 
 
 def test_tree_density_tracks_the_prior(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     ratios = []
     for s in range(30):
         sc = pr.sample(qr, np.random.default_rng(s), objects=True, terrain_error=False)

@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from embr_twin.tests.conftest import needs_sim
 from embr_twin.rover.budget import RoverBudget, ranges
 from embr_twin.rover.config import RoverConfig
 
@@ -25,6 +26,7 @@ def test_draws_are_reproducible_and_physically_consistent():
         assert inertia_valid(np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]]))[0]
 
 
+@needs_sim
 def test_preset_matches_the_budget():
     p, n = RoverConfig.load("embr_estimated"), RoverBudget.load().nominal().config
     assert p.param_overrides() == n.param_overrides() and p.inertial == n.inertial

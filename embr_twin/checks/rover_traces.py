@@ -19,6 +19,7 @@ import numpy as np
 
 from embr_local_sim.types import DriveCommand
 
+from embr_twin import defaults
 from embr_twin.geo.dem import DEM, Patch
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim.terrain_sim import TerrainSim
@@ -76,7 +77,7 @@ def collect(rover: RoverConfig) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--rover", default=defaults.ROVER)
     ap.add_argument("--out", type=Path, default=Path("runs/evidence/rover_traces.json"))
     a = ap.parse_args(argv)
     res = collect(RoverConfig.load(a.rover))

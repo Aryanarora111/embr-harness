@@ -10,7 +10,7 @@ export function Data() {
   const [reg, setReg] = useState<Registry | null>(null);
   const [q, setQ] = useState('');
   const [only, setOnly] = useState<'all' | 'unknown'>('all');
-  const [prior, setPrior] = useState('quail_ridge_dtm_v1');
+  const [prior, setPrior] = useState('quail_ridge_corridor_v2');
   useEffect(() => void get<Registry>('/api/registry').then(setReg).catch(notify), [notify]);
   const rows = useMemo(() => (reg?.parameters ?? []).filter((p) => (only === 'all' || (p.value.value === null && !p.text) || p.source_kind === 'UNKNOWN')
     && `${p.id} ${p.note} ${p.source_kind}`.toLowerCase().includes(q.toLowerCase())), [reg, q, only]);

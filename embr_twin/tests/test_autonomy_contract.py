@@ -216,7 +216,7 @@ def test_view_has_no_way_back_to_the_truth():
 def test_scenarios_reach_the_simulator():
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
-    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=2.0))
+    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=2.0, scene_prior="quail_ridge_v0"))
     seen_block = False
     for seed in range(12):
         _, info = env.reset(seed=seed)

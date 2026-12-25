@@ -22,17 +22,19 @@ import numpy as np
 
 from embr_harness.reference.stats import wilson
 
+from embr_twin import defaults
+
 SEED_BASE = 2_000_000
 
 
 def _run_chunk(args, on_row=None, should_stop=None) -> list[dict]:
     """`on_row(row)` is called after every episode; `should_stop()` is asked before every episode."""
-    policy_spec, prior, rover, seeds = args
+    policy_spec, prior, rover, seeds, options = args
     from embr_twin.autonomy.view import choose_action, start_episode
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
     from embr_twin.rl.evaluate import load_policy
 
-    env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior))
+    env = QuailRidgeNavEnv(EnvConfig(**{**options, "rover": rover, "scene_prior": prior}))
     policy = load_policy(policy_spec)
     rows = []
     for seed in seeds:
@@ -53,7 +55,7 @@ def _run_chunk(args, on_row=None, should_stop=None) -> list[dict]:
                      "max_patch_slope_deg": info["max_patch_slope_deg"],
                      "contact_steps": step["contact_steps"], "obstacles_touched": sorted(contacts),
                      "max_tilt_rad": step["max_tilt_rad"], "path_length_m": step["path_length_m"],
-                     "stuck": step["stuck"], "start": info["start"], "safety_fault": step["safety_fault"],
+                     "stuck": step["stuck"], "start": info["start"], "rover": info["rover"], "safety_fault": step["safety_fault"],
                      "odometry_error_m": step["odometry_error_m"],
                      "recoveries": getattr(policy, "recoveries", None),
                      "planner_status": getattr(policy, "status", None), "safety_interventions": step["safety_interventions"],
@@ -108,13 +110,14 @@ def summarise(rows: list[dict]) -> dict:
 
 
 def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_base: int = SEED_BASE,
-        on_row=None, should_stop=None) -> list[dict]:
-    """The hooks (progress and cancel) work in-process, so they need `workers=1`."""
+        on_row=None, should_stop=None, env_options: dict | None = None) -> list[dict]:
+    """The hooks (progress and cancel) work in-process, so they need `workers=1`. `env_options`:
+    further EnvConfig fields, for callers that need other than the defaults."""
     if (on_row or should_stop) and workers != 1:
         raise ValueError("progress and cancel hooks need workers=1")
     seeds = list(range(seed_base, seed_base + episodes))
     workers = max(1, min(workers, episodes))
-    chunks = [(policy, prior, rover, seeds[i::workers]) for i in range(workers)]
+    chunks = [(policy, prior, rover, seeds[i::workers], env_options or {}) for i in range(workers)]
     if workers == 1:
         rows = _run_chunk(chunks[0], on_row, should_stop)
     else:
@@ -124,12 +127,17 @@ def run(policy: str, episodes: int, prior: str, rover: str, workers: int, seed_b
 
 
 def compare(run_a: Path, run_b: Path) -> dict:
-    """Paired comparison of two runs on the same seeds (requirement P14): exact McNemar test on
-    discordant pairs and a Newcombe interval for the difference in success rate."""
+    """Paired comparison of two saved runs on the same seeds (requirement P14)."""
+    load = lambda d: [json.loads(l) for l in open(Path(d) / "episodes.jsonl")]
+    return paired(load(run_a), load(run_b))
+
+
+def paired(rows_a: list[dict], rows_b: list[dict]) -> dict:
+    """Exact McNemar test on the worlds where only one run succeeded, and a Newcombe interval for
+    the difference in success rate."""
     from embr_harness.reference.stats import mcnemar_exact, newcombe_diff
 
-    load = lambda d: {json.loads(l)["seed"]: json.loads(l) for l in open(Path(d) / "episodes.jsonl")}
-    a, b = load(run_a), load(run_b)
+    a, b = {r["seed"]: r for r in rows_a}, {r["seed"]: r for r in rows_b}
     seeds = sorted(set(a) & set(b))
     if not seeds:
         raise ValueError("no common seeds; run both with the same --episodes and seed base")
@@ -156,8 +164,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", default="baseline")
     ap.add_argument("--episodes", type=int, default=100)
-    ap.add_argument("--prior", default="quail_ridge_v0")
-    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--prior", default=defaults.PRIOR)
+    ap.add_argument("--rover", default=defaults.ROVER)
     ap.add_argument("--seed-base", type=int, default=SEED_BASE)
     ap.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1))
     ap.add_argument("--out", type=Path, default=Path("runs/montecarlo"))

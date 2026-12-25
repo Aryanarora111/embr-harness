@@ -216,7 +216,7 @@ def _campaign(job: dict, d: Path, status, stop) -> None:
 
             status(current=c)
             if w.sampled_only and c in ("classical", "baseline"):
-                montecarlo.run({"classical": "planner"}.get(c, c), job["n"], w.prior, s.rover, 1, job["seed_base"], on_row, stop)
+                montecarlo.run({"classical": "planner"}.get(c, c), job["n"], w.prior, s.rover, 1, job["seed_base"], on_row=on_row, should_stop=stop)
             else:
                 for seed in range(job["seed_base"], job["seed_base"] + job["n"]):
                     r = run_headless(s, seed, c, stop) if not stop() else None

@@ -1,0 +1,32 @@
+name: macOS
+
+# Separate and started by hand, because GitHub has not given this repository a macOS machine yet:
+# between 2026-12-10 and 2026-12-24 every job for macos-latest, macos-15, macos-26 and
+# macos-15-intel was cancelled after 15 minutes with "The job was not acquired by Runner of type
+# hosted". In ci.yml that turned every run red although all tests passed. The same checks run on the
+# real target, the Mac mini, with the two commands at the end (setup: HANDOFF.md section 2).
+
+on:
+  workflow_dispatch:
+    inputs:
+      os:
+        description: Runner label
+        type: choice
+        options: [macos-15, macos-26, macos-latest]
+
+permissions:
+  contents: read
+
+jobs:
+  kit:
+    name: Kit checks (${{ inputs.os }})
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
+      - run: embr_harness/ci_check.sh
+      - run: python -m pytest -q -p no:cacheprovider embr_twin/tests

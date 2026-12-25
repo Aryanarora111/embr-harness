@@ -33,6 +33,7 @@ from urllib.parse import parse_qs, urlparse
 
 import numpy as np
 
+from embr_twin import defaults
 from embr_twin.control.authority import CommandRefused
 
 
@@ -45,7 +46,7 @@ class SimRunner:
     `control` is the single authority for motion (audit P0-03). After an episode ends the physics
     keeps running with zero demand, but the finished episode is never stepped again."""
 
-    def __init__(self, policy: str = "planner", rover: str = "upstream_default", prior: str | None = "quail_ridge_v0",
+    def __init__(self, policy: str = "planner", rover: str = defaults.ROVER, prior: str | None = defaults.PRIOR,
                  speed: float = 1.0, mode: str = "auto", env=None) -> None:
         from embr_twin.control.authority import CommandAuthority
         from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
@@ -291,8 +292,8 @@ def main(argv=None) -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--policy", default="planner")
-    ap.add_argument("--rover", default="upstream_default")
-    ap.add_argument("--prior", default="quail_ridge_v0")
+    ap.add_argument("--rover", default=defaults.ROVER)
+    ap.add_argument("--prior", default=defaults.PRIOR)
     a = ap.parse_args(argv)
     srv, runner = serve(a.port, a.host, policy=a.policy, rover=a.rover,
                         prior=None if a.prior == "none" else a.prior)

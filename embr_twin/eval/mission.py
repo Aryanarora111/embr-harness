@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from embr_twin import defaults
+
 MATCH_M = 1.75  # half the scenario's minimum spacing, so a record can only belong to one spot
 HOME_M = 1.0
 STILL_M_S = 0.05
@@ -51,7 +53,7 @@ def adjudicate(hotspots: list[dict], report: dict, truth_end: dict, contact_step
             "success": bool(home_ok and len(taken) >= min_unique and genuine >= 1 and not false_pos and not double)}
 
 
-def run_one(seed: int, n_hotspots: int = 3, rover: str = "upstream_default", prior: str = "quail_ridge_dtm_v1",
+def run_one(seed: int, n_hotspots: int = 3, rover: str = defaults.ROVER, prior: str = defaults.PRIOR,
             budget_s: float = 1500.0, hook=None, hotspot_seed: int | None = None, trace: list | None = None) -> dict:
     """One mission. `hook(env, t)` may inject faults. Judging happens after the run, from the trace."""
     from embr_twin.mission.executive import MissionOrder, SearchMission
@@ -124,10 +126,10 @@ def summarise(rows: list[dict]) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds", type=int, default=12)
-    ap.add_argument("--seed-base", type=int, default=6_000_000)
+    ap.add_argument("--seed-base", type=int, default=3_100_000, help="development worlds; see ROADMAP.md for the seeds already used")
     ap.add_argument("--hotspots", type=int, default=3)
-    ap.add_argument("--rover", default="upstream_default")
-    ap.add_argument("--prior", default="quail_ridge_dtm_v1")
+    ap.add_argument("--rover", default=defaults.ROVER)
+    ap.add_argument("--prior", default=defaults.PRIOR)
     ap.add_argument("--budget", type=float, default=1500.0)
     ap.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1))
     ap.add_argument("--out", type=Path, default=Path("runs/missions"))
