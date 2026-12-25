@@ -19,7 +19,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 |---|---|---|---|
 | ~~B1~~ | Done 2026-12-25: 960 drives with the slope fix, dry day 80% (73-87), steep 70% (was 55%): `docs/forecasts/quail_ridge_v1_drive_pods/report.md` | | |
 | ~~B2~~ | Done 2026-12-25: Pine Trail odds, 600 drives, dry day 83% (77-89): `docs/forecasts/quail_ridge_trail_v1/report.md` | | |
-| B3 | `python -m embr_twin train --recipe proof` | under 1 h | Finishes with a leaderboard; the score does not matter |
+| B3 | `python -m embr_twin train --recipe proof`, once on a new machine. Done in the cloud 2026-12-25, and `--recipe taught` too: starting policy 30 of 88, planner 52 of 88 | under 1 h | Finishes with a leaderboard; the score does not matter |
 | B4 | `python -m embr_twin train --recipe quail_ridge`, in its own git worktree ([signs to watch](embr_harness/state/handoffs/2026-12-24_policy_training.md)) | 10-12 h | The leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
 | B6 | Release it (`python -m embr_twin.rl.learned ...`), commit the folder in `embr_twin/policies/` | minutes | `policy:<name>` drives in the dashboard and in every command |
