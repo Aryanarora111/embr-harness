@@ -31,9 +31,9 @@ def profile(dem: DEM, a, b, step: float = 10.0) -> tuple[np.ndarray, float]:
     return np.diff(z) / (length / (len(t) - 1)), length
 
 
-def wh_per_m(grades: np.ndarray, mass: float, speed: float, gear_eff: float, e: dict[str, float]) -> float:
+def wh_per_m(grades: np.ndarray, mass: float, speed: float, gear_eff: float, resistance: float, e: dict[str, float]) -> float:
     """Average battery energy per metre of path over the given grades."""
-    force = mass * G * (e["motion_resistance"] * e["turning_factor"] + grades)
+    force = mass * G * (resistance * e["turning_factor"] + grades)
     drive = np.clip(force, 0.0, None).mean() / (gear_eff * e["motor_and_controller_efficiency"])
     return float((drive + e["electronics_w"] / (speed * e["moving_share"])) / 3600)
 
@@ -46,7 +46,8 @@ def estimate(budget: RoverBudget, energy: dict, dem: DEM, detour: tuple[float, f
         e = {k: draw(v, rng) for k, v in energy.items() if isinstance(v, dict)}
         stretch = rng.uniform(*detour)  # a longer trail climbs the same height, more gently
         both_ways = np.concatenate([grades, -grades[::-1]]) / stretch
-        w = wh_per_m(both_ways, r.facts["mass_kg"], r.config.max_speed_cap_m_s, r.config.drivetrain.gear_efficiency, e)
+        w = wh_per_m(both_ways, r.facts["mass_kg"], r.config.max_speed_cap_m_s, r.config.drivetrain.gear_efficiency,
+                     r.facts["motion_resistance"], e)
         path = 2 * straight * stretch
         km.append(r.facts["battery_usable_wh"] / w / 1000)
         need.append(w * path)

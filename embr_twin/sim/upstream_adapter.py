@@ -5,8 +5,9 @@ Three narrow hooks, all inactive unless asked for:
     flat floor plane.
   * apply_body: parameters set with `param_overrides(...)` are applied after the body's own
     defaults (the CAD body otherwise resets torque, mass and gains to its bundled values).
-  * chassis_inertial(...): the CAD body gets a real COM and inertia tensor instead of a box centred
-    on the wheel axles, and the roller springs scale with the mass (see _with_inertial).
+  * rover_body(...): the CAD body gets a real COM and inertia tensor instead of a box centred on the
+    wheel axles, roller springs that scale with the mass (see _with_inertial), wheel drag, and
+    contacts that creep less.
 
 If upstream changes these functions, this file and its tests are what break.
 """
@@ -29,13 +30,14 @@ TEXTURE_PX = 512
 
 _FLOOR_RE = re.compile(r'<geom name="floor" type="plane"[^>]*/>', re.S)
 _overrides: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar("embr_param_overrides", default={})
-_inertial: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("embr_chassis_inertial", default=None)
+_rover_body: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar("embr_rover_body", default={})
 _orig_build_mjcf = _physics.build_mjcf
 _orig_apply_body = _body.apply_body
 
 
 _INERTIAL_RE = re.compile(r'(<freejoint name="root_free"/>\s*)<inertial [^>]*/>')
 _SUSP_RE = re.compile(r'(<joint name="susp_[^>]*?stiffness=")([\d.]+)("[^>]*?damping=")([\d.]+)(")')
+_WHEEL_RE = re.compile(r'(<joint name="(?:front|rear)_(?:left|right)_maxon" type="hinge"[^>]*?)/>')
 UPSTREAM_CAD_MASS_KG = 4.2  # chassis + rollers the upstream roller springs were chosen for
 
 
@@ -58,11 +60,32 @@ def _with_inertial(xml: str, robot: RobotParams, spec: dict[str, Any]) -> str:
     return xml
 
 
+def _with_drag(xml: str, drag_nm: float) -> str:
+    """Belt, bearing, gearbox and ground losses as dry friction on each wheel axle. Upstream has none, so
+    a parked rover slowly unwinds its wheels on a cross-slope, which real tracks do not do."""
+    xml, n = _WHEEL_RE.subn(rf'\g<1> frictionloss="{drag_nm:.5f}"/>', xml)
+    if n != 4:
+        raise RuntimeError("the upstream CAD body changed: wheel joints not found")
+    return xml
+
+
+def _with_firm_friction(xml: str, impratio: float) -> str:
+    """Upstream's pyramidal cone lets a loaded contact creep. The elliptic cone with a higher impratio is
+    MuJoCo's own remedy for slip that real dry friction does not have."""
+    if xml.count('cone="pyramidal"') != 1:
+        raise RuntimeError("the upstream CAD body changed: friction cone not found")
+    return xml.replace('cone="pyramidal"', f'cone="elliptic" impratio="{impratio:g}"')
+
+
 def _build_mjcf(robot: RobotParams, world: WorldSpec | None = None) -> str:
     xml = _orig_build_mjcf(robot, world)
-    inertial = _inertial.get()
-    if inertial:
-        xml = _with_inertial(xml, robot, inertial)
+    body = _rover_body.get()
+    if body.get("inertial"):
+        xml = _with_inertial(xml, robot, {"mass_kg": body["mass_kg"], **body["inertial"]})
+    if body.get("wheel_drag_nm"):
+        xml = _with_drag(xml, body["wheel_drag_nm"])
+    if body.get("friction_impratio"):
+        xml = _with_firm_friction(xml, body["friction_impratio"])
     spec = (world.extras or {}).get("hfield") if world is not None else None
     if not spec:
         return xml
@@ -120,13 +143,15 @@ def param_overrides(values: dict[str, Any]) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def chassis_inertial(mass_kg: float | None, inertial: dict[str, Any] | None) -> Iterator[None]:
-    """Use this COM and tensor for any Simulator constructed inside the block. None: upstream's box."""
-    token = _inertial.set({"mass_kg": mass_kg, **inertial} if inertial else None)
+def rover_body(mass_kg: float | None = None, inertial: dict[str, Any] | None = None, wheel_drag_nm: float | None = None,
+               friction_impratio: float | None = None) -> Iterator[None]:
+    """Use this body for any Simulator constructed inside the block. None keeps what upstream has."""
+    token = _rover_body.set({"mass_kg": mass_kg, "inertial": inertial, "wheel_drag_nm": wheel_drag_nm,
+                              "friction_impratio": friction_impratio})
     try:
         yield
     finally:
-        _inertial.reset(token)
+        _rover_body.reset(token)
 
 
 _physics.build_mjcf = _build_mjcf

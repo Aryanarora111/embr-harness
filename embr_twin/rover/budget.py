@@ -23,6 +23,7 @@ from embr_twin.distributions import draw
 from embr_twin.rover.config import DrivetrainSpec, RoverConfig
 
 BUDGETS = Path(__file__).resolve().parent / "budgets"
+FRICTION_IMPRATIO = 10.0  # numerical, not a rover property: parked creep barely falls above this
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,7 @@ class RoverBudget:
         d, b = s["drivetrain"], s["battery"]
         eff, derate = value(d["gear_efficiency"]), value(d["torque_derating"])
         capacity, usable, speed = value(b["cell_capacity_ah"]), value(b["usable_fraction"]), value(s["max_speed_cap_m_s"])
+        resistance = value(s["motion_resistance"])
         for part in extra_parts:
             add(part)
         mass, com, tensor = combine(chassis)
@@ -123,6 +125,8 @@ class RoverBudget:
             name=name, drivetrain=dt, chassis_mass_kg=round(mass, 6), max_speed_cap_m_s=speed,
             inertial={"com_m": [float(v) for v in com],
                       "inertia_kg_m2": [float(v) for v in (ixx, iyy, izz, tensor[0, 1], tensor[0, 2], tensor[1, 2])]},
+            wheel_drag_nm=float(resistance * total * 9.80665 * r / 4),
+            friction_impratio=FRICTION_IMPRATIO,
             extra_overrides={"wheel_mass": float(roller_mass),
                              "rotor_inertia_scale": float(spin / (0.5 * roller_mass * r * r))},
             notes=f"ESTIMATED from budget {self.name}; nothing was weighed.")
@@ -130,7 +134,7 @@ class RoverBudget:
         height = float(com_all[2]) + r  # above the ground, on the simulated rollers
         facts = {"mass_kg": float(total), "com_x_m": float(com_all[0]), "com_y_m": float(com_all[1]),
                  "com_height_m": height, "ixx_kg_m2": float(ixx), "iyy_kg_m2": float(iyy), "izz_kg_m2": float(izz),
-                 "wheel_torque_nm": dt.wheel_torque_nm(), "battery_wh": energy,
+                 "wheel_torque_nm": dt.wheel_torque_nm(), "motion_resistance": resistance, "battery_wh": energy,
                  "battery_usable_wh": energy * usable,
                  "static_tip_side_deg": math.degrees(math.atan2(half_w - abs(com_all[1]), height)),
                  "static_tip_front_deg": math.degrees(math.atan2(half_l - abs(com_all[0]), height))}

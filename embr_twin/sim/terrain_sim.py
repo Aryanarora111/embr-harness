@@ -20,7 +20,7 @@ from embr_twin.geo.dem import Patch
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim.reset import StartReport, place, settle
 from embr_twin.sim.upstream_adapter import (ELEVATION_RANGE_M, HFIELD_NAME, TERRAIN_TEXTURE, TEXTURE_PX,
-                                           chassis_inertial, param_overrides)
+                                           param_overrides, rover_body)
 
 
 class TerrainSim:
@@ -38,7 +38,8 @@ class TerrainSim:
                           extras={"hfield": {"n": self.n, "half_size": self.half}, "floor_half": self.half,
                                   "objects_xml": objects_xml})
         with param_overrides({**self.rover.param_overrides(), **(extra_overrides or {})}), \
-                chassis_inertial(self.rover.chassis_mass_kg, self.rover.inertial):
+                rover_body(self.rover.chassis_mass_kg, self.rover.inertial, self.rover.wheel_drag_nm,
+                        self.rover.friction_impratio):
             self.sim = Simulator(RobotParams(morphology=self.rover.morphology), world, seed=seed)
         self.params = self.sim.params
         # Requests are limited to the rover's rated speed. The speed loop needs room above that in

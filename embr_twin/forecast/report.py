@@ -8,7 +8,7 @@ INK, MUTED, GRID, BLUE, PALE = "#191919", "#666666", "#e6e6e6", "#257de0", "#b9d
 NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_100m2.median": "How many rocks", "rocks.diameter_m.median": "Rock size",
          "logs.density_per_ha.median": "How many logs", "sensors.gnss_sigma_m": "GPS error", "rover.mass_kg": "Rover mass",
          "rover.com_height_m": "Balance point height", "rover.com_x_m": "Balance point, front-back", "rover.com_y_m": "Balance point, left-right",
-         "rover.wheel_torque_nm": "Wheel torque", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
+         "rover.wheel_torque_nm": "Wheel torque", "rover.motion_resistance": "Track drag", "area_slope_deg": "Slope of the area", "leg_m": "Length of the leg", "climb_m": "Climb to the goal",
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
          "trees.recall": "Trees the lidar found", "trees.precision": "Lidar trees that are real"}
