@@ -30,6 +30,14 @@ def dataset_path(name: str | Path) -> Path:
     return p
 
 
+def available() -> list[str]:
+    """Names of every imported grid: the short ones first, then the stem of any other grid in embr_twin/data."""
+    known = {q.resolve() for q in SHORT_NAMES.values()}
+    grids = [m.with_name(m.name.replace(".manifest.json", ".npz")) for m in DATA_DIR.glob("*.manifest.json")
+             if "stats_m" in json.loads(m.read_text())]
+    return [*SHORT_NAMES, *sorted(q.stem for q in grids if q.exists() and q.resolve() not in known)]
+
+
 def zone_bounds(zone: str) -> tuple[float, float, float, float]:
     """West, south, east, north of a named zone in any site file (geo/sites/*.json)."""
     for p in sorted((Path(__file__).resolve().parent / "sites").glob("*.json")):

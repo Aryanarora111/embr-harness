@@ -35,11 +35,10 @@ from embr_twin.api.envelope import env
 from embr_twin.api.jobs import JobManager, campaign_view
 from embr_twin.api.models import (SCHEMA_VERSION, CampaignRequest, ClientMessage, ControlRequest, CoverageMessage, DebugTruthMessage,
                                   EpisodeRequest, EventsMessage, Scenario, ScenarioSpec, SessionInfo, SessionRequest, StateMessage)
-from embr_twin.api.scenarios import PATCH_HALF, ScenarioError, ScenarioStore, World, dem, prior_parameters
+from embr_twin.api.scenarios import PATCH_HALF, ScenarioError, ScenarioStore, World, dem, prior_parameters, terrain_ids
 from embr_twin.api.server import clean
 from embr_twin.api.session import STREAM_HZ, SessionManager
 from embr_twin.control.authority import CommandRefused
-from embr_twin.geo.dem import DATASETS
 from embr_twin.rover.config import RoverConfig
 from embr_twin.scene.priors import ScenePrior
 
@@ -157,7 +156,7 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
                                                       "parameters": env(len(r["parameters"]), "count", "SOURCE", "parameter registry"),
                                                       "unknown": env(sum(p["value_si"] is None for p in r["parameters"]), "count", "SOURCE",
                                                                      "parameter registry")},
-                "terrains": [{"id": k, "sha256": dem(k).manifest["npz_sha256"], "status": dem(k).manifest["status"]} for k in DATASETS],
+                "terrains": [{"id": k, "sha256": dem(k).manifest["npz_sha256"], "status": dem(k).manifest["status"]} for k in terrain_ids()],
                 "sessions": list(sessions.sessions)}
 
     @app.get("/api/worlds")
@@ -171,7 +170,7 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
                                         "estimate_by": v.get("estimate_by"),
                                         "numbers": {q: x for q, x in v.items() if isinstance(x, (int, float))}}
                                        for k, v in prior_parameters(spec).items()]})
-        return {"terrains": [terrain_manifest(k, 1) for k in DATASETS], "priors": out,
+        return {"terrains": [terrain_manifest(k, 1) for k in terrain_ids()], "priors": out,
                 "rovers": [{"name": p, "notes": RoverConfig.load(p).notes} for p in RoverConfig.presets()],
                 "controllers": {t: gates.controllers(t) for t in ("drive", "search")},
                 "patch_half_size": env(PATCH_HALF, "m", "SOURCE", "EnvConfig.patch_half")}
@@ -204,7 +203,7 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
     # ---- terrain ------------------------------------------------------------------------------------
     def _terrain(tid: str, stride: int, layer: str) -> tuple[np.ndarray, dict]:
         url = f"/api/terrain/{tid}/heights?stride={stride}&layer={layer}"
-        if tid in DATASETS:
+        if tid in terrain_ids():
             d = dem(tid)
             h = np.ascontiguousarray(d.heights[::stride, ::stride] - d.manifest["stats_m"]["min"], dtype=np.float32)
             return h, _manifest(tid, h, d.grid.dx * stride, d.grid.west_center_E, d.grid.north_center_N, d.manifest["stats_m"]["min"], tid,
@@ -243,7 +242,7 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
     @app.get("/api/terrain/{tid}/patch")
     def terrain_patch(tid: str, E: float, N: float) -> dict:
         """The prior map around a point, for placing things in the scenario lab."""
-        if tid not in DATASETS:
+        if tid not in terrain_ids():
             raise KeyError(f"no terrain {tid!r}")
         try:
             p = dem(tid).patch(E, N, PATCH_HALF, 0.5)
