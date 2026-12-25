@@ -21,3 +21,4 @@
 | Q17 | Can the four track motors be given four separate speeds? The simulation assumes yes; without it the rover cannot turn when facing up or down a slope of about 12 degrees or more | steep ground, drivetrain | electrical team |
 | Q18 | Does the emergency stop cut motor power? If so, what holds the rover on a slope? | safety | electrical team |
 | Q19 | May a marker stand at the start point, one the lidar or camera can see? With 3 to 6 m GPS error the rover cannot tell that it is home (5 of 30 simulated missions succeed). | mission | team |
+| Q20 | How much room is there between the ground and the base plate, with the rover standing on its tracks? The simulated body (from the CAD) has about 5 cm, so a 5 cm bump under the middle can lift the wheels off the ground | rough ground | mechanical team |
