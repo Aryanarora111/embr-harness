@@ -81,7 +81,7 @@ class RoverBudget:
 
     def _build(self, value, shift, name: str, extra_parts=()) -> RoverDraw:
         s, roller = self.spec, self.spec["rollers"]["part"]
-        chassis, everything, roller_mass, part_mass = [], [], 0.0, {}
+        chassis, rollers, roller_mass, part_mass = [], [], 0.0, {}
 
         def add(part: dict) -> None:
             nonlocal roller_mass
@@ -92,9 +92,9 @@ class RoverBudget:
                 m = value(part["density_kg_m3"]) * value(part["volume_m3"])
             items = [(m, c, _shape_inertia(part["shape"], m, part["size_m"])) for c in at + shift(part, len(at))]
             part_mass[part["name"]] = m * len(at)
-            everything.extend(items)
             if part["name"] == roller:
                 roller_mass = m
+                rollers.extend(items)
             else:
                 chassis.extend(items)
 
@@ -104,13 +104,15 @@ class RoverBudget:
         eff, derate = value(d["gear_efficiency"]), value(d["torque_derating"])
         capacity, usable, speed = value(b["cell_capacity_ah"]), value(b["usable_fraction"]), value(s["max_speed_cap_m_s"])
         resistance = value(s["motion_resistance"])
+        if "whole" in s:
+            chassis = [self._to_scales(s["whole"], value, chassis, rollers, name)]
         for part in extra_parts:
             add(part)
         mass, com, tensor = combine(chassis)
         ok, why = inertia_valid(tensor)
         if not ok:
             raise ValueError(f"{name}: {why}")
-        total, com_all, _ = combine(everything)
+        total, com_all, _ = combine(chassis + rollers)
         dt = DrivetrainSpec(d["motor_torque_nm"] * derate, d["motor_speed_rad_s"], d["gear_ratio"], eff,
                             d["gear_torque_limit_nm"], source=f"budget {self.name}")
         # What turns with a simulated roller: both pod wheels, the belt, and the rotor through the gear.
@@ -121,6 +123,7 @@ class RoverBudget:
                 + d["rotor_inertia_kg_m2"] * d["gear_ratio"] ** 2)
         energy = b["cells"] * b["cell_voltage_v"] * capacity
         ixx, iyy, izz = np.diag(tensor)
+        weighed = "partly measured, see its file" if "measured" in s else "nothing was weighed"
         cfg = RoverConfig(
             name=name, drivetrain=dt, chassis_mass_kg=round(mass, 6), max_speed_cap_m_s=speed,
             inertial={"com_m": [float(v) for v in com],
@@ -129,7 +132,7 @@ class RoverBudget:
             friction_impratio=FRICTION_IMPRATIO,
             extra_overrides={"wheel_mass": float(roller_mass),
                              "rotor_inertia_scale": float(spin / (0.5 * roller_mass * r * r))},
-            notes=f"ESTIMATED from budget {self.name}; nothing was weighed.")
+            notes=f"ESTIMATED from budget {self.name}; {weighed}.")
         half_w, half_l = 0.876046 / 2, 1.192186 / 2  # registry geom.track.separation / wheelbase
         height = float(com_all[2]) + r  # above the ground, on the simulated rollers
         facts = {"mass_kg": float(total), "com_x_m": float(com_all[0]), "com_y_m": float(com_all[1]),
@@ -140,6 +143,22 @@ class RoverBudget:
                  "static_tip_front_deg": math.degrees(math.atan2(half_l - abs(com_all[0]), height))}
         facts.update({f"part_{k}_kg": float(v) for k, v in part_mass.items()})
         return RoverDraw(cfg, facts)
+
+
+    @staticmethod
+    def _to_scales(whole: dict, value, chassis: list, rollers: list, name: str) -> tuple[float, np.ndarray, np.ndarray]:
+        """Make the parts agree with the assembled rover on the scales: the body between the rollers is scaled to the
+        weighed mass, keeping its shape, and moved so that the whole rover balances where it was found to balance."""
+        m, c, tensor = combine(chassis)
+        mr, cr, _ = combine(rollers)
+        if "mass_kg" in whole:
+            left = value(whole["mass_kg"]) - mr
+            if left <= 0:
+                raise ValueError(f"{name}: the rollers alone weigh more than the measured rover")
+            m, tensor = left, tensor * (left / m)
+        now = (m * c + mr * cr) / (m + mr)
+        want = np.array([value(whole["com_m"][k]) if k in whole.get("com_m", {}) else now[i] for i, k in enumerate("xyz")])
+        return float(m), c + (want - now) * (m + mr) / m, tensor
 
 
 def ranges(budget: RoverBudget, n: int = 5000, seed: int = 0) -> dict:

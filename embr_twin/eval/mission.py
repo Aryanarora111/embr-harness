@@ -126,7 +126,7 @@ def summarise(rows: list[dict]) -> dict:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds", type=int, default=12)
-    ap.add_argument("--seed-base", type=int, default=6_000_000)
+    ap.add_argument("--seed-base", type=int, default=3_100_000, help="development worlds; see ROADMAP.md for the seeds already used")
     ap.add_argument("--hotspots", type=int, default=3)
     ap.add_argument("--rover", default=defaults.ROVER)
     ap.add_argument("--prior", default=defaults.PRIOR)

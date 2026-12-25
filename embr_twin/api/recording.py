@@ -124,6 +124,8 @@ def reexecute(meta: dict, rows: np.ndarray, should_stop=None, on_progress=None) 
             e.request_probe(c)
         k = int(kinds[i])
         if k in SOURCE:
+            if e._over:  # the episode ended earlier than the recorded one did: not the same run
+                break
             e.step((vx[i], wz[i]), source=SOURCE[k])
         else:
             e.coast(hold=k == COAST_HOLD)

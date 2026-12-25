@@ -1,11 +1,18 @@
-# EMBR V5 harness
+# EMBR: digital twin of HEAT Robotics' wildfire rover
 
-Claude Code engineering harness for growing HEAT Robotics' existing MuJoCo rover simulator
-(`embr_autonomy/simulation/mujoco` in HEATRobotics/EMBR-AutoBot) into a digital twin on real
-Upper Cascades → Quail Ridge terrain. This repo holds the **kit**, not the twin: every product
-gate starts UNKNOWN.
+The team's existing MuJoCo rover on real ground between the UBC Okanagan campus and Quail Ridge, with autonomy, scenario
+odds, policy training, a mission-control dashboard, and a harness that lets Claude Code work through the goals.
+Simulation only. The physical rover is not built yet, so its values are estimates from the CAD.
 
-- **New machine or new Claude account? Start with [HANDOFF.md](HANDOFF.md).**
+- **Continue the work, on any machine or account: [HANDOFF.md](HANDOFF.md).** Cursor and others: [AGENTS.md](AGENTS.md).
+- **What is left, with commands: [ROADMAP.md](ROADMAP.md).** Original goals, done and not done: [GOALS_STATUS.md](embr_harness/requirements/GOALS_STATUS.md).
+
+```bash
+python -m embr_twin check   # every part of the chain once, headless, about 3 minutes
+./run_demo.sh               # the dashboard
+python -m embr_twin --help  # missions, odds, training, measured rover values
+```
+
 - Setup and first run: [README_START_HERE.md](README_START_HERE.md)
 - Open risks: [FINAL_INDEPENDENT_REVIEW.md](FINAL_INDEPENDENT_REVIEW.md), `embr_harness/audit/KNOWN_LIMITATIONS.md`
 - Knowledge base entry point: `embr_harness/knowledge/ROUTING_INDEX.md`
@@ -31,11 +38,11 @@ gate starts UNKNOWN.
     blocked trail, friction, hotspots, sensor noise; every parameter has a basis and an estimation plan),
   - `rl/` Gymnasium env with sensor-only observations, GNSS + odometry estimator, safety
     supervisor, classical baseline, hybrid, PPO/SAC trainer, `montecarlo.py` (Wilson CIs, paired McNemar),
-  - `api/` HTTP control (state, scene, manual/auto, e-stop), `viz/` matplotlib, MuJoCo and Viser views,
-  - `checks/rover_traces.py` physics evidence, `tests/` (45 tests).
+  - `mission/` hot-spot search, `forecast/` scenario odds, `logs/` drive log format,
+  - `api/` server and `embr_autonomy/twin/web` dashboard, `viz/` other views, `checks/` evidence, `tests/`.
 
-Measured in the cloud: classical baseline reaches 22/60 goals on sampled uncertain worlds
-(95% CI 0.26-0.49; collision 0.21-0.44, stuck 0.57-0.80, unsafe tilt 0.00-0.09); 141 upstream rover tests pass. RL needs the long run on the Mac.
+Measured in the cloud, simulated 50 kg rover, interim: a dry-day drive of 8-25 m succeeds 79% of the time (90% range 70-86), a steep one 56%.
+All results and their limits: [docs/forecasts/](docs/forecasts/).
 
 ## Check the kit
 ```bash
@@ -64,17 +71,13 @@ To change something, edit a data file: parts and masses in `embr_twin/rover/budg
 A trained policy is scored on the same rovers and places with `--policy path/to/model.zip`, then
 `python -m embr_twin.forecast compare A B`.
 
-## Train on Quail Ridge (Mac mini M2)
-```bash
-pip install -r embr_twin/requirements.txt
-python -m embr_twin.rl.train --smoke                                   # 1 minute
-caffeinate -i python -m embr_twin.rl.train --algo ppo --timesteps 1000000 --n-envs 8
-```
-Drivetrain is swappable: `--rover maxon_ec_i52_gpx52_21 --gear-ratio 35 --motor-torque 1.2`.
+## Train
+`python -m embr_twin train --recipe proof` checks the chain, `--recipe quail_ridge` is the long run. Signs to watch and how to continue:
+[training handoff](embr_harness/state/handoffs/2026-12-24_policy_training.md).
 
 ## CI
-GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
-- **Kit checks** on Ubuntu and macOS 15 (Apple silicon): `embr_harness/ci_check.sh` and the twin tests.
+GitHub Actions (`.github/workflows/ci.yml`) runs on pull requests and pushes to main:
+- **Kit checks** on Ubuntu: `embr_harness/ci_check.sh` and the twin tests.
 - **Install into rover**: installs the kit into a fresh HEATRobotics/EMBR-AutoBot `main`
   checkout, fails if anything would be overwritten, then runs the harness checks and the
   upstream MuJoCo test suite there, then the `embr_twin` tests (terrain, rover, scene, env, API, PPO/SAC
