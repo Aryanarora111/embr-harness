@@ -43,7 +43,14 @@ Same 88 unseen drives for both (11 scenarios, 8 each):
 **Do not start the long run with plain PPO.** Both seeds got worse, and the pipeline rightly kept the taught policy. The checkpoints move
 steadily away from the teacher (forward error 0.24 to 0.35, turn error 0.35 to 0.42 on the last recordings) and the value network forgets
 what it learned (explained variance on those recordings 0.98 to about 0.5). One PPO update sees only about 2,000 steps, a handful of drives.
-Test in progress: `train.py --teacher-data`, which repeats imitation batches after every update (`rl/anchor.py`).
+
+**Tried against that: rehearsing** (`train.py --teacher-data`, 40 imitation batches after every update, `rl/anchor.py`). Same start, seeds and
+steps: 23 and 25 of 88. The drift is gone (errors stay at 0.24 and 0.35), so it prevents most of the damage, but 100,000 steps of it did not
+improve the policy either.
+
+**What limits the policy now is the number of different drives it was taught on.** Networks fitted from scratch on part of the recordings,
+tested on 78 drives they never saw (share of drives, forward and turn error): 66 drives 0.35 / 0.54, 193 drives 0.30 / 0.48, 552 drives
+0.26 / 0.45. On their own recordings the error is 0.12 / 0.27, so they memorise, and the curve is still falling. Teach on more worlds first.
 
 The policy drives now, so the fix for copying itself (below) works, but it is clearly worse than the planner. Its failures are mostly
 running out of progress (42) and standing still (16). It never tipped over. Weakest: `weak_drive` 0 of 8, `poor_gps` 1 of 8,
