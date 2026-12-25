@@ -3,8 +3,8 @@
  "title": "Drive to a point",
  "description": "Reach a sampled goal 8 to 25 m away on 1 m lidar terrain with trees, rocks and logs.",
  "task": "drive",
- "terrain_id": "hrdem1m",
- "prior": "quail_ridge_dtm_v1",
- "rover": "maxon_limited_2nm",
+ "terrain_id": "hrdem1m@campus_to_quail_ridge",
+ "prior": "quail_ridge_corridor_v2",
+ "rover": "embr_estimated",
  "time_budget_s": 150
 }

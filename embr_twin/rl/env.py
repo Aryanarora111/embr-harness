@@ -4,7 +4,7 @@ Each episode cuts an 80 m x 80 m patch from the Copernicus grid (embr_twin/data)
 rover at the patch centre with a random heading, and samples a goal 8-25 m away. The policy
 commands body twist (vx, wz) through the upstream velocity controller every 0.2 s.
 
-Probabilistic world (default, `scene_prior="quail_ridge_v0"`): each episode samples a TRUE
+Probabilistic world (default, `scene_prior=defaults.PRIOR`): each episode samples a TRUE
 world from embr_twin/scene/priors: the DEM plus a correlated height-error field and
 micro-roughness, and trees, rocks (some movable) and logs placed by slope and aspect. The
 physics runs on the true world. The rover only gets the DEM it was given (belief) and what
@@ -35,6 +35,7 @@ from gymnasium import spaces
 
 from embr_local_sim.physics import UiRequest
 
+from embr_twin import defaults
 from embr_twin.geo.dem import DEM
 from embr_twin.scene.mjcf import scene_xml
 from embr_twin.scene.priors import ScenePrior
@@ -61,7 +62,7 @@ PROBE_X_M = -0.074  # deployed probe tip in the body frame, from the rover model
 @dataclass
 class EnvConfig:
     task: str = "goal"  # "goal": drive to a point. "mission": no point goal, the mission decides when it is over
-    rover: str = "upstream_default"  # preset name, JSON path, or "budget:<name>" for a new body per episode
+    rover: str = defaults.ROVER  # preset name, JSON path, or "budget:<name>" for a new body per episode
     rover_overrides: dict | None = None  # drivetrain fields, e.g. {"gear_ratio": 35.0}
     chassis_mass_kg: float | None = None  # overrides the preset's chassis mass
     patch_half: float = 40.0
@@ -78,7 +79,7 @@ class EnvConfig:
     hmap_spacing: float = 1.0
     settle_s: float = 0.6  # legacy placement only; support placement waits until still (max 3 s)
     placement: str = "support"  # "legacy": the pre-audit reset, for regression comparison
-    scene_prior: str | None = "quail_ridge_v0"  # None: exact DEM, no objects
+    scene_prior: str | None = defaults.PRIOR  # None: exact DEM, no objects
     terrain: str | None = None  # "cop30" or "hrdem1m"; None: what the scene prior names, else cop30
     scene_objects: bool = True
     scene_terrain_error: bool = True

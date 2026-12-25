@@ -18,6 +18,7 @@ import time
 import mujoco
 import numpy as np
 
+from embr_twin import defaults
 from embr_twin.geo.dem import DEM, Patch
 from embr_twin.viz.colors import elevation_colors, hillshade
 
@@ -127,8 +128,8 @@ def main(argv=None) -> int:
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--policy", default="planner", help="'planner', 'baseline' or a trained model.zip")
-    ap.add_argument("--rover", default="upstream_default")
-    ap.add_argument("--prior", default="quail_ridge_v0", help="scene prior; quail_ridge_dtm_v1 uses the 1 m lidar ground")
+    ap.add_argument("--rover", default=defaults.ROVER)
+    ap.add_argument("--prior", default=defaults.PRIOR, help="scene prior: the ground and what stands on it")
     ap.add_argument("--overview", action="store_true", help="also show the whole AOI, scaled 1:50, beside the patch")
     ap.add_argument("--auto-next", action="store_true", help="start a new episode 3 s after one ends")
     ap.add_argument("--seconds", type=float, default=0, help="exit after this long (0 = run until Ctrl-C)")

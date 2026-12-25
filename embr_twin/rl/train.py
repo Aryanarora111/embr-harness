@@ -29,6 +29,7 @@ import time
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from embr_twin import defaults
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 from embr_twin.rl.practice import PRACTICE_SEED_BASE, PracticeWorlds
 from embr_twin.rl.worlds import make
@@ -120,8 +121,8 @@ def main(argv=None) -> int:
                              "motor_speed_rad_s": a.motor_speed}.items() if v is not None}
     single = a.rover or a.prior or dt or a.chassis_mass
     study = None if single else a.study
-    cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover or "upstream_default", rover_overrides=dt or None,
-                    chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior or "quail_ridge_dtm_v1",
+    cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover or defaults.ROVER, rover_overrides=dt or None,
+                    chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior or defaults.PRIOR,
                     obs=a.obs, fast_ticks=True)
     if study:
         make(study, PRACTICE_SEED_BASE, cfg)  # fills in the rover and world the study names

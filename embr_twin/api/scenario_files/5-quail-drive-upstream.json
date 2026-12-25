@@ -3,8 +3,8 @@
  "title": "Drive to a point, upstream drivetrain",
  "description": "The same drive with the drivetrain values the upstream simulator ships with (0.5 N m per wheel, ASSUMED).",
  "task": "drive",
- "terrain_id": "hrdem1m",
- "prior": "quail_ridge_dtm_v1",
+ "terrain_id": "hrdem1m@campus_to_quail_ridge",
+ "prior": "quail_ridge_corridor_v2",
  "rover": "upstream_default",
  "time_budget_s": 150
 }

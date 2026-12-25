@@ -22,6 +22,8 @@ import numpy as np
 
 from embr_harness.reference.stats import wilson
 
+from embr_twin import defaults
+
 SEED_BASE = 2_000_000
 
 
@@ -162,8 +164,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--policy", default="baseline")
     ap.add_argument("--episodes", type=int, default=100)
-    ap.add_argument("--prior", default="quail_ridge_v0")
-    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--prior", default=defaults.PRIOR)
+    ap.add_argument("--rover", default=defaults.ROVER)
     ap.add_argument("--seed-base", type=int, default=SEED_BASE)
     ap.add_argument("--workers", type=int, default=max(1, (mp.cpu_count() or 2) - 1))
     ap.add_argument("--out", type=Path, default=Path("runs/montecarlo"))

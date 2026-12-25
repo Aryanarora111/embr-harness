@@ -17,6 +17,7 @@ from typing import Any
 
 import numpy as np
 
+from embr_twin import defaults
 from embr_twin.distributions import draw
 from embr_twin.geo.dem import Patch
 
@@ -113,7 +114,7 @@ class ScenePrior:
         self._objects = None  # mapped trees, loaded on first use
 
     @classmethod
-    def load(cls, name_or_path: str | Path = "quail_ridge_v0") -> "ScenePrior":
+    def load(cls, name_or_path: str | Path = defaults.PRIOR) -> "ScenePrior":
         p = Path(name_or_path)
         if not p.suffix:
             p = PRIORS / f"{name_or_path}.json"
