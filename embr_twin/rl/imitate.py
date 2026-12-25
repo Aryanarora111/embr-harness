@@ -69,12 +69,15 @@ def _record(args) -> dict:
 
 
 def record(student: str | None, mix: float, cfg: EnvConfig, seeds: list[int], workers: int, gamma: float) -> dict:
-    jobs = [(student, mix, asdict(cfg), seeds[i::workers], gamma) for i in range(workers)]
+    jobs = [(student, mix, asdict(cfg), seeds[i:i + 5], gamma) for i in range(0, len(seeds), 5)]
     if workers == 1:
-        parts = [_record(jobs[0])]
+        parts = [_record(j) for j in jobs]
     else:
         with mp.get_context("spawn").Pool(workers) as pool:
-            parts = pool.map(_record, jobs)
+            parts = []
+            for p in pool.imap_unordered(_record, jobs):
+                parts.append(p)
+                print(f"[embr-imitate] {len(parts)}/{len(jobs)} batches", flush=True)
     parts = [p for p in parts if p["episodes"]]
     out = {k: np.concatenate([p[k] for p in parts]) for k in ("obs", "act", "ret", "won")}
     return out | {k: sum(p[k] for p in parts) for k in ("episodes", "wins")}

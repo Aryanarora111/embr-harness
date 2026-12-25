@@ -7,7 +7,7 @@ from embr_twin.tests.conftest import needs_sim
 pytestmark = needs_sim
 
 
-@pytest.mark.parametrize("rover", ["upstream_default", "maxon_limited_2nm"])
+@pytest.mark.parametrize("rover", ["upstream_default", "maxon_limited_2nm", "budget:embr_cad_v1"])
 def test_fast_ticks_give_the_same_drive(rover):
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
