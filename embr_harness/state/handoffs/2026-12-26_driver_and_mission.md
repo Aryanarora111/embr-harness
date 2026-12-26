@@ -34,7 +34,7 @@ about 1.3 hours a trip. A first, cruder count (4 min per leg) gave 15 helps in 4
 - Freeing a rover wedged at a log end (seed 9810011): four versions, all dropped. The lidar looks over a log of 12 cm radius, reversing is limited to 1 m
   of ground just driven, and turning slides the rover back. It needs a low sensor, a bumper or a view to the back (Q21).
 - Steering by a smoothed position: 56 of 88 against 62.
-- Exam place 3: the direct way crosses a 31 degree bank that friction 0.48 cannot hold. The gentle way is about 85 m, too long for the exam's 150 s.
+- Exam place 3: the direct way crosses a 31 degree bank that friction 0.48 cannot hold. CORRECTED later the same day: the way round is 19 m and takes 72 s, not 85 m ([winter_field_and_proof](2026-12-26_winter_field_and_proof.md)).
 - Weak motors (`weak_drive`): 0 of 88. No way of turning helped at 1.8 to 4 N m per wheel. It is a requirement: about 15 N m times the friction (Q13).
 
 ## Next

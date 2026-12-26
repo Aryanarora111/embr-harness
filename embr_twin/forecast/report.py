@@ -14,7 +14,7 @@ NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_1
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
          "sensors.encoder_noise_rad": "Wheel sensor noise", "sensors.gyro_noise_rad_s": "Gyro noise", "sensors.accel_noise_m_s2": "Accelerometer noise",
-         "snow.depth_m": "Snow depth", "snow.carried_share": "How little the tracks sink into snow", "snow.friction": "Friction on snow", "snow.resistance": "Drag from snow",
+         "snow_depth_m": "Snow depth", "snow_resistance": "Drag from snow here", "snow.carried_share": "How little the tracks sink into snow", "snow.friction": "Friction on snow", "snow.resistance": "Drag from snow",
          "sensors.lidar_delay_s": "Lidar delay", "sensors.imu_delay_s": "IMU delay", "sensors.gnss_delay_s": "GPS delay", "battery.start_charge": "Battery charge at the start",
          "battery.motor_and_controller_efficiency": "Motor efficiency", "battery.electronics_w": "Electronics power", "trees.recall": "Trees the lidar found", "trees.precision": "Lidar trees that are real"}
 

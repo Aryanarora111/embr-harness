@@ -72,6 +72,15 @@ every goal, item by item.
 
 ## 6. When the physical rover exists
 Nothing in the code has to change. Measured values go into one file and the simulator, odds, dashboard and training use them.
+
+**Start with one command.** It makes a folder with an empty measurement file, a page to print, how to measure each value, what to drive, and a place for the logs.
+The printed pages are also in [docs/january/](docs/january/).
+```bash
+python -m embr_twin field new field/embr_01
+python -m embr_twin field log turns.csv field/embr_01 --drive turns --rover embr_01   # a drive logged as CSV; columns are listed in DRIVES.md
+python -m embr_twin field status field/embr_01                                        # what is missing and what to do next
+```
+All odds stay simulator odds until the fit says `trust: yes` on logs of the real rover. The steps behind these commands:
 ```bash
 python -m embr_twin rover template > embr_twin/rover/measurements/embr_01.json  # every value, its estimate, unit and how to measure it
 # fill in "measured" and "uncertainty" for what you have; leave the rest null and the estimate stays
@@ -105,7 +114,7 @@ and no value will fix it (ROADMAP.md A4). The fit assumes the real drives run th
 | Default rover and world | `embr_twin/defaults.py` |
 | Rover parts, masses and ranges, with the basis of each | `embr_twin/rover/budgets/`, `embr_twin/rover/presets/` |
 | World uncertainty (each entry has `basis` and `estimate_by`) | `embr_twin/scene/priors/` |
-| Handoffs by subject | `embr_harness/state/handoffs/`: `2026-12-24_forecast.md`, `2026-12-24_policy_training.md`, `2026-12-25_harness_loop.md` |
+| Handoffs by subject | `embr_harness/state/handoffs/`: `2026-12-24_forecast.md`, `2026-12-24_policy_training.md`, `2026-12-25_harness_loop.md`, `2026-12-26_winter_field_and_proof.md` |
 | Design and measured results | `embr_harness/knowledge/embr/TWIN_PIPELINE.md`, `embr_twin/README.md`, `docs/forecasts/` |
 | What was tried and did not work | `embr_harness/state/experiments.jsonl` |
 | Questions only the team can answer | `embr_harness/requirements/UNRESOLVED_QUESTIONS.md` |

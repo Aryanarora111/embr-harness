@@ -14,6 +14,8 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
 
 - 2026-12-26 ([driver and mission](handoffs/2026-12-26_driver_and_mission.md)): poor-GPS missions 9 of 15 on unseen worlds (4 before), 88-drive exam 62 (53 before), Pine Trail end to end with 2 to 3 helps, friction, torque and drag fitted from a drive log.
 - 2026-12-26, later (end of the same handoff): false claims of home fixed. Last test on unused worlds: normal GPS 14 of 15, poor GPS 13 of 15, GPS wrong for minutes 8 of 20, no false claim in 36. The fit now needs `--weighed KG`.
+- 2026-12-26, evening ([winter, field and proof](handoffs/2026-12-26_winter_field_and_proof.md)): snow, battery drain and late sensors exist (`quail_ridge_winter_v1`, off elsewhere). Proof training ran in the cloud, the policy arrives in 0 of 22, the planner in 16; the Mac run is still to do.
+  Exam place 3 can be done in 72 s, so it is a planner loss. For January: `python -m embr_twin field new field/embr_01`.
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.

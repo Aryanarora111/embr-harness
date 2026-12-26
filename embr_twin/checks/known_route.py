@@ -52,7 +52,7 @@ def run(study: str, scenario: str, draw: int, via: list[tuple[float, float]] = (
         track.append([round(float(x), 1), round(float(y), 1)])
     env.close()
     return {"scenario": scenario, "draw": draw, "seed": seed, "driver": "planner" if planner else "knows the way (diagnosis only)", "limit_s": limit_s,
-            "outcome": info["outcome"], "time_s": round(env.t, 1), "path_m": round(info["path_length_m"], 1), "left_m": round(info["distance"], 1),
+            "outcome": info["outcome"], "fault": info["safety_fault"], "time_s": round(env.t, 1), "path_m": round(info["path_length_m"], 1), "left_m": round(info["distance"], 1),
             "goal": [round(float(v), 1) for v in env.goal], "friction": round(env.scene.ground_friction, 2), "every_10_s": track[::50]}
 
 
