@@ -30,7 +30,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import ValidationError
 
-from embr_twin.api import gates, published, recording, rover_model
+from embr_twin.api import corridor, gates, published, recording, rover_model
 from embr_twin.api.envelope import env
 from embr_twin.api.jobs import JobManager, campaign_view
 from embr_twin.api.models import (SCHEMA_VERSION, CampaignRequest, ClientMessage, ControlRequest, CoverageMessage, DebugTruthMessage,
@@ -189,6 +189,15 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
     def forecast_routes(name: str) -> dict:
         """The routes of a route study next to each other."""
         return published.routes(name)
+
+    @app.get("/api/corridors")
+    def corridor_list() -> list[dict]:
+        """Drives along the whole trail, one entry per day."""
+        return corridor.listing()
+
+    @app.get("/api/corridors/{name}/{scenario}/{day}")
+    def corridor_day(name: str, scenario: str, day: int) -> dict:
+        return corridor.day(name, scenario, day)
 
     @app.get("/api/trails/{site}")
     def trails(site: str) -> dict:

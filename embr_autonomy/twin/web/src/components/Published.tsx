@@ -14,7 +14,7 @@ export function Published({ f }: { f: PublishedForecast }) {
   const rows = [...f.scenarios].sort((a, b) => (num(b.success) ?? 0) - (num(a.success) ?? 0));
   return (
     <article className="result" data-testid="published">
-      <header className="pagehead"><div><h1>Quail Ridge odds: {f.task === 'mission' ? 'a whole search mission' : 'one drive'}</h1><p>{f.title}</p>
+      <header className="pagehead"><div><h1>Quail Ridge odds: {f.task === 'mission' ? 'a whole search mission' : 'one drive'}</h1><p data-id>{f.title}</p>
         <p className="fine">Controller <Id>{f.controller}</Id>, rover range <Id>{f.rover}</Id>, world <Id>{f.prior}</Id>, code <Id>{f.code}</Id>, <Id>{f.started.slice(0, 10)}</Id></p></div></header>
       <h3>Success in each scenario <Badge of="COMPUTED" /></h3>
       <div className="outcomes">

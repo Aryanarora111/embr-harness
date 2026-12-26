@@ -53,3 +53,22 @@ def test_trails_say_which_way_is_the_mapped_route_and_where_they_come_from():
     main = [r for r in t["routes"] if not r["alternative_to"]]
     assert [r["name"] for r in main] == ["pine_trail"] and len(t["routes"]) >= 2
     assert "OpenStreetMap" in t["attribution"] and t["licence"].startswith("ODbL") and numbers_without_provenance(t) == []
+
+
+def test_trail_drives_with_and_without_a_stored_path(tmp_path, monkeypatch):
+    import json
+
+    from embr_twin.api import corridor
+
+    legs = [{"from_m": 0.0, "outcome": "success", "time_s": 60.0, "path_m": 30.0, "off_trail_m": 0.4, "longest_contact_s": 0.0},
+            {"from_m": 28.0, "outcome": "no_progress", "time_s": 200.0, "path_m": 20.0, "off_trail_m": 0.6, "longest_contact_s": 12.0}]
+    old = {"scenario": "nominal", "day": 0, "seed": 1, "metres": 56.0, "helps": 1, "hours": 0.07, "median_off_trail_m": 0.5, "legs_leaning_on_an_obstacle": 1, "legs": legs}
+    place = {"t": 200.0, "E": 323000.0, "N": 5535000.0, "along_m": 41.0, "outcome": "no_progress"}
+    new = {**old, "day": 1, "drive": "continuous", "track": [[0.0, 1.0, 2.0, 0.1, 1.1, 2.1, 0]], "help_places": [place], "obstacles": []}
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "days.jsonl").write_text("\n".join(json.dumps(q) for q in (old, new)) + '\n{"scenario": "nomi')  # a day being written
+    monkeypatch.setattr(corridor, "places", lambda: (tmp_path,))
+    assert [(q["day"], q["helps"]["value"], q["has_track"]) for q in corridor.listing()] == [(0, 1, False), (1, 1, True)]
+    a, b = corridor.day("a", "nominal", 0), corridor.day("a", "nominal", 1)
+    assert a["track"] is None and not a["continuous"] and a["help_places"][0]["along_m"] == 28.0 and not a["help_places"][0]["exact"]
+    assert b["continuous"] and b["track"]["E"] == [1.0] and b["help_places"][0]["at"] == [323000.0, 5535000.0]

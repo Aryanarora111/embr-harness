@@ -78,6 +78,15 @@ export interface Risk { study: string; scenario: string; title: string; crs: str
 export interface RouteWeather { weather: string; legs: Envelope; success: Envelope; ci90: Envelope; failures_per_km: Envelope; failures_ci90: Envelope; against_base: Envelope; against_base_ci90: Envelope; clear: boolean }
 export interface RouteComparison { study: string; note: string; routes: { route: string; title: string; length: Envelope; climb: Envelope; steepest: Envelope; weather: RouteWeather[] }[] }
 
+export interface CorridorBrief { set: string; scenario: string; day: number; seed: number; code: string | null; controller: string | null; distance: Envelope; helps: Envelope; helps_per_km: Envelope; duration: Envelope; off_trail: Envelope; leaning_legs: Envelope; has_track: boolean }
+export interface CorridorDay extends CorridorBrief {
+  crs: string; provenance: Provenance; source: string; note: string; continuous: boolean;
+  legs: { t: number; from_m: number; at: [number, number]; outcome: string; duration_s: number; path_m: number; off_trail_m: number | null; longest_contact_s: number | null }[];
+  help_places: { t: number; at: [number, number]; exact: boolean; outcome: string; along_m: number }[];
+  track: Record<'t' | 'E' | 'N' | 'yaw' | 'E_believed' | 'N_believed' | 'leg', number[]> | null;
+  obstacles: { kind: string; E: number; N: number; size: number; length?: number | null; yaw?: number | null; leg?: number }[];
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {

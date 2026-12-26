@@ -2535,6 +2535,89 @@
     "summary": "Message Types"
    }
   },
+  "/api/corridors": {
+   "get": {
+    "description": "Drives along the whole trail, one entry per day.",
+    "operationId": "corridor_list_api_corridors_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "additionalProperties": true,
+          "type": "object"
+         },
+         "title": "Response Corridor List Api Corridors Get",
+         "type": "array"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Corridor List"
+   }
+  },
+  "/api/corridors/{name}/{scenario}/{day}": {
+   "get": {
+    "operationId": "corridor_day_api_corridors__name___scenario___day__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "name",
+      "required": true,
+      "schema": {
+       "title": "Name",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "scenario",
+      "required": true,
+      "schema": {
+       "title": "Scenario",
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "day",
+      "required": true,
+      "schema": {
+       "title": "Day",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Corridor Day Api Corridors  Name   Scenario   Day  Get",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Corridor Day"
+   }
+  },
   "/api/forecasts": {
    "get": {
     "description": "Finished scenario forecasts (docs/forecasts), newest first.",

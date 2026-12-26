@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { get as fetchJson } from './api/client';
 import type { Controller, Coverage, DebugTruth, Health, Judged, Risk, RoverModel, Scenario, SessionInfo, SimEvent, StateMessage, Terrain, Trails, World, Worlds } from './api/client';
 
-export type Tab = 'live' | 'lab' | 'forecast' | 'replay' | 'data';
+export type Tab = 'live' | 'lab' | 'forecast' | 'trail' | 'replay' | 'data';
 export type Camera = 'chase' | 'top' | 'free';
 export type Layer = 'lidar' | 'thermal' | 'tracks' | 'route' | 'coverage' | 'estimate' | 'contours' | 'objects' | 'collision' | 'truth' | 'trail' | 'minimap';
 /** What the ground is coloured by. */
@@ -11,7 +11,7 @@ export type Theme = 'light' | 'dark';
 
 const params = new URLSearchParams(location.search);
 const savedTheme = localStorage.getItem('embr-theme');
-export const TABS: Tab[] = ['live', 'lab', 'forecast', 'replay', 'data'];
+export const TABS: Tab[] = ['live', 'lab', 'forecast', 'trail', 'replay', 'data'];
 const tabFromHash = (): Tab => TABS.find((t) => location.hash === `#${t}`) ?? 'live';
 
 interface State {

@@ -238,7 +238,7 @@ export function SensorPanel({ s }: { s: StateMessage }) {
       <ValueReadout label="Nearest obstacle" e={v.lidar_min} />
       <ValueReadout label={`Probe, ${words(s.sensors.probe_state)}`} e={v.probe_temp} />
       <p className="fine">A row of temperature bins, as the simulator models them.</p>
-      <div className="nocamera" data-testid="camera"><ValueReadout label="Robot camera" e={v.camera} /><p className="fine">Unavailable. The simulated rover has no camera, and the 3D view is not one.</p></div>
+      <div className="nocamera" data-testid="camera"><ValueReadout label="Robot camera" e={v.camera} /><p className="fine" data-id>Unavailable. The simulated rover has no camera, and the 3D view is not one.</p></div>
     </Section>
   );
 }
