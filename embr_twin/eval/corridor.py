@@ -97,7 +97,7 @@ class _Day:
         env = self.env
         pos = self.position
         along = _nearest(self.xy, self.s, pos, self._from - 5.0, self._from + 45.0)
-        self.legs.append({"from_m": round(self._from, 1), "outcome": how, "time_s": round(env.t, 1), "path_m": round(env._path_len, 1),
+        self.legs.append({"from_m": round(float(self._from), 1), "outcome": how, "time_s": round(env.t, 1), "path_m": round(env._path_len, 1),
                           "off_trail_m": round(math.dist(pos, _at(self.xy, self.s, along)), 2),
                           "longest_contact_s": round(env._contact_longest * env.cfg.action_period_s, 1)})
         self.t0, self._from, self._booked = self.t, along, True
@@ -238,8 +238,8 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 since, outcome = day.t, None if day.env.start.valid else "bad_start"
         day.env.close()
     return {"scenario": scenario, "day": k, "seed": day.seed, "study": study, "route": route, "terrain": TERRAIN, "controller": policy,
-            "code": _commit(), "drive": day.drive, "metres": round(end, 1), "helps": len(helps),
-            "helps_per_km": round(1000.0 * len(helps) / end, 2), "hours": round(day.t0 / 3600.0, 2), "path_m": round(sum(q["path_m"] for q in day.legs), 1),
+            "code": _commit(), "drive": day.drive, "metres": round(float(end), 1), "helps": len(helps),
+            "helps_per_km": round(float(1000.0 * len(helps) / end), 2), "hours": round(day.t0 / 3600.0, 2), "path_m": round(sum(q["path_m"] for q in day.legs), 1),
             "median_off_trail_m": round(float(np.median(off)), 2),
             "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in day.legs), "legs": day.legs, "help_places": helps, "track_columns": TRACK, "track": track,
             "obstacles": [{q: round(float(w), 2) if isinstance(w, float) else w for q, w in o.items()} for o in day.near.values()]}

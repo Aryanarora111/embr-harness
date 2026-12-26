@@ -16,6 +16,7 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
 - 2026-12-26, later (end of the same handoff): false claims of home fixed. Last test on unused worlds: normal GPS 14 of 15, poor GPS 13 of 15, GPS wrong for minutes 8 of 20, no false claim in 36. The fit now needs `--weighed KG`.
 - 2026-12-26, evening ([winter, field and proof](handoffs/2026-12-26_winter_field_and_proof.md)): snow, battery drain and late sensors exist (`quail_ridge_winter_v1`, off elsewhere). Proof training ran in the cloud, the policy arrives in 0 of 22, the planner in 16; the Mac run is still to do.
   Exam place 3 can be done in 72 s, so it is a planner loss. For January: `python -m embr_twin field new field/embr_01`.
+- 2026-12-26 ([dashboard](handoffs/2026-12-26_dashboard.md)): Pine Trail, slope and risk colouring, small map and downloads in the dashboard, route comparison (`docs/forecasts/quail_ridge_routes_v1`), and a page that plays back whole-trail drives.
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
