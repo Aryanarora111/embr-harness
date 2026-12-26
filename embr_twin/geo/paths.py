@@ -46,19 +46,20 @@ def _project(xy: np.ndarray, q: np.ndarray) -> tuple[float, int, np.ndarray]:
     return float(gap[i]), i, near[i]
 
 
-def find_route(pieces: list[dict[str, Any]], start: tuple[float, float], end: tuple[float, float]) -> tuple[np.ndarray, list[int]]:
+def find_route(pieces: list[dict[str, Any]], start: tuple[float, float], end: tuple[float, float],
+               weight: dict[str, float] = WEIGHT) -> tuple[np.ndarray, list[int]]:
     """Cheapest way between the mapped points closest to `start` and `end`.
 
     A piece is {"nodes": [a, b], "class": str, "xy": array}; pieces that share a node are connected.
     Start and end may lie in the middle of a piece. Returns the line and the pieces used.
     """
-    usable = [i for i, p in enumerate(pieces) if WEIGHT.get(p["class"], WEIGHT_OTHER) < math.inf and len(p["xy"]) > 1]
+    usable = [i for i, p in enumerate(pieces) if weight.get(p["class"], WEIGHT_OTHER) < math.inf and len(p["xy"]) > 1]
     if not usable:
         raise ValueError("no usable paths")
     graph: dict[Any, list[tuple[float, Any, np.ndarray, int]]] = {}
 
     def link(a, b, xy, i):
-        cost = length(xy) * WEIGHT.get(pieces[i]["class"], WEIGHT_OTHER)
+        cost = length(xy) * weight.get(pieces[i]["class"], WEIGHT_OTHER)
         graph.setdefault(a, []).append((cost, b, xy, i))
         graph.setdefault(b, []).append((cost, a, xy[::-1], i))
 
