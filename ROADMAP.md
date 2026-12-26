@@ -59,7 +59,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 | 3,000,000+ and 3,100,000+ | development: drives, missions |
 | 7,000,000 to 7,000,023 | mission claim, spent 2026-12-25 |
 | 8,200,000+ | policy claim, unused |
-| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent |
+| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent; draws 50 to 64 of `quail_ridge_gps_v1` spent |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
 | 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999, 221,000,000 to 221,149,999 | planner tuning: search and checks, spent 2026-12-26 |
 

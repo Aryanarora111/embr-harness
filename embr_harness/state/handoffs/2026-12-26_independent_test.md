@@ -47,3 +47,30 @@ not change any code. Simulation only; nothing here describes the physical rover.
 7. Late sensor readings.
 
 Not tested: macOS, a long training run, held-out worlds 8,200,000+.
+
+# Retest of commit 450c7fb, same day
+
+Fresh clone, no code changed by the tester.
+
+- Tests: 266 twin tests, 55 acceptance tests (with a real browser) and 80 harness checks pass; 4 skipped.
+- Fixed: the stuck flag (2 of 45 missions instead of all), `checks.turning`, the slick ramp, the 200 kg part. The modules for G_api, G_frame_parity
+  and G_replay_compare meet their thresholds; the other two were only covered by the acceptance tests. Contact is reported beside success.
+- Open, as the handoff says: the rover wedged at a log end (seed 9810011). Not rerun here.
+
+**Position errors**, draws 50 to 64 of `quail_ridge_gps_v1`, one mission each, now spent:
+
+| Scenario | 1ee3585 | 450c7fb | Together with draws 30 to 44, old and new |
+|---|---|---|---|
+| Poor GPS | 7 of 15 | 12 of 15 | 11 and 21 of 30 |
+| Poor GPS, errors last minutes | not run | 7 of 15 | new: 12 of 30 |
+| Normal GPS | not run | 15 of 15 | new: 27 of 30 |
+
+On the same 15 worlds six became successes and one was lost, so the gain with poor GPS holds up. All 45 missions together found 133 of 135 hot spots.
+
+**New defect: one false claim of home.** `poor_drifting_gps`, draw 54 (seed 9,154,000), ends in COMPLETE 1.51 m from home, reporting sigma 0.36 m; the limit is
+1 m. The judge counts it as a failure. "Home claimed more than 1 m from home: 0" is therefore 1 in 45 here. The log shows sigma falling from 0.54 to 0.36 m
+while the rover goes over the same ground again and again in HOME_CHECK and RETURN. A likely cause, not proven: repeated passes over the
+same ground are counted as new evidence. The three reported hot spots are also 0.9 to 1.4 m off.
+
+**Calibration** with values the author did not choose: friction 0.62, torque 11, drag 1.6 and 0.38, 18, 3.0 come back within 3% and 1%. When the rover is really 15% heavier
+than its preset, torque and drag come out 10% low and the result still says `trust: yes` (the stated uncertainty of 15% for torque covers it). Weigh the rover first.
