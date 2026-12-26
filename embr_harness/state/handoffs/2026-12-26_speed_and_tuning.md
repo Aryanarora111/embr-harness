@@ -44,11 +44,11 @@ network runs or trains; that study used a 3-billion-weight model and up to 300 p
 |---|---|---|---|
 | Planner | 114 | | 53 |
 | Tuned settings (`docs/tuning/2026-12-26_tuned.json`) | 110 | 6 / 10, -3 points (90% interval -7 to +2) | 55 (at 76ff12f) |
-| Planner with shuttle turn (`docs/tuning/2026-12-26_shuttle.json`) | 118 | 4 / 0, +3 points (+1 to +5) | EXAM_SHUTTLE |
+| Planner with shuttle turn (`docs/tuning/2026-12-26_shuttle.json`) | 118 | 4 / 0, +3 points (+1 to +5) | 53, the same drives as the planner |
 
 - **Tuning does not help.** After 480 drives no setting had an effect clearly above the noise (largest: 1.3 standard errors). The two
   extra arrivals on the 88 drives were chance: on fresh worlds it was worse. The hand-set values are good enough; do not repeat this.
-- **The shuttle turn looks useful, and is not proven.** Four wins and no loss could still be luck (two-sided sign test p = 0.13). It is off by
+- **The shuttle turn looks useful, and is not proven.** Four wins and no loss could still be luck (two-sided sign test p = 0.13), and on the 88 drives it neither won nor lost one. It is off by
   default (`PlannerSettings.shuttle_below`, 0.06 when on). It was designed after looking at failed drives on seeds 210,000,000+, and the 150 worlds are others.
 - The 150 and 240 random worlds leave out `weak_drive`, where nobody ever arrives; the 88 exam drives include it.
 
