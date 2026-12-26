@@ -51,3 +51,20 @@ def test_training_smoke_writes_artifacts(tmp_path, algo):
     assert cfg["smoke"] and cfg["algo"] == algo and cfg["rover"]["name"] == "upstream_default"
     ev = json.loads((out / "eval.json").read_text())
     assert ev["policy"]["episodes"] == ev["baseline"]["episodes"] == 2
+
+
+@needs_sim
+def test_practice_on_a_level_uses_its_ground_and_other_worlds_than_the_exam():
+    import numpy as np
+
+    from embr_twin.checks.learned import SEEDS
+    from embr_twin.rl.env import EnvConfig
+    from embr_twin.rl.practice import PRACTICE_SEED_BASE
+    from embr_twin.rl.worlds import N_WORLDS, make
+
+    for level, slope in (("flat", 0.0), ("slope", 0.18)):
+        w = make(None, PRACTICE_SEED_BASE, EnvConfig(obs="v1", fast_ticks=True), level)
+        w.start(w.pick(np.random.default_rng(0)))
+        p = w.env.patch
+        assert w.env.scene is None and abs(p.height_local(5.0, 0.0) - p.height_local(-5.0, 0.0)) == pytest.approx(10 * slope, abs=1e-6)
+    assert PRACTICE_SEED_BASE > max(SEEDS.values()) + 1000 and N_WORLDS > 0
