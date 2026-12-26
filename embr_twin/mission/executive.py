@@ -39,6 +39,7 @@ HOME_SIGMA = 0.32  # m, per axis: known this well, a rover 0.15 m from home has 
 HOME_TRACK_SIGMA = 0.35  # m: track known this well can lead home
 HOME_CLOSE_M = 0.3  # a rover that believes it is further off than this first drives the rest, if that takes no turn
 HOME_ROUNDS = 5  # more goes over the ground around home. Tries share their error, and whoever tries until the doubt looks small ends up sure of a wrong place
+TRAPPED_S, TRAPPED_STEP_S, TRAPPED_M = 300.0, 30.0, 2.0  # of 213 recorded missions 6 failures were this long in one place and none of the 117 successes
 HOME_WITNESS_SIGMA, HOME_WITNESS_S = 0.4, 30.0  # fixes to hear before claiming home: until their mean would be this good, or this long
 HOME_STAND_S = 240.0  # stand and average if that settles it within this time
 DEPART_M = 4.0
@@ -88,6 +89,7 @@ class SearchMission:
         self._legs, self._rechecks, self._last_call = [], 0, False
         self._shifted = False  # moved straight towards home since the last arrival
         self._via: tuple[float, float] | None = None  # on the way home: the known track first
+        self._sum, self._places, self._steps = np.zeros(4), [], 0  # see _trapped
 
     # ---- bookkeeping -----------------------------------------------------------------------
     @property
@@ -284,6 +286,7 @@ class SearchMission:
             for k in self.cands:
                 self.loc.forget(k.track)
             self.cands.clear()
+            self._sum, self._places = np.zeros(4), []
             self._go(v, "STOW", "control handed back")
         self._last_t = v.t
         if v.safety_fault:
@@ -293,7 +296,22 @@ class SearchMission:
         if self.state not in ("PREFLIGHT", "SET_HOME"):
             self._sense(v)
             self._sort_candidates(v)
+        if self._trapped(v):
+            return self._go(v, "FAULT", f"stuck in one place for {TRAPPED_S:.0f} s; needs a person")
         return getattr(self, "_" + self.state.lower())(v)
+
+    def _trapped(self, v) -> bool:
+        """Minutes of trying to drive without leaving the place. Every way out the planner has was tried several times by then,
+        and more of it only wears the rover and what it leans on."""
+        self._sum += v.x, v.y, abs(self._cmd[0]) + abs(self._cmd[1]) > 0.05, 1.0
+        if v.t - self.t0 < TRAPPED_STEP_S * (self._steps + 1):
+            return False
+        self._steps = int((v.t - self.t0) / TRAPPED_STEP_S)
+        self._places = [*self._places, self._sum[:3] / self._sum[3]][-round(TRAPPED_S / TRAPPED_STEP_S):]
+        self._sum = np.zeros(4)
+        q = np.array(self._places)
+        return len(q) * TRAPPED_STEP_S >= TRAPPED_S and q[:, 2].mean() > 0.5 \
+            and float(np.linalg.norm(q[:, None, :2] - q[None, :, :2], axis=2).max()) < TRAPPED_M
 
     def _preflight(self, v):
         lim, (x0, y0, x1, y1) = v.prior_map.half_size - 3.0, self.order.area
@@ -485,7 +503,7 @@ class SearchMission:
             self._align = dist > 0.5 and abs(err) > 0.1
             self._progress = (v.t, v.odom_total_m)
             if self._align:
-                return self.planner.turn(v, err)
+                return self.planner.face(v, err)
         if fx < -0.7 - 1.5 * rel or v.odom_total_m - self._servo_odo > 2.2 * STANDOFF_M:
             return self._retry(v, "drove past without heat under the rover")
         if v.odom_total_m - self._progress[1] > 0.1:
@@ -503,7 +521,7 @@ class SearchMission:
             self._trim = abs(side) > (0.1 if self._trim else 0.25)
             if self._trim and abs(err) > 0.35:
                 self._align = True
-                return self.planner.turn(v, err)
+                return self.planner.face(v, err)
             return 1.0, (max(-1.0, min(1.0, 1.5 * err / v.max_wz)) if self._trim else 0.0)
         return (0.6 if rel < 0.45 or self._best_probe > 2.0 else 1.0), 0.0
 

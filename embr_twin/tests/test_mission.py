@@ -442,3 +442,29 @@ def test_probe_mount_and_motion_interlock():
         e.step((1.0, 0.0))
     assert e.supervisor.reason != "probe_out" and np.hypot(*(pose() - at)[:2]) > 0.1
     e.close()
+
+
+def test_a_rover_that_cannot_leave_says_so():
+    """Five minutes of trying to drive in one place end in a declared fault; five minutes of standing still do not."""
+    from embr_twin.mission.executive import TRAPPED_S
+
+    def after(cmd, speed=0.0):
+        m = _mission()
+        for i in range(int(TRAPPED_S / 0.2) + 200):
+            m._cmd = cmd
+            if m._trapped(_view(0.2 * i, x=speed * 0.2 * i + 0.3 * math.sin(i))):
+                return 0.2 * i
+        return None
+
+    assert after((0.0, 0.7)) == pytest.approx(TRAPPED_S, abs=1.0)
+    assert after((0.0, 0.0)) is None and after((1.0, 0.0), speed=0.02) is None
+
+
+def test_a_turn_that_stalls_while_lining_up_starts_a_way_out():
+    from embr_twin.autonomy.planner import LocalPlanner
+
+    p, seen = LocalPlanner(), []
+    for i in range(80):
+        vx, _ = p.face(_view(0.2 * i), 1.0)
+        seen.append(vx)
+    assert p.recoveries >= 1 and any(q != 0.0 for q in seen)

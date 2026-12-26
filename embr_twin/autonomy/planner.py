@@ -77,7 +77,7 @@ class LocalPlanner:
 
     def reset(self) -> None:
         self.status, self.goal = "idle", None
-        self.hits = None
+        self.hits = self._carried = None
         self.blocked: list[tuple[float, float, float]] = []  # x, y, radius learned from stalls
         self.path: list[tuple[float, float]] = []
         self._next_plan = 0.0
@@ -99,6 +99,9 @@ class LocalPlanner:
         self.half = p.half_size
         self.n = int(round(2 * self.half / CELL)) + 1
         self.hits = np.zeros((self.n, self.n), dtype=np.float32)
+        if self._carried is not None:
+            i, j, hit = self._carried
+            self.hits[i, j], self._carried = hit, None
         c = -self.half + CELL * np.arange(self.n)
         h = p.heights_at(c[None, :], c[:, None])  # row = y ascending
         gy, gx = np.gradient(h, CELL)
@@ -137,6 +140,22 @@ class LocalPlanner:
             self._setup(v)
         self._integrate(v)
         return self._cost(relax)
+
+    def moved(self, dx: float, dy: float) -> None:
+        """The map in the next view has its origin `dx`, `dy` further on: take the remembered obstacles along."""
+        if self.hits is None:
+            return
+        old, (di, dj) = self.hits, (int(round(dy / CELL)), int(round(dx / CELL)))
+        self.hits = None  # `_setup` reads the slopes of the new map
+        i, j = np.nonzero(old)
+        ok = (i >= di) & (i < self.n + di) & (j >= dj) & (j < self.n + dj)
+        self._carried = i[ok] - di, j[ok] - dj, old[i[ok], j[ok]]
+        self.blocked = [(x - dx, y - dy, r) for x, y, r in self.blocked]
+        self._spots = [(t, x - dx, y - dy) for t, x, y in self._spots]
+        self._side_rate = {k: (r, t, x - dx, y - dy) for k, (r, t, x, y) in self._side_rate.items()}
+        self.path, self._next_plan, self.goal, self._aim = [], 0.0, None, None
+        self._hist.clear()
+        self._track_log.clear()
 
     # ---- route -------------------------------------------------------------------------------
     def _cost(self, relax: float) -> np.ndarray:
@@ -208,6 +227,19 @@ class LocalPlanner:
     def turn_rate(self) -> float:
         """What turning in place really achieves here, rad/s."""
         return max(0.03, self._rate)
+
+    def face(self, v, err: float) -> tuple[float, float]:
+        """Turn in place by `err` for a caller that drives by itself, and get free when the turn stalls."""
+        if self._recover:
+            self.status = f"recover_{self._recover['kind']}"
+            cmd = self._recovery_step(v)
+            if cmd is not None:
+                return cmd
+        vx, wz = self.turn(v, err)
+        if kind := self._stuck(v, vx, wz):
+            self._start_recovery(v, kind)
+            return self._recovery_step(v) or (0.0, 0.0)
+        return vx, wz
 
     def turn(self, v, err: float) -> tuple[float, float]:
         """Turn in place by `err`. On a slope the wheels may bring the rover round one way and not the
@@ -330,7 +362,7 @@ class LocalPlanner:
                        for d in np.arange(0.0, length_m + CELL, CELL))
 
     def _phase(self, v) -> None:
-        self._recover.update(t0=v.t, odo=v.odom_total_m, yaw=v.yaw)
+        self._recover.update(t0=v.t, odo=v.odom_total_m, yaw=v.yaw, seen=(v.t, v.yaw))
 
     def _recovery_step(self, v) -> tuple[float, float] | None:
         r = self._recover
@@ -341,6 +373,11 @@ class LocalPlanner:
                     return 0.0, r["side"] * self.settings.turn_rate / v.max_wz
             elif now == "look":
                 turned = r["side"] * math.remainder(v.yaw - r["yaw"], 2 * math.pi)
+                if v.t - r["seen"][0] > 4.0:  # something holds the rover on this side: look on the other one
+                    if abs(math.remainder(v.yaw - r["seen"][1], 2 * math.pi)) < 0.06 and not r.get("other"):
+                        r.update(side=-r["side"], other=True, t0=v.t, yaw=v.yaw)
+                        turned = 0.0
+                    r["seen"] = (v.t, v.yaw)
                 if not (turned > 0.5 and self._lane_open(v, r["detour"])) and -0.5 < turned < 2.6 and v.t - r["t0"] < 20.0:
                     return 0.0, r["side"] * self.settings.turn_rate / v.max_wz
             elif now == "along":

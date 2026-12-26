@@ -82,6 +82,13 @@ class Localizer:
         self.ground, self.quality, self._white = GroundMemory(), FixQuality(), math.inf
         self._told = 0.0  # 1/m^2: what the position now owes to looks at known ground
 
+    def moved(self, dx: float, dy: float) -> None:
+        """The origin of the map is `dx`, `dy` further on now."""
+        d = np.array([dx, dy])
+        self.s[:2] -= d
+        self.s[6:] -= np.tile(d, len(self.tracks))
+        self.ground.xy = self.ground.xy - d
+
     # ---- rover -----------------------------------------------------------------------------
     def update(self, v, wz: float):
         """Advance to this view. `wz` is the turn rate commanded since the last one, rad/s. Returns the
