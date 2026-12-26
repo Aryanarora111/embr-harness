@@ -24,6 +24,8 @@ import numpy as np
 
 CELL = 0.4
 BODY_HALF = 0.47
+WHEEL_X, WHEEL_Y = 0.45, 0.43  # contacts, from the middle of the body
+CLEARANCE_M = 0.05  # under the base plate of the simulated rover; ESTIMATED from the CAD parts (question Q20)
 SHUTTLE_M, SHUTTLE_S = 0.8, 5.0  # one leg of a shuttle turn; the safety supervisor allows 1 m of blind reverse
 DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
 DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
@@ -52,6 +54,7 @@ class PlannerSettings:
     trim_gain: float = 1.2  # rad/s per rad
     back_off_m: float = 0.6  # first reverse after getting stuck
     grip: float = 0.5  # friction to count on until the ground shows it has less
+    crest_cost: float = 8.0  # extra cost of a cell where the map's ground comes up to the base plate
     grip_cost: float = 30.0  # extra cost of a slope that needs all of it; starts at 60% of it
     keep_route: float = 1.25  # a new route must be this much cheaper before the old one is dropped
 
@@ -60,6 +63,23 @@ class PlannerSettings:
     @classmethod
     def load(cls, path: str | Path) -> "PlannerSettings":
         return cls(**json.loads(Path(path).read_text())["settings"])
+
+
+def _crest(patch, c: np.ndarray) -> np.ndarray:
+    """How far the ground of the map comes up between the wheels of a rover standing at each cell, m; the worst of four headings."""
+    x, y, worst = c[None, :], c[:, None], np.zeros((len(c), len(c)))
+    for yaw in np.arange(4) * math.pi / 4:
+        co, si = math.cos(yaw), math.sin(yaw)
+
+        def height(u, w):
+            return patch.heights_at(x + co * u - si * w, y + si * u + co * w)
+
+        wheels = {(u, w): height(u, w) for u in (-WHEEL_X, WHEEL_X) for w in (-WHEEL_Y, WHEEL_Y)}
+        mid = sum(wheels.values()) / 4
+        along = sum(u * h for (u, _), h in wheels.items()) / (4 * WHEEL_X ** 2)
+        for u in (-0.35, -0.18, 0.0, 0.18, 0.35):
+            worst = np.maximum(worst, height(u, 0.0) - mid - along * u)
+    return worst
 
 
 def _disk(radius_m: float) -> list[tuple[int, int, float]]:
@@ -108,6 +128,8 @@ class LocalPlanner:
         self.slope = slope = np.hypot(gx, gy)
         limit = math.tan(math.radians(self.settings.max_slope_deg))
         self.terrain_cost = 1.0 + self.settings.slope_cost * np.clip(slope / limit, 0, 1) ** 2
+        if self.settings.crest_cost:
+            self.terrain_cost += self.settings.crest_cost * np.clip(_crest(p, c) / CLEARANCE_M - 0.5, 0.0, 1.0)
         self.steep = slope > limit
 
     def _ij(self, x: float, y: float) -> tuple[int, int]:

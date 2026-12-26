@@ -18,6 +18,7 @@ from embr_twin.sensors.frames import roll_pitch
 class DriveLoop:
     MAX_SPIN = 0.45  # m/s of wheel surface speed a turn may use; DESIGN
     BRAKE_S = 0.4
+    KEEP_PUSHING = 0.5  # while the rover drives, its slower side keeps at least this share of the speed asked for; DESIGN
     COUNTER = 0.45  # m/s between a side's pods and their mean in a turn on a slope (control/pods.py); DESIGN
     MU_ASSUMED = 0.6  # only scales the slope compensation below; DESIGN, not a measurement
 
@@ -54,6 +55,11 @@ class DriveLoop:
         if wz == 0.0 and vx != 0.0:
             self.iw *= 1.0 - min(1.0, 5.0 * dt)  # drive straight: do not hold a turn that has ended
         self.iw = max(-self.max_iw, min(self.max_iw, self.iw + self.ki_w * (wz - w) * dt))
+        if vx != 0.0:
+            # A heading that does not follow must not wind up until one side stands still and the other spins: on a slope
+            # that is a rover pushing with half its wheels.
+            most = 2.0 * (1.0 - self.KEEP_PUSHING) * abs(vx) / self.p.wheel_separation
+            self.iw = max(-most - wz, min(most - wz, self.iw))
         out_w = wz + self.iw
         # A skid turn makes every contact slide, and a sliding contact no longer holds the rover on
         # a slope. Its friction points against the slip, so running both sides slightly uphill gives

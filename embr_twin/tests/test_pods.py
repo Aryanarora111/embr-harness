@@ -63,3 +63,22 @@ def test_a_stop_holds_on_twenty_degrees():
     env.drive.iv = 0.123
     env.coast()
     assert env.drive.iv != 0.0
+
+
+def test_a_heading_that_does_not_follow_does_not_stop_one_side():
+    """A rover asked to steer while it climbs, whose nose does not come round: the correction may not grow until the inner
+    wheels stand still, because then only half of them push."""
+    from types import SimpleNamespace
+
+    from embr_local_sim.model import RobotParams
+    from embr_twin.control.drive_loop import DriveLoop
+
+    p = RobotParams()
+    loop, wheel = DriveLoop(p), 0.3 / p.wheel_radius / p.hinge_from_ground_speed
+    sens = SimpleNamespace(encoder_vel=dict.fromkeys("abcd", wheel), imu_angvel_body=(0.0, 0.0, 0.0), imu_quat_wxyz=(1.0, 0.0, 0.0, 0.0))
+    for _ in range(2000):
+        _, w = loop.step(0.3, 0.4, sens, 0.02)
+    assert 0.0 < w <= 2.0 * (1.0 - loop.KEEP_PUSHING) * 0.3 / p.wheel_separation + 1e-9
+    for _ in range(2000):
+        _, w = loop.step(0.0, 0.4, sens, 0.02)
+    assert w > 1.0  # turning on the spot keeps all of its authority

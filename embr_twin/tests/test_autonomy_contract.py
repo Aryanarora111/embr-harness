@@ -225,3 +225,24 @@ def test_scenarios_reach_the_simulator():
         assert len(env._tsim.sim.thermal.sources) == len(sc.hotspots)
         seen_block |= sc.blocked_trail
     assert seen_block  # 15% per episode; 12 draws make a miss unlikely (p ~ 0.14) but seeds are fixed
+
+
+def test_the_planner_goes_round_a_sharp_edge_in_the_ground():
+    """A low ridge across the direct way, open at one end: too low to be steep, high enough to hold the base plate."""
+    from types import SimpleNamespace
+
+    from embr_twin.autonomy.planner import CLEARANCE_M, LocalPlanner, PlannerSettings, _crest
+    from embr_twin.geo.dem import Patch
+
+    n = 161
+    y, x = np.meshgrid(20.0 - 0.25 * np.arange(n), -20.0 + 0.25 * np.arange(n), indexing="ij")
+    patch = Patch(0.12 * np.clip(1.0 - np.abs(x) / 0.4, 0.0, 1.0) * (y < 2.0), 0.25, 20.0, 0.0, 0.0, 0.0)
+    c = np.linspace(-20.0, 20.0, 101)
+    assert _crest(patch, c)[50, 50] > CLEARANCE_M and _crest(patch, c)[50, 20] < 1e-6
+    view = SimpleNamespace(prior_map=patch, lidar_valid=False)
+    ways = {}
+    for cost in (0.0, 8.0):
+        p = LocalPlanner(settings=PlannerSettings(crest_cost=cost))
+        ways[cost] = p._route((-4.0, 0.0), (4.0, 0.0), p.cost_map(view))
+    over = {k: next(q[1] for q in w if q[0] >= -0.2) for k, w in ways.items()}
+    assert over[0.0] < 1.0 and over[8.0] > 2.0
