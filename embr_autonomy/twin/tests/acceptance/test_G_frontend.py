@@ -30,6 +30,8 @@ E2E = [
     "the robot camera is marked unavailable",
     "a finished run can be downloaded",
     "finished studies show where drives failed",
+    "finished studies compare routes",
+    "a drive along the whole trail plays back where it happened",
     "frame times of the live view while a mission runs",
 ]
 

@@ -71,7 +71,7 @@ def listing() -> list[dict]:
     out = []
     for name in sorted(_sets()):
         days, src = _days(name)
-        out += [_brief(name, d, src) for d in days]
+        out += [_brief(name, d, src) for d in sorted(days, key=lambda q: (q["scenario"], q["day"]))]
     return out
 
 

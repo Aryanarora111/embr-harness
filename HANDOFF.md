@@ -38,7 +38,8 @@ All of it is headless except the dashboard. Long runs stop with Ctrl-C and conti
 | Watch it and drive it | `./run_demo.sh`, then open the printed address |
 | Check the whole chain | `python -m embr_twin check` |
 | Run a search mission | `python -m embr_twin mission --seeds 4` |
-| Drive all of Pine Trail | `python -m embr_twin.eval.corridor --days 4` |
+| Drive all of Pine Trail | `python -m embr_twin.eval.corridor --days 4`, then watch it on the dashboard's "Trail drive" page |
+| Compare routes to Quail Ridge | `python -m embr_twin.forecast run --study quail_ridge_routes_v1 --out runs/forecast/routes`, then `python -m embr_twin.forecast.routes --out runs/forecast/routes` |
 | Fit the simulator to a drive log | `python -m embr_twin.calibration.fit --practice`, then section 6 |
 | Get the odds of scenarios | `python -m embr_twin forecast run --out runs/forecast/NAME`, then `report` |
 | Train and keep the better policy | `python -m embr_twin train --recipe proof`, then `--recipe quail_ridge` (not yet: ROADMAP.md B4) |

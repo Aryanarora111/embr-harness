@@ -95,7 +95,7 @@ test('every number on every tab says where it comes from', async ({ page }) => {
   await page.waitForTimeout(6000);
   await expect.poll(async () => (await (await page.request.get('/api/replays')).json()).length, { timeout: 90_000 }).toBeGreaterThan(0);
   const counts: Record<string, number> = {};
-  for (const tab of ['live', 'lab', 'forecast', 'replay', 'data']) {
+  for (const tab of ['live', 'lab', 'forecast', 'trail', 'replay', 'data']) {
     await page.getByTestId(`tab-${tab}`).click();
     await page.waitForTimeout(2500);
     expect(await strayNumbers(page), tab).toEqual([]);
@@ -347,6 +347,35 @@ test('finished studies show where drives failed', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('finished studies compare routes', async ({ page }) => {
+  await page.goto('/#forecast');
+  await page.getByTestId('study').filter({ hasText: 'routes v1' }).click();
+  const got = await (await page.request.get('/api/forecasts/quail_ridge_routes_v1/routes')).json();
+  await expect(page.getByTestId('route-table').locator('tbody tr')).toHaveCount(got.routes.length);
+  expect(await strayNumbers(page)).toEqual([]);
+  expect(await badValues(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test('a drive along the whole trail plays back where it happened', async ({ page }) => {
+  await page.goto('/#trail');
+  await page.getByTestId('trip-pick').first().click();
+  const b = (await (await page.request.get('/api/corridors')).json())[0];
+  const d = await (await page.request.get(`/api/corridors/${b.set}/${b.scenario}/${b.day}`)).json();
+  await expect(page.locator('.tripmaps figure').first().locator('.help')).toHaveCount(d.help_places.length);
+  const t = Math.round(d.duration.value / 2);
+  await page.getByTestId('trip-scrub').fill(String(t));
+  const i = d.track.t.findLastIndex((q: number) => q <= t);
+  const rover = page.getByTestId('trip-rover');
+  await expect.poll(async () => [Number(await rover.getAttribute('data-e')), Number(await rover.getAttribute('data-n'))]).toEqual([d.track.E[i], d.track.N[i]]);
+  await page.getByTestId('trip-play').click();
+  await expect.poll(async () => Number(await rover.getAttribute('data-n'))).not.toBe(d.track.N[i]);
+  await page.getByTestId('trip-play').click();
+  expect(await strayNumbers(page)).toEqual([]);
+  expect(await badValues(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
 test('frame times of the live view while a mission runs', async ({ page }) => {
   await begin(page, { scenario: 'quail-search', seed: 11 });
   await page.waitForTimeout(3000);
@@ -376,7 +405,7 @@ test('screens of every tab in light and dark', async ({ page }) => {
   await page.request.post(`/api/sessions/${id}/speed?speed=4`);
   await expect.poll(async () => (await state(page.request, id)).tracks.registered.length, { timeout: 90_000, intervals: [500] }).toBeGreaterThan(1);
   for (const theme of ['dark', 'light']) {
-    for (const tab of ['live', 'lab', 'forecast', 'replay', 'data']) {
+    for (const tab of ['live', 'lab', 'forecast', 'trail', 'replay', 'data']) {
       await page.goto('about:blank');
       await page.goto(`/?theme=${theme}&quality=high#${tab}`);
       await page.waitForTimeout(3500);

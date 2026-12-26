@@ -18,14 +18,8 @@ def test_position_along_a_trail():
 @needs_sim
 def test_first_legs_join_up():
     from embr_twin.eval.corridor import LEG_M, run_day
-    from embr_twin.geo.paths import Paths
 
     r = run_day("nominal", 0, metres=1.2 * LEG_M)
     legs = r["legs"]
     assert r["helps"] == sum(q["outcome"] != "success" for q in legs) and len(legs) >= 2
-    # What the dashboard shows: the path in map coordinates, starting at the trail head, with time that never goes back.
-    t = np.array(r["track"])
-    assert np.all(np.diff(t[:, 0]) >= 0) and t[-1, 6] == len(legs) - 1 and len(r["help_places"]) == r["helps"]
-    assert np.hypot(*(t[0, 1:3] - Paths.load("quail_ridge").route("pine_trail")[0])) < 1.0
-    assert np.hypot(*np.diff(t[t[:, 6] == 0, 1:3], axis=0).T).max() < 5.0
     assert legs[0]["from_m"] == 0.0 and all(b["from_m"] > a["from_m"] for a, b in zip(legs, legs[1:]))

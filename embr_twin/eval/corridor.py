@@ -24,7 +24,6 @@ from pathlib import Path
 import numpy as np
 
 from embr_twin.eval.mission import LEANING_S
-from embr_twin.eval.trip import Trip
 
 LEG_M, CARRY_M = 28.0, 3.0  # along the trail
 AHEAD_M = 7.0  # the rover is sent to a point this far ahead on the trail
@@ -66,7 +65,7 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
     here, at, err = _at(xy, s, 0.0), 0.0, np.zeros(2)
     ahead = _at(xy, s, 2.0) - here
     yaw = math.atan2(ahead[1], ahead[0])
-    legs, trip = [], Trip()
+    legs = []
     with tempfile.TemporaryDirectory() as tmp:
         rover, prior = _files(tmp, {"draw": draw})
         env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior, max_episode_s=LEG_TIME_S), dem=_dem(TERRAIN))
@@ -76,7 +75,6 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
             env.reset(seed=base + len(legs) % SEED_STEP, options={"centre": tuple(here), "goal": tuple(_at(xy, s, stop) - here), "yaw": yaw})
             env.goal = np.array([1e3, 1e3])  # the environment ends an episode at the true goal, which the rover cannot know
             start_episode(driver)
-            trip.surroundings(env.scene, here)
             done, over, outcome = at, False, "bad_start"
             far, since = at, 0.0
             while not over and env.start.valid:
@@ -88,7 +86,6 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 aim = _at(xy, s, min(stop, done + AHEAD_M)) - here - err
                 *_, term, trunc, info = env.step(np.asarray(driver.act(v, goal=tuple(aim)), dtype=np.float32))
                 over, outcome = term or trunc, info["outcome"]
-                trip.step(env, here, here + mine + err)
                 if done > far + 1.0:
                     far, since = done, env.t
                 if float(np.linalg.norm(_at(xy, s, stop) - here - err - mine)) < 1.0 and not over:
@@ -108,7 +105,6 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 err *= min(1.0, 3.0 / max(1e-9, float(np.linalg.norm(err))))
                 at, here, yaw = max(at + 1.0, _nearest(xy, s, pos, at, stop + 1.0)), pos, g.yaw
             else:  # a person carries it on and tells it where it is
-                trip.help(pos, _nearest(xy, s, pos, at - 2.0, stop + 1.0), outcome)
                 at = min(end, max(at, _nearest(xy, s, pos, at - 2.0, stop + 1.0)) + CARRY_M)
                 here, err = _at(xy, s, at), np.zeros(2)
                 ahead = _at(xy, s, at + 2.0) - here
@@ -118,8 +114,7 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
     return {"scenario": scenario, "day": k, "seed": base, "metres": round(end, 1), "helps": len(helps),
             "helps_per_km": round(1000.0 * len(helps) / end, 2), "hours": round(sum(q["time_s"] for q in legs) / 3600.0, 2),
             "median_off_trail_m": float(np.median([q["off_trail_m"] for q in legs])),
-            "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in legs), "drive": "segmented", "route": route, "legs": legs,
-            **trip.result()}
+            "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in legs), "legs": legs}
 
 
 def _job(kw) -> dict:

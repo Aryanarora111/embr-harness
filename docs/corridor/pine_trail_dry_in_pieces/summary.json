@@ -1,0 +1,8 @@
+{
+ "note": "simulation only; conditional on the study's assumptions and this controller version",
+ "nominal": {
+  "days": 2,
+  "helps_per_km": 1.69,
+  "days_without_help": 0
+ }
+}

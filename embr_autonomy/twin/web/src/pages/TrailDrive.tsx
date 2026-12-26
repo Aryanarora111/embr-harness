@@ -99,7 +99,7 @@ function Trip({ d }: { d: CorridorDay }) {
         <figure>{whole && <TripMap d={d} m={whole} t={t} theme={theme} />}<figcaption>The whole trail</figcaption></figure>
         <div>
           <figure>{near && <TripMap d={d} m={near} t={t} theme={theme} close />}<figcaption>Around the rover, <span data-id>60 m</span> wide. The ground is the lidar map; the simulated ground differs from it by a sampled error.</figcaption></figure>
-          <ul className="key tripkey"><li><i className="k driven" />Driven</li><li><i className="k line" />Pine Trail</li><li><i className="k tri" />A person helped</li>{d.track && <li><i className="k ring" />Where it thinks it is</li>}</ul>
+          <ul className="key tripkey"><li><i className="k driven" />Driven</li><li><i className="k trailline" />Pine Trail</li><li><i className="k tri" />A person helped</li>{d.track && <li><i className="k ring" />Where it thinks it is</li>}</ul>
         </div>
       </div>
       {!d.track && <p className="warn" data-testid="no-track">This run did not store its path. Dots mark where each piece began, and a help is shown at the start of its piece.</p>}
@@ -109,7 +109,7 @@ function Trip({ d }: { d: CorridorDay }) {
         <table className="wide" data-testid="trip-helps"><thead><tr><th>Why</th><th className="r">Along the trail</th><th className="r">Time</th><th /></tr></thead>
           <tbody>{d.help_places.map((h, i) => <tr key={i}><td>{sentence(h.outcome)}</td><td className="r"><Shared v={h.along_m} unit="m" digits={0} from={from} /></td><td className="r"><Shared v={h.t} unit="s" as="clock" from={from} /></td><td className="r"><button onClick={() => go(Math.max(0, h.t - 5))}>Show</button></td></tr>)}</tbody></table>
       )}
-      {trails && <p className="fine" data-id>Pine Trail: {trails.attribution}, {trails.licence}.</p>}
+      {trails && area && <p className="fine" data-id>Ground: {area.manifest.sources.map((q) => q.attribution).join('; ')}. Pine Trail: {trails.attribution}, {trails.licence}.</p>}
     </article>
   );
 }
