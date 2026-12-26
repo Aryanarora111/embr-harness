@@ -72,7 +72,9 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
         driver = load_policy(policy)
         while end - at > 1.5 and len(legs) < 400:
             stop = min(end, at + LEG_M)
-            env.reset(seed=base + len(legs) % SEED_STEP, options={"centre": tuple(here), "goal": tuple(_at(xy, s, stop) - here), "yaw": yaw})
+            # Patches centred on whole metres share the survey's grid points, so the ground of two legs fits together exactly.
+            start, here = here - np.round(here), np.round(here)
+            env.reset(seed=base + len(legs) % SEED_STEP, options={"centre": tuple(here), "start": tuple(start), "goal": tuple(_at(xy, s, stop) - here), "yaw": yaw})
             env.goal = np.array([1e3, 1e3])  # the environment ends an episode at the true goal, which the rover cannot know
             start_episode(driver)
             done, over, outcome = at, False, "bad_start"
@@ -111,7 +113,7 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 yaw = math.atan2(ahead[1], ahead[0])
         env.close()
     helps = [q for q in legs if q["outcome"] != "success"]
-    return {"scenario": scenario, "day": k, "seed": base, "metres": round(end, 1), "helps": len(helps),
+    return {"drive": "segmented", "scenario": scenario, "day": k, "seed": base, "metres": round(end, 1), "helps": len(helps),
             "helps_per_km": round(1000.0 * len(helps) / end, 2), "hours": round(sum(q["time_s"] for q in legs) / 3600.0, 2),
             "median_off_trail_m": float(np.median([q["off_trail_m"] for q in legs])),
             "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in legs), "legs": legs}

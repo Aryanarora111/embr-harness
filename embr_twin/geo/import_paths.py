@@ -1,7 +1,7 @@
 """Bring mapped trails and roads into the terrain's coordinates, and work out the site's named routes.
 
-    python -m embr_twin.geo.import_paths --site quail_ridge                    # Overture Maps / OpenStreetMap
-    python -m embr_twin.geo.import_paths --site quail_ridge --file walk.geojson --licence "own GPS track"
+    python -m embr_twin.geo.import_paths --site <site>                    # Overture Maps / OpenStreetMap
+    python -m embr_twin.geo.import_paths --site <site> --file walk.geojson --licence "own GPS track"
 
 Which map: geo/map_sources/<id>.json with "kind": "overture". Which routes: "routes" in geo/sites/<site>.json
 (from, to, and why those points). Output: geo/routes/<site>.json, read with geo/paths.py.
@@ -19,6 +19,7 @@ from typing import Any, Callable
 
 import numpy as np
 
+from embr_twin.defaults import SITE
 from embr_twin.geo.catalog import load_entry
 from embr_twin.geo.paths import ROUTES, find_route, length
 
@@ -114,7 +115,7 @@ def build(site: dict[str, Any], features: list[Feature], origin: dict[str, Any])
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--site", default="quail_ridge")
+    ap.add_argument("--site", default=SITE)
     ap.add_argument("--source", default="overture_paths")
     ap.add_argument("--file", type=Path, help="a GeoJSON file of lines instead of an online source")
     ap.add_argument("--licence", help="required with --file")

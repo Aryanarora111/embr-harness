@@ -13,6 +13,7 @@ import numpy as np
 from embr_twin.forecast.site import LegSampler
 from embr_twin.forecast.study import Study
 from embr_twin.geo.dem import DEM
+from embr_twin.rl import levels
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 from embr_twin.rover.config import RoverConfig
 from embr_twin.scene.priors import ScenePrior
@@ -48,8 +49,8 @@ class StudyWorlds:
 
 
 class SingleWorlds:
-    def __init__(self, seed_base: int, cfg: EnvConfig) -> None:
-        self.seed_base, self.env = seed_base, QuailRidgeNavEnv(cfg)
+    def __init__(self, seed_base: int, cfg: EnvConfig, level: str | None = None) -> None:
+        self.seed_base, self.env = seed_base, levels.make(level, obs=cfg.obs, cfg=cfg) if level else QuailRidgeNavEnv(cfg)
 
     def pick(self, rng: np.random.Generator) -> tuple[str, int]:
         return "single", int(rng.integers(N_WORLDS * 1000))
@@ -59,5 +60,6 @@ class SingleWorlds:
         return obs, {**info, "scenario": key[0], "draw": key[1]}
 
 
-def make(study: str | None, seed_base: int, cfg: EnvConfig):
-    return StudyWorlds(study, seed_base, cfg) if study else SingleWorlds(seed_base, cfg)
+def make(study: str | None, seed_base: int, cfg: EnvConfig, level: str | None = None):
+    """`level` is one of rl/levels.py and excludes a study."""
+    return StudyWorlds(study, seed_base, cfg) if study else SingleWorlds(seed_base, cfg, level)

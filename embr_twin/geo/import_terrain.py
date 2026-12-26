@@ -1,6 +1,6 @@
 """Bring any open elevation data into the simulator: one importer, sources and sites are data files.
 
-    python -m embr_twin.geo.import_terrain --source hrdem1m --site quail_ridge     # 1 m lidar, Quail Ridge
+    python -m embr_twin.geo.import_terrain --source hrdem1m --site <site>     # 1 m lidar, a site in geo/sites
     python -m embr_twin.geo.import_terrain --source cop30 --bbox LON0 LAT0 LON1 LAT1 --crs EPSG:32611 --name my_hill
     python -m embr_twin.geo.import_terrain --source my_source.json --site my_site.json
     python -m embr_twin.geo.import_terrain --file survey.tif --licence "own survey" --name my_hill --bbox ... --crs ...
@@ -30,6 +30,7 @@ from typing import Any
 
 import numpy as np
 
+from embr_twin.defaults import SITE
 from embr_twin.geo.catalog import load_entry, names
 from embr_twin.geo.dem import DATA_DIR, encode_cm, file_sha256
 
@@ -136,7 +137,7 @@ def main(argv=None) -> int:
     ap.add_argument("--file", help="a local GeoTIFF instead of a catalogued source")
     ap.add_argument("--licence", default="UNKNOWN", help="with --file")
     ap.add_argument("--surface", default="UNKNOWN", help="with --file: DTM (bare earth) or DSM")
-    ap.add_argument("--site", default="quail_ridge", help="name in geo/sites or a JSON file")
+    ap.add_argument("--site", default=SITE, help="name in geo/sites or a JSON file")
     ap.add_argument("--bbox", type=float, nargs=4, metavar=("LON0", "LAT0", "LON1", "LAT1"), help="any other place")
     ap.add_argument("--crs", help="with --bbox: a metric CRS, e.g. EPSG:2955 for the BC interior")
     ap.add_argument("--name", help="with --bbox: site id")

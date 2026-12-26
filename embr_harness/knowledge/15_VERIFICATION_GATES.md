@@ -16,7 +16,11 @@ Every `inputs` glob must also match a file, or the gate fails: otherwise a chang
 
 ## Where a gate's numbers come from
 `python -m embr_twin.checks.gate_metrics <GATE>` runs `measure()` in `embr_twin/checks/metrics/<gate in lower case>.py`. It must
-measure the checked-out code. Only R1 has a generator so far (`embr_twin.checks.r1_baseline`); gates without one fail with exit 3.
+measure the checked-out code. Since 2026-12-26 every gate that has a `metrics` check has one, and an acceptance test; a gate without one
+fails with exit 3. What is not there to be measured gives `null`, never 0: the four gates for learned drivers wait for released policies
+(names in `embr_twin/checks/learned.py`), `G_imagery` for a photo (`embr_twin/checks/metrics/g_imagery.py` says in which form).
+`R2_three_room_thermal` needs the rooms of the rover team's pull request 88: `embr_twin/checks/rooms.py` says how to get them.
+`measured_on` names the system. Results so far: `state/handoffs/2026-12-26_gate_tests.md`.
 
 ## Status computation (`harness status`)
 VERIFIED = a signed record exists whose HMAC is valid, whose gate-definition hash, input hashes and frozen-test hashes equal the current ones, and whose dependencies are VERIFIED. If any differ → STALE (reopened). Otherwise the ledger state (IN_PROGRESS, BLOCKED, FAILED, PARTIAL) or UNKNOWN/NOT_STARTED. Target gates aggregate their dependencies.

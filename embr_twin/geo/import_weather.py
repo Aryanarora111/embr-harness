@@ -1,6 +1,6 @@
 """How often it is dry, wet or snowy at the site, by month, from the nearest weather station's daily records.
 
-    python -m embr_twin.geo.import_weather --site quail_ridge
+    python -m embr_twin.geo.import_weather --site <site>
 
 The station and the rain limit are in geo/sites/<site>.json under "weather". Output: geo/weather/<site>.json.
 Forecasts use it to turn "chance on wet ground" and "chance on dry ground" into a chance per month.
@@ -19,6 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from embr_twin.defaults import SITE
 from embr_twin.geo.catalog import HERE, load_entry
 
 WEATHER = HERE / "weather"
@@ -57,7 +58,7 @@ def load(site: str) -> dict[str, Any]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--site", default="quail_ridge")
+    ap.add_argument("--site", default=SITE)
     ap.add_argument("--source", default="ghcn_daily")
     a = ap.parse_args(argv)
     site, s = load_entry("sites", a.site), load_entry("map_sources", a.source)

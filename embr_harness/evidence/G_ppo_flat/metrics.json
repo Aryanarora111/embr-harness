@@ -1,0 +1,12 @@
+{
+  "training_seeds": 0,
+  "min_seed_success": null,
+  "validation_episodes_per_seed": null,
+  "nonfinite_count": null,
+  "oracle_obs_fields": null,
+  "details": {
+    "status": "UNAVAILABLE",
+    "why": "no policy ppo_flat_seed<number> in embr_twin/policies"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_ppo_flat"
+}

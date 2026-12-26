@@ -42,6 +42,7 @@ class HybridDriver:
         self.learned.reset()
         self.planner.reset()
         self.status, self.classical_steps = "learned", 0
+        self.takeovers: list[dict] = []  # every time the planner took the wheel: when and why
         self._moved_at, self._odom, self._until = None, 0.0, -1.0
 
     def act(self, view) -> tuple[float, float]:
@@ -53,6 +54,8 @@ class HybridDriver:
         near = view.lidar_valid and float(np.min(view.lidar_ranges)) < self.near_m
         close = np.hypot(view.goal[0] - view.x, view.goal[1] - view.y) < self.final_m
         if near or close or view.t < self._until:
+            if self.status == "learned":
+                self.takeovers.append({"t": float(view.t), "why": "obstacle" if near else "final_approach" if close else "stalled"})
             self.classical_steps += 1
             self.status = "planner"
             self.learned.request = theirs  # what was really asked for, so its memory stays right

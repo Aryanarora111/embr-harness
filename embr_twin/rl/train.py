@@ -30,6 +30,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from embr_twin import defaults
+from embr_twin.rl import levels
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 from embr_twin.rl.practice import PRACTICE_SEED_BASE, PracticeWorlds
 from embr_twin.rl.worlds import make
@@ -56,12 +57,13 @@ def run_record(algo: str, cfg: EnvConfig, seed: int) -> dict:
             "python": platform.python_version(), "machine": platform.machine(), "system": platform.system()}
 
 
-def build_vec_env(n_envs: int, study: str | None, cfg: EnvConfig, seed: int, out: Path, repeat_failed: float = 0.5):
+def build_vec_env(n_envs: int, study: str | None, cfg: EnvConfig, seed: int, out: Path, repeat_failed: float = 0.5,
+                  level: str | None = None):
     from stable_baselines3.common.env_util import make_vec_env
     from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv
 
     vec_cls = SubprocVecEnv if n_envs > 1 else DummyVecEnv
-    return make_vec_env(lambda: PracticeWorlds(make(study, PRACTICE_SEED_BASE, replace(cfg)), repeat_failed), n_envs=n_envs, seed=seed,
+    return make_vec_env(lambda: PracticeWorlds(make(study, PRACTICE_SEED_BASE, replace(cfg), level), repeat_failed), n_envs=n_envs, seed=seed,
                         monitor_dir=str(out / "monitor"), vec_env_cls=vec_cls)
 
 
@@ -98,6 +100,7 @@ def main(argv=None) -> int:
     ap.add_argument("--teacher-steps", type=int, default=40, help="imitation batches after every PPO update, with --teacher-data")
     ap.add_argument("--roughness", type=float, default=0.0, help="max extra SYNTHETIC roughness (m)")
     ap.add_argument("--study", default="rover_readiness_v1", help="rovers, worlds and places to practise on")
+    ap.add_argument("--level", choices=levels.LEVELS, help="practise on one difficulty level (rl/levels.py) instead of a study")
     ap.add_argument("--rover",
                     help="preset in embr_twin/rover/presets (e.g. maxon_ec_i52_gpx52_21) or a JSON path")
     ap.add_argument("--gear-ratio", type=float, help="override the preset drivetrain gear ratio")
@@ -122,7 +125,7 @@ def main(argv=None) -> int:
         a.algo, a.obs = parent["algo"], parent["env"].get("obs", "v1")
     dt = {k: v for k, v in {"gear_ratio": a.gear_ratio, "motor_torque_nm": a.motor_torque,
                              "motor_speed_rad_s": a.motor_speed}.items() if v is not None}
-    single = a.rover or a.prior or dt or a.chassis_mass
+    single = a.rover or a.prior or dt or a.chassis_mass or a.level
     study = None if single else a.study
     cfg = EnvConfig(roughness_max_m=a.roughness, rover=a.rover or defaults.ROVER, rover_overrides=dt or None,
                     chassis_mass_kg=a.chassis_mass, scene_prior=None if a.prior == "none" else a.prior or defaults.PRIOR,
@@ -138,7 +141,7 @@ def main(argv=None) -> int:
     if a.resume and resolve(a.resume).parent.resolve() == out.resolve():
         ap.error("--out must differ from the resumed run, so the old policy stays as it is")
     out.mkdir(parents=True, exist_ok=True)
-    env = build_vec_env(a.n_envs, study, cfg, a.seed, out, a.repeat_failed)
+    env = build_vec_env(a.n_envs, study, cfg, a.seed, out, a.repeat_failed, a.level)
     last = latest_checkpoint(out)
     if last:  # this run was stopped: carry on with it
         model, _ = resume(str(last), env, a.learning_rate, a.seed + 1, a.rollout)
@@ -154,7 +157,7 @@ def main(argv=None) -> int:
 
     def write_config(done: int, finished: bool = False) -> None:
         (out / "config.json").write_text(json.dumps(
-            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "smoke": a.smoke, "n_envs": a.n_envs, "rollout": a.rollout,
+            {**run_record(a.algo, cfg, a.seed), "stage": "practice", "study": study, "level": a.level, "smoke": a.smoke, "n_envs": a.n_envs, "rollout": a.rollout,
              "repeat_failed": a.repeat_failed,
              "teacher_data": str(a.teacher_data) if a.teacher_data else None, "teacher_steps": a.teacher_steps if a.teacher_data else 0, "timesteps": done, "total_steps": before + done,
              "num_timesteps": start + done, "finished": finished, "learning_rate": float(model.lr_schedule(1.0)),

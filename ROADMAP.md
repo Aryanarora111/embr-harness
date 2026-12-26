@@ -49,8 +49,8 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | Walk Pine Trail with a GPS; count rocks and logs | one walk | route and scenario ranges |
 
 ## E. Sign the gates (Mac with Claude Code signed in)
-Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates still need a measurement module
-(`embr_twin/checks/metrics/<gate>.py`) or acceptance tests before they can pass.
+Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Every gate has its measurement and its acceptance test now
+(`embr_harness/state/handoffs/2026-12-26_gate_tests.md` lists what each one gives).
 
 ## World seeds already used
 | Range | Use |
@@ -61,6 +61,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 | 8,200,000+ | policy claim, unused |
 | 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent; draws 50 to 64 of `quail_ridge_gps_v1` spent |
 | 9,700,000 to 9,729,000 | forecast `quail_ridge_winter_v1`, draws 0 to 29, spent 2026-12-26 |
+| 9,900,000 to 9,999,999 | the gates' own worlds (`embr_twin/checks/`): drives 9,900,000 to 9,900,099, sensors 9,901,000+, missions 9,902,000 to 9,902,011, learned drivers 9,904,000 to 9,904,319. Every version is examined on the same ones, so never train or tune on them |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
 | 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999, 221,000,000 to 221,149,999 | planner tuning: search and checks, spent 2026-12-26 |
 

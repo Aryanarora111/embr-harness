@@ -1,0 +1,21 @@
+{
+  "hybrid_success_minus_classical": null,
+  "fallback_events_logged": null,
+  "details": {
+    "status": "UNAVAILABLE",
+    "why": "no policy curriculum_<number> in embr_twin/policies",
+    "safety": {
+      "without_fault": {
+        "went_m": 1.3804215460753522,
+        "fault": null
+      },
+      "with_fault": {
+        "went_m": 1.2288597956059043e-05,
+        "fault": "test_fault"
+      },
+      "ok": true
+    }
+  },
+  "safety_outside_policy": true,
+  "generated_by": "embr_twin.checks.metrics.g_hybrid"
+}
