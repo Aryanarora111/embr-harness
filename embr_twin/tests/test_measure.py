@@ -6,6 +6,7 @@ import pytest
 
 from embr_twin.rover import measure
 from embr_twin.rover.budget import RoverBudget
+from embr_twin.tests.conftest import needs_sim
 
 
 @pytest.fixture(scope="module")
@@ -123,14 +124,23 @@ def test_a_missing_file_is_a_message_not_a_crash(tmp_path, capsys):
     assert e.value.code == 1 and "none.json" in capsys.readouterr().err
 
 
+@needs_sim
 def test_the_fit_needs_a_weighed_rover(capsys):
     """The drives cannot show a wrong mass, so real logs are only fitted to a preset that agrees with the scale."""
+    from embr_twin.calibration import fit as F
+
+    assert F.weight_problem(50.0, 51.0) is None and "build the preset again" in F.weight_problem(50.0, 57.5)
+    with pytest.raises(SystemExit):
+        F.main(["--fit", "a.parquet", "--check", "b.parquet"])
+    assert "weigh the rover first" in capsys.readouterr().err
+
+
+@needs_sim
+def test_the_fit_refuses_a_preset_of_another_weight(capsys):
     from embr_twin.calibration import fit as F
     from embr_twin.rover.config import RoverConfig
 
     kg = F.preset_mass(RoverConfig.load("embr_estimated"))
-    assert F.weight_problem(kg, 1.02 * kg) is None and "build the preset again" in F.weight_problem(kg, 1.15 * kg)
-    for weight, said in ((), "weigh the rover first"), (("--weighed", str(1.15 * kg)), "build the preset again"):
-        with pytest.raises(SystemExit):
-            F.main(["--fit", "a.parquet", "--check", "b.parquet", *weight])
-        assert said in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        F.main(["--fit", "a.parquet", "--check", "b.parquet", "--weighed", str(1.15 * kg)])
+    assert "build the preset again" in capsys.readouterr().err
