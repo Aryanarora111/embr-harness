@@ -155,6 +155,7 @@ class Session(SimRunner):
                 "metrics": {"time": c(e.t, "s"), "path_length": c(e._path_len, "m"), "max_tilt": c(math.degrees(e._max_tilt), "deg"),
                             "safety_interventions": c(e.supervisor.interventions, "ticks"),
                             "obstacle_contact_time": c(e._contact_steps * TICK_S, "s"),
+                            "longest_contact": c(e._contact_longest * TICK_S, "s"),
                             "position_estimate_error": c(e._odom_error(e._tsim.sim.snapshot()[0]), "m")}}
         if self.mission is None:
             info["success"] = out == "success"
@@ -168,8 +169,8 @@ class Session(SimRunner):
             g = e._tsim.sim.snapshot()[0]
             hs = [{"x": h.x, "y": h.y, "peak_c": h.peak_c, "sigma": h.sigma, "buried": h.buried} for h in e.scene.hotspots]
             r = adjudicate(hs, rep, {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": e._spawn[0], "home_y": e._spawn[1]},
-                           e._contact_steps, min(len(hs), 3))
-            info["success"] = bool(r["success"]) if hs else bool(r["home_reached"] and not rep["registered"])
+                           e._contact_steps, min(len(hs), 3), longest_contact_s=e._contact_longest * TICK_S)
+            info["success"], info["leaned"] = r["success"], r["leaned"]
             info["metrics"].update(
                 hotspots_found=c(r["unique_hotspots"], "count"), hotspots_present=c(r["hotspots"], "count"),
                 false_registrations=c(r["false_registrations"], "count"), double_registrations=c(r["double_registrations"], "count"),
@@ -177,7 +178,8 @@ class Session(SimRunner):
                 area_seen=env(100 * r["coverage"], "%", "COMPUTED", "mission coverage map", self.sim_time()))
             info["reason"] = rep["reason"]
         self.judged = info
-        self.event("episode", f"Episode over: {str(out).replace('_', ' ').lower()}" + (", all goals met" if info["success"] else ""))
+        self.event("episode", f"Episode over: {str(out).replace('_', ' ').lower()}" + (", all goals met" if info["success"] else
+                                                                                               ", but it pressed against an obstacle for too long" if info.get("leaned") else ""))
         if self.live:
             threading.Thread(target=self.save_replay, daemon=True).start()
 
