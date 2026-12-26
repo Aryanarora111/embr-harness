@@ -204,7 +204,7 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
     xy = np.asarray(Paths.load("quail_ridge").route(route), float)
     s = _along(xy)
     end = min(s[-1], metres or math.inf)
-    helps, track, off = [], [], []
+    helps, track, off, due = [], [], [], 0.0
     with tempfile.TemporaryDirectory() as tmp:
         day = _Day(scenario, k, study, xy, policy, tmp)
         done = far = day.put(0.0)
@@ -221,7 +221,8 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 outcome = day.step(_at(xy, s, min(end, done + AHEAD_M)))
                 if day.t - since > PATIENCE_S:
                     outcome = outcome or "no_progress"
-            if len(track) * EVERY_S <= day.t or outcome:
+            if day.t >= due or outcome:
+                due = day.t + EVERY_S - 1e-6
                 (e, n), (eb, nb) = day.position, day.believed(day.env.view())
                 track.append([round(float(q), 2) for q in (day.t, e, n, day.truth.yaw, eb, nb)] + [0])
                 off.append(float(np.linalg.norm(_at(xy, s, _nearest(xy, s, (e, n), done - 15.0, done + 15.0)) - (e, n))))
