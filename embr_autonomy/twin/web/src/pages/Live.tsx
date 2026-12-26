@@ -85,7 +85,7 @@ function StartCard() {
 
 const METRICS: Record<string, string> = {
   time: 'Time', path_length: 'Path length', hotspots_found: 'Hot spots found', hotspots_present: 'Hot spots present', false_registrations: 'False records', double_registrations: 'Listed twice',
-  repeats_rejected: 'Repeats rejected', home_error: 'Distance from home', area_seen: 'Area seen', max_tilt: 'Largest tilt', obstacle_contact_time: 'Time touching obstacles',
+  repeats_rejected: 'Repeats rejected', home_error: 'Distance from home', area_seen: 'Area seen', max_tilt: 'Largest tilt', longest_contact: 'Longest contact with an obstacle', obstacle_contact_time: 'Time touching obstacles',
   distance_to_goal: 'Distance to goal', position_estimate_error: 'Position estimate error', safety_interventions: 'Control ticks limited by safety',
 };
 export const metricLabel = (k: string): string => METRICS[k] ?? sentence(k);

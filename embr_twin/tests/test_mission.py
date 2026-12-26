@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from embr_twin.eval.mission import adjudicate, run_one
+from embr_twin.eval.mission import LEANING_S, adjudicate, run_one
 from embr_twin.mission.coverage import Coverage
 from embr_twin.mission.targets import Candidate, Registry
 from embr_twin.tests.conftest import needs_sim
@@ -328,15 +328,30 @@ def _rec(key, x, y, t=1.0):
 def test_judge_does_not_trust_the_report():
     recs = [_rec("a", 0.2, 0.0), _rec("b", 5.1, 0.3), _rec("c", 0.0, 4.6)]
     rep = [{"record": "a", "x": 0.3, "y": 0.1}]
-    assert adjudicate(HS, _report(registered=recs, rejected_repeats=rep), END, 0)["success"]
-    away = adjudicate(HS, _report(registered=recs, rejected_repeats=rep), {**END, "x": 3.0}, 0)
+    assert adjudicate(HS, _report(registered=recs, rejected_repeats=rep), END, 0, longest_contact_s=0.0)["success"]
+    away = adjudicate(HS, _report(registered=recs, rejected_repeats=rep), {**END, "x": 3.0}, 0, longest_contact_s=0.0)
     assert not away["home_reached"] and not away["success"]
-    twice = adjudicate(HS, _report(registered=recs + [_rec("d", 0.1, 0.1, 2.0)], rejected_repeats=rep), END, 0)
+    twice = adjudicate(HS, _report(registered=recs + [_rec("d", 0.1, 0.1, 2.0)], rejected_repeats=rep), END, 0, longest_contact_s=0.0)
     assert twice["double_registrations"] == 1 and not twice["success"]
-    ghost = adjudicate(HS, _report(registered=recs + [_rec("d", 9.0, 9.0)], rejected_repeats=rep), END, 0)
+    ghost = adjudicate(HS, _report(registered=recs + [_rec("d", 9.0, 9.0)], rejected_repeats=rep), END, 0, longest_contact_s=0.0)
     assert ghost["false_registrations"] == 1 and not ghost["success"]
-    merged = adjudicate(HS, _report(registered=recs, rejected_repeats=[{"record": "a", "x": 5.0, "y": 0.2}]), END, 0)
+    merged = adjudicate(HS, _report(registered=recs, rejected_repeats=[{"record": "a", "x": 5.0, "y": 0.2}]), END, 0, longest_contact_s=0.0)
     assert merged["false_merges"] == 1 and merged["genuine_repeat_rejections"] == 0 and not merged["success"]
+
+
+def test_a_mission_that_leaned_is_not_a_clean_success():
+    recs = [_rec("a", 0.2, 0.0), _rec("b", 5.1, 0.3), _rec("c", 0.0, 4.6)]
+    rep = _report(registered=recs, rejected_repeats=[{"record": "a", "x": 0.3, "y": 0.1}])
+    brushed = adjudicate(HS, rep, END, 50, longest_contact_s=LEANING_S)
+    leaned = adjudicate(HS, rep, END, 150, longest_contact_s=LEANING_S + 0.2)
+    assert LEANING_S == 10.0
+    assert brushed["success"] and brushed["goals_met"] and not brushed["leaned"]
+    assert leaned["state"] == "COMPLETE" and leaned["goals_met"] and leaned["leaned"] and not leaned["success"]
+    with pytest.raises(TypeError):
+        adjudicate(HS, rep, END, 150)  # nobody may judge without saying how long it leaned
+    nothing = _report(registered=[], rejected_repeats=[])
+    assert adjudicate([], nothing, END, 0, 0, longest_contact_s=0.0)["success"]
+    assert not adjudicate([], nothing, END, 0, 0, longest_contact_s=30.0)["success"]
 
 
 ROVER = "maxon_limited_2nm"
