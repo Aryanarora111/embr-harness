@@ -87,10 +87,12 @@ compared; a different shape means changing the CAD body in the rover simulator. 
 fitted to the log. On simulated logs with sensor noise it found hidden values within 5%.
 ```bash
 python -m embr_twin.calibration.fit --program      # what to drive: the four fit drives and two other drives to check with
-python -m embr_twin.calibration.fit --rover embr_01 --fit turns.parquet reversals.parquet turn_reversals.parquet curves.parquet \
+python -m embr_twin.calibration.fit --rover embr_01 --weighed KG --fit turns.parquet reversals.parquet turn_reversals.parquet curves.parquet \
     --check check_level.parquet check_slope.parquet  # each log's description needs slope_deg and heading_deg
 ```
-Weigh the rover first: the fit takes the mass from its preset. If the answer says `trust: no`, the simulated contact with the ground is wrong
+**Weigh the rover first**, battery and probe included, and build its preset from that. The drives cannot show a wrong mass: with a rover 15%
+heavier than its preset, torque and drag come out 10% low and everything still looks right. The command therefore asks for the weight
+(`--weighed`) and stops when the preset is more than 3% off. If the answer says `trust: no`, the simulated contact with the ground is wrong
 and no value will fix it (ROADMAP.md A4). The fit assumes the real drives run the same speed loop as `control/drive_loop.py`.
 
 **Swapping a part** (motor, gearbox, battery, anything with a new weight): same file, or edit that part's entry in `embr_twin/rover/budgets/embr_cad_v1.json`.

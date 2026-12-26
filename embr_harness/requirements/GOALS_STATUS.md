@@ -19,7 +19,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
 | Reliable driving on slippery ground (physics, classical) | the planner now avoids slopes near the grip limit, with little effect (62 of 88 against 61). Friction 0.2 to 0.35 on slopes stays beyond this rover | rover | ROADMAP D |
 | Drive the whole corridor without help (corridor_drive) | built 2026-12-26 (`eval/corridor.py`): 2 to 3 helps per 1.2 km trip on dry days. Rocks and logs are drawn anew every 28 m | code | ROADMAP B9 |
-| Missions with poor GPS | 9 of 15 unseen missions succeed (4 before); 5 of 15 when the GPS stays wrong for minutes (0 before) | code | ROADMAP A2c |
+| Missions with poor GPS | 13 of 15 unseen missions succeed in the last test, 9 of 15 in the one before; 8 of 20 when the GPS stays wrong for minutes. No false claim of home in 36 claims | code | ROADMAP A2c |
 | Compare alternative routes | score several routes with the forecast legs | code | `forecast/`, `geo/paths.py` |
 | Risk map of the area (B1 s.14) | odds per place drawn on the terrain | code and run | `docs/forecasts/*/episodes.jsonl.gz` has the places |
 | Licensed aerial photo on the terrain (imagery) | download host is blocked in the cloud; licence check | person | Q12 |

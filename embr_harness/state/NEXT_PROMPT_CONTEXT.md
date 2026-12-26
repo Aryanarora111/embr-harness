@@ -13,6 +13,7 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
 - 2026-12-26 ([driver and mission](handoffs/2026-12-26_driver_and_mission.md)): poor-GPS missions 9 of 15 on unseen worlds (4 before), 88-drive exam 62 (53 before), Pine Trail end to end with 2 to 3 helps, friction, torque and drag fitted from a drive log.
+- 2026-12-26, later (end of the same handoff): false claims of home fixed. Last test on unused worlds: normal GPS 14 of 15, poor GPS 13 of 15, GPS wrong for minutes 8 of 20, no false claim in 36. The fit now needs `--weighed KG`.
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.

@@ -116,3 +116,26 @@ def test_standing_still_does_not_make_a_lasting_error_look_exact():
         assert math.hypot(out.x, out.y) < 3.0 * math.sqrt(2) * out.pose_sigma_m
         assert limit is None or out.pose_sigma_m < limit
         assert limit is not None or out.pose_sigma_m > 0.6
+
+
+def test_the_same_ground_again_is_not_new_proof():
+    """A look at known ground repeats its own error, so ten looks must not make the rover ten times as certain."""
+    loc = Localizer()
+    loc.start(SimpleNamespace(t=0.0, x=0.0, y=0.0, pose_sigma_m=1.0, odom_x=0.0, odom_y=0.0, gnss_fix=None))
+    off, one = np.array([0.4, -0.5]), 0.6  # every look is wrong by the same, and says it is good to 0.6 m
+
+    def look():
+        P = np.linalg.inv(np.linalg.inv(loc.P[:2, :2]) + np.eye(2) / one ** 2)
+        loc._settle(*loc._unheard(P @ (np.linalg.solve(loc.P[:2, :2], loc.s[:2]) + off / one ** 2), P))
+
+    look()
+    first = loc.sigma_m
+    assert first == pytest.approx(1.0 / math.sqrt(1.0 + 1.0 / one ** 2), rel=1e-6)  # the first look counts in full
+    for _ in range(10):
+        look()
+    assert 0.6 * first < loc.sigma_m < first  # independent looks would bring it to a third
+    settled = loc.sigma_m
+    loc._blur(1.0)
+    look()
+    assert loc.sigma_m < 1.05 * one  # after driving on, a look renews the position
+    assert loc.sigma_m > 0.9 * settled

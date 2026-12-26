@@ -121,3 +121,16 @@ def test_a_missing_file_is_a_message_not_a_crash(tmp_path, capsys):
     with pytest.raises(SystemExit) as e:
         measure.main(["build", str(tmp_path / "none.json"), "--name", "x"])
     assert e.value.code == 1 and "none.json" in capsys.readouterr().err
+
+
+def test_the_fit_needs_a_weighed_rover(capsys):
+    """The drives cannot show a wrong mass, so real logs are only fitted to a preset that agrees with the scale."""
+    from embr_twin.calibration import fit as F
+    from embr_twin.rover.config import RoverConfig
+
+    kg = F.preset_mass(RoverConfig.load("embr_estimated"))
+    assert F.weight_problem(kg, 1.02 * kg) is None and "build the preset again" in F.weight_problem(kg, 1.15 * kg)
+    for weight, said in ((), "weigh the rover first"), (("--weighed", str(1.15 * kg)), "build the preset again"):
+        with pytest.raises(SystemExit):
+            F.main(["--fit", "a.parquet", "--check", "b.parquet", *weight])
+        assert said in capsys.readouterr().err

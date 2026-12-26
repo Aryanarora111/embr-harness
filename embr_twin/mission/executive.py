@@ -37,7 +37,8 @@ EDGE_M = 1.2
 PROBE_SIGMA = 0.35  # m, probe contact relative to the centre of the spot
 HOME_SIGMA = 0.32  # m, per axis: known this well, a rover 0.15 m from home has proved it
 HOME_TRACK_SIGMA = 0.35  # m: track known this well can lead home
-HOME_ROUNDS = 12
+HOME_CLOSE_M = 0.3  # a rover that believes it is further off than this first drives the rest, if that takes no turn
+HOME_ROUNDS = 5  # more goes over the ground around home. Tries share their error, and whoever tries until the doubt looks small ends up sure of a wrong place
 HOME_WITNESS_SIGMA, HOME_WITNESS_S = 0.4, 30.0  # fixes to hear before claiming home: until their mean would be this good, or this long
 HOME_STAND_S = 240.0  # stand and average if that settles it within this time
 DEPART_M = 4.0
@@ -674,20 +675,22 @@ class SearchMission:
         gap, sig = math.hypot(dx, dy), v.pose_sigma_m
         if v.gnss_fix is not None and v.gnss_fix.t > self._entered:
             self._witness[v.gnss_fix.t] = v.gnss_fix
-        if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m and (seen := self._witnessed(v)) is not False:
+        along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
+        near = sig <= HOME_SIGMA or not self._shifted
+        straight = near and abs(side) < 0.4 and 0.1 < abs(along) < 2.0  # no turn needed, and turning is what loses the position
+        closer = straight and not self._shifted and gap > HOME_CLOSE_M  # would pass, but a rover that waits on a slope may creep out
+        if not closer and gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m and (seen := self._witnessed(v)) is not False:
             if seen is None:
                 return 0.0, 0.0
             self._reconcile(v)
             return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
                                            f"rejected, {100 * self.coverage.fraction:.0f}% seen")
         off = gap - 2.2 * sig > self.order.home_tolerance_m
-        if not off and self.loc.time_to(HOME_SIGMA) < HOME_STAND_S - (v.t - self._entered) or v.t - self._entered < 3.0:
+        if not off and not (closer and sig <= HOME_SIGMA) and self.loc.time_to(HOME_SIGMA) < HOME_STAND_S - (v.t - self._entered) or v.t - self._entered < 3.0:
             return 0.0, 0.0
         if v.t - self.t0 > self.order.time_budget_s + 200.0 or self._home_rounds >= HOME_ROUNDS:
             return self._go(v, "RETURN_FAILED", f"{gap:.2f} m off, known to {sig:.2f} m; holding position")
-        along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
-        near = sig <= HOME_SIGMA or not self._shifted
-        if near and abs(side) < 0.4 and 0.1 < abs(along) < 2.0:  # no turn needed, and turning is what loses the position
+        if straight:
             self._shifted = True
             self._go(v, "HOME_CHECK", f"{gap:.2f} m off; {along:+.2f} m straight")
             self._shift, self._shift_from = along, (v.odom_x, v.odom_y)

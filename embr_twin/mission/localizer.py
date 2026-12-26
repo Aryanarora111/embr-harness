@@ -35,6 +35,7 @@ GATE = 4.0
 
 DRIFT_SHARE, DRIFT_TAU_S, DRIFT_FIXES = 0.9, 60.0, 20.0  # assumed before the receiver has been seen at work, and how many fixes that counts for
 LAGS = (1, 5, 20, 60)  # fixes apart
+REPEATS = 0.6  # share of a look at known ground that the look before already told; its error came out the same again in recorded runs
 
 
 class FixQuality:
@@ -79,6 +80,7 @@ class Localizer:
         self._fix_t = v.gnss_fix.t if v.gnss_fix is not None else -math.inf
         self._streak = 0
         self.ground, self.quality, self._white = GroundMemory(), FixQuality(), math.inf
+        self._told = 0.0  # 1/m^2: what the position now owes to looks at known ground
 
     # ---- rover -----------------------------------------------------------------------------
     def update(self, v, wz: float):
@@ -118,8 +120,7 @@ class Localizer:
         self.s[:2] += step
         self.odom += step
         self.odom_var += q
-        self.P[0, 0] += q
-        self.P[1, 1] += q
+        self._blur(q)
 
     def _correct(self, fix) -> None:
         """A fix is the position, plus an error that lasts (states 4 and 5), plus one that is new every time."""
@@ -157,8 +158,21 @@ class Localizer:
             return
         got = self.ground.locate(v.prior_map, self.odom, self.odom_var, self.s[:2], self.P[:2, :2])
         if got is not None:
-            self._settle(*got)
+            self._settle(*self._unheard(*got))
         self.ground.remember(v.prior_map, self.odom, self.odom_var, self.s[:2], self.sigma_m)
+
+    def _unheard(self, xy, cov):
+        """The part of a look at known ground that is news. Going over the same ground again gives the same answer with the
+        same error, so it may renew what driving has blurred since, but not add up to certainty."""
+        P, at = self.P[:2, :2], self.s[:2]
+        gain = 2.0 / np.trace(cov) - 1.0 / self.sigma_m ** 2
+        if gain <= 0.0:
+            return xy, cov
+        a = max(0.0, gain - REPEATS * self._told) / gain
+        self._told += a * gain
+        A, B = np.linalg.inv(P), np.linalg.inv(cov)
+        cov = np.linalg.inv((1.0 - a) * A + a * B)
+        return cov @ ((1.0 - a) * A @ at + a * B @ np.asarray(xy)), cov
 
     def _settle(self, xy, cov) -> None:
         """The rover is now believed at `xy` with `cov`; everything correlated with it follows."""
@@ -168,8 +182,14 @@ class Localizer:
         self.P = 0.5 * (self.P + self.P.T)
 
     def _open(self, d2: float) -> None:
-        self.P[0, 0] += 0.5 * d2
-        self.P[1, 1] += 0.5 * d2
+        self._blur(0.5 * d2)
+
+    def _blur(self, q: float) -> None:
+        """The rover's own position gets less certain, and what the ground told it goes stale at the same rate."""
+        before = self.sigma_m ** 2
+        self.P[0, 0] += q
+        self.P[1, 1] += q
+        self._told *= before / self.sigma_m ** 2
 
     def _fuse(self, H, z, r2: float) -> None:
         S = H @ self.P @ H.T + r2 * np.eye(2)

@@ -2,7 +2,7 @@
 
     python -m embr_twin.calibration.fit --practice                      # known values, simulated logs: does the method work?
     python -m embr_twin.calibration.fit --program                       # what to drive with the real rover, and how
-    python -m embr_twin.calibration.fit --rover embr_01 --fit runs/a.parquet runs/b.parquet --check runs/c.parquet
+    python -m embr_twin.calibration.fit --rover embr_01 --weighed KG --fit runs/a.parquet runs/b.parquet --check runs/c.parquet
 
 Logs use the common format (logs/format.py). Each needs `slope_deg` and `heading_deg` (from straight up the slope, left is
 positive) in its description, and starts with the rover standing still. Only wheel speed and turn rate are compared: both
@@ -24,7 +24,9 @@ from pathlib import Path
 import numpy as np
 
 from embr_twin.calibration.drive import GYRO_NOISE, HZ, PROGRAM, WHEEL_NOISE, Drive, Values, requests, simulate
+from embr_twin.checks.rover_traces import ramp
 from embr_twin.rover.config import RoverConfig
+from embr_twin.sim.terrain_sim import TerrainSim
 
 BLOCK = 25  # ticks averaged into one number
 SIGMA = {"wheel_v": 0.02, "gyro_z": 0.02}  # m/s, rad/s: how closely the simulator is expected to follow such a mean
@@ -33,6 +35,7 @@ LIMITS = Values(0.1, 1.0, 0.05), Values(1.3, 80.0, 15.0)
 RADIUS, SMALLEST, SHRINK, ROUNDS, TRIES = 0.45, 0.12, 0.6, 10, 12  # relative size of the region searched, first and last, per round; most rounds; points a round
 FINE = (0.15,)  # size of the last region, covered by FINE_TRIES points
 FINE_TRIES = 24
+MASS_TOLERANCE = 0.03  # of the mass; torque and drag come out wrong by about as much
 
 
 def _means(x: np.ndarray) -> np.ndarray:
@@ -58,6 +61,19 @@ def load(path: str | Path) -> dict:
 
 def _print(log: dict) -> str:
     return hashlib.sha256(b"".join(np.round(log[k], 5).tobytes() for k in ("asked", *SIGMA))).hexdigest()
+
+
+def preset_mass(rover: RoverConfig) -> float:
+    ts = TerrainSim(ramp(0.0), rover=rover)
+    return float(sum(ts.sim.model.body_mass[b] for b in ts._rover_bodies))
+
+
+def weight_problem(preset_kg: float, weighed_kg: float) -> str | None:
+    """The drives cannot show a wrong mass: a rover 15% heavier than its preset gives a torque and a drag 10% too low, and
+    explains the held-out drives just as well. So the mass must come from a scale."""
+    if abs(weighed_kg / preset_kg - 1.0) <= MASS_TOLERANCE:
+        return None
+    return f"the rover weighs {weighed_kg:g} kg and its preset {preset_kg:.1f} kg: put the weight into its measurement file and build the preset again"
 
 
 def _miss(job) -> np.ndarray:
@@ -167,6 +183,7 @@ def main(argv=None) -> int:
     ap.add_argument("--practice", action="store_true")
     ap.add_argument("--program", action="store_true")
     ap.add_argument("--rover", default="embr_estimated", help="preset name; build it from the measured mass first")
+    ap.add_argument("--weighed", type=float, metavar="KG", help="what the assembled rover weighed on a scale; required with logs")
     ap.add_argument("--fit", nargs="+", default=[])
     ap.add_argument("--check", nargs="+", default=[])
     ap.add_argument("--out", type=Path)
@@ -182,7 +199,12 @@ def main(argv=None) -> int:
     else:
         if not a.fit or not a.check:
             ap.error("--fit and --check both need logs")
-        res = fit(RoverConfig.load(a.rover), [load(p) for p in a.fit], [load(p) for p in a.check])
+        if not a.weighed or a.weighed <= 0:
+            ap.error("--weighed KG is needed: the drives cannot show a wrong mass, so weigh the rover first")
+        rover = RoverConfig.load(a.rover)
+        if problem := weight_problem(preset_mass(rover), a.weighed):
+            ap.error(problem)
+        res = fit(rover, [load(p) for p in a.fit], [load(p) for p in a.check])
     print(json.dumps(res, indent=1))
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
