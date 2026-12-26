@@ -351,7 +351,7 @@ test('finished studies compare routes', async ({ page }) => {
   await page.goto('/#forecast');
   await page.getByTestId('study').filter({ hasText: 'routes v1' }).click();
   const got = await (await page.request.get('/api/forecasts/quail_ridge_routes_v1/routes')).json();
-  await expect(page.getByTestId('route-table').locator('tbody tr')).toHaveCount(got.routes.length);
+  await expect(page.getByTestId('route-table').locator('tbody tr')).toHaveCount(got.routes.length * 3); // the ways, then each kind of weather
   expect(await strayNumbers(page)).toEqual([]);
   expect(await badValues(page)).toEqual([]);
   expect(problems).toEqual([]);
