@@ -22,6 +22,15 @@ class V:  # the part of a MissionView the filter reads
     pitch: float = 0.0
     gnss_fix: object = None
     probe_state: str = "STOWED"
+    prior_map: object = None  # no map: the ground is not recognised, the filter works from fixes alone
+
+
+def seen_at_work(loc, sigma):
+    """The run so far has shown that this receiver's errors are new every time. Until then the filter assumes that most of
+    the error lasts for a minute, and rightly learns less from many fixes at one place."""
+    rng = np.random.default_rng(99)
+    for i in range(-200, 0):
+        loc.quality.learn(GnssFix(float(i), *rng.normal(0, sigma, 2), sigma), (0.0, 0.0))
 
 
 def drive(loc, legs, sigma=1.0, seed=0, slide=1.5, pitch=-0.15):
@@ -65,10 +74,13 @@ def test_slide_strength_is_learned_from_the_fixes():
 
 def test_averaging_survives_driving_straight():
     """Straight driving is measured well by the wheels, so fixes keep averaging. Turning is not."""
-    loc = Localizer()
+    loc, other = Localizer(), Localizer()
+    for q in (loc, other):
+        q.update(V(), 0.0)
+        seen_at_work(q, 1.0)
     _, v, *_ = drive(loc, [(60, 0.0, 0.0), (20, 0.3, 0.0)], sigma=1.0)
     assert v.pose_sigma_m < 0.25
-    _, w, *_ = drive(Localizer(), [(60, 0.0, 0.0), (20, 0.0, 0.45)], sigma=1.0)
+    _, w, *_ = drive(other, [(60, 0.0, 0.0), (20, 0.0, 0.45)], sigma=1.0)
     assert w.pose_sigma_m > 1.5 * v.pose_sigma_m
 
 
@@ -84,6 +96,7 @@ def test_reported_sigma_matches_the_error():
 def test_later_fixes_also_move_a_spot_seen_earlier():
     loc = Localizer()
     loc.update(V(pose_sigma_m=1.0), 0.0)
+    seen_at_work(loc, 1.0)
     loc.observe(7, (2.0, 0.0), 0.2)
     before = loc.spot_sigma(7)
     for i in range(1, 60):  # the rover really is at (1, 0)
@@ -128,6 +141,7 @@ def test_unmodelled_motion_is_noticed():
     """Wheels report a drive that did not happen (spinning on a rock): the fixes win within 15 s."""
     loc, rng = Localizer(), np.random.default_rng(1)
     loc.update(V(), 0.0)
+    seen_at_work(loc, 0.5)
     for i in range(1, 101):
         t = 0.2 * i
         fix = GnssFix(float(int(t)), *rng.normal(0, 0.5, 2), 0.5) if t >= 1 else None

@@ -38,6 +38,7 @@ PROBE_SIGMA = 0.35  # m, probe contact relative to the centre of the spot
 HOME_SIGMA = 0.32  # m, per axis: known this well, a rover 0.15 m from home has proved it
 HOME_TRACK_SIGMA = 0.35  # m: track known this well can lead home
 HOME_ROUNDS = 12
+HOME_WITNESS_SIGMA, HOME_WITNESS_S = 0.4, 30.0  # fixes to hear before claiming home: until their mean would be this good, or this long
 HOME_STAND_S = 240.0  # stand and average if that settles it within this time
 DEPART_M = 4.0
 TERMINAL = ("COMPLETE", "FAULT", "RETURN_FAILED")
@@ -80,6 +81,7 @@ class SearchMission:
         self.home = self.order.home
         self.viewpoint, self.reason, self._entered, self._last_t, self._home_rounds = None, None, 0.0, None, 0
         self._still_since, self._reading, self._standoff, self._blocked_since = None, None, None, None
+        self._witness: dict = {}
         self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
         self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
         self._legs, self._rechecks, self._last_call = [], 0, False
@@ -104,6 +106,7 @@ class SearchMission:
                          "x": round(v.x, 2), "y": round(v.y, 2), "sigma_m": round(v.pose_sigma_m, 2),
                          "track": self.active.track if self.active else None, "seen": round(self.coverage.fraction, 3)})
         self.state, self._entered, self._still_since, self.reason = state, v.t, None, reason
+        self._witness = {}  # position fixes heard since, by their time
         return 0.0, 0.0
 
     def _to_map(self, v, p) -> tuple[float, float]:
@@ -646,6 +649,15 @@ class SearchMission:
             return self._go(v, "RETURN_FAILED", "out of time on the way home; holding position")
         return cmd
 
+    def _witnessed(self, v) -> bool | None:
+        """Do the fixes heard while standing here allow that this is home? None: not enough of them yet. The filter alone must
+        not claim it, because it may be wrong and sure of itself; a receiver can be wrong too, so it only has a veto."""
+        w, sig = list(self._witness.values()), self._fix_sigma(v)
+        if v.t - self._entered < HOME_WITNESS_S and (not w or sig / math.sqrt(len(w)) > HOME_WITNESS_SIGMA):
+            return None
+        off = math.dist(np.mean([(f.x, f.y) for f in w], axis=0), self.home) if w else 0.0
+        return off <= self.order.home_radius_m + 2.6 * sig
+
     def _home_check(self, v):
         """Stand still while more position fixes still help. Then the position either proves the rover is home, or shows how
         far it is off, or stays doubtful: then go over the known ground around home once more."""
@@ -660,7 +672,11 @@ class SearchMission:
             return 0.0, 0.0
         dx, dy = self.home[0] - v.x, self.home[1] - v.y
         gap, sig = math.hypot(dx, dy), v.pose_sigma_m
-        if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m:
+        if v.gnss_fix is not None and v.gnss_fix.t > self._entered:
+            self._witness[v.gnss_fix.t] = v.gnss_fix
+        if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m and (seen := self._witnessed(v)) is not False:
+            if seen is None:
+                return 0.0, 0.0
             self._reconcile(v)
             return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
                                            f"rejected, {100 * self.coverage.fraction:.0f}% seen")

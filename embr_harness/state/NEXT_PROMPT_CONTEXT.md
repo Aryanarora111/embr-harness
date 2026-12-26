@@ -1,6 +1,6 @@
 # Next prompt context (rewritten at the end of every session)
 
-_Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tnmvma`._
+_Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tnmvma`._
 
 ## Where things stand
 - The whole chain runs headless and connected: `python -m embr_twin check` (7 of 7 steps, about 2.5 minutes). Dashboard: `./run_demo.sh`.
@@ -12,9 +12,11 @@ _Last updated: 2026-12-25, cloud, all work combined on `claude/project-thread-tn
 - The training chain runs end to end, but practice (PPO) makes the policy worse: 30 of 88 exam goals before it, 16 and 17 after, the planner 52. Rehearsing the teaching (`rl/anchor.py`) gave 23 and 25, twice the teaching 27. Do not start the long run. A network that corrects the planner (`--recipe correct`) starts at the planner's 53 and ended at 49 and 50, so the planner stays the driver; what to try next is in the training handoff. No released policy.
 - Measured rover values go in through `python -m embr_twin rover` (HANDOFF.md section 6). No gate is signed.
 
+- 2026-12-26 ([driver and mission](handoffs/2026-12-26_driver_and_mission.md)): poor-GPS missions 9 of 15 on unseen worlds (4 before), 88-drive exam 62 (53 before), Pine Trail end to end with 2 to 3 helps, friction, torque and drag fitted from a drive log.
+
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
-2. ROADMAP.md A2c (coming home with poor GPS), then A2b and A3b.
+2. ROADMAP.md B4b and B9 (just runs), then A2c and A3b.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 
 ## Read before touching

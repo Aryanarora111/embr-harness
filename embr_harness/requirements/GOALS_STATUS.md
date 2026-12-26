@@ -17,15 +17,15 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 |---|---|---|---|
 | A learned driver that beats the classical one (ppo_flat, ppo_curriculum, sac, hybrid) | an idea that beats the planner in a short trial. Tried: imitation 30 of 88, with practice 16 to 25, more teaching 27; correcting the planner 49 and 50, the planner itself 53. Then the long run, exam and release | code, then run | ROADMAP B4-B6 |
 | Learned policy inside a whole mission (mission_learned) | connect the released policy to the search mission and compare | code, after the run | ROADMAP B6 |
-| Reliable driving on slippery ground (physics, classical) | the planner should turn down places it would slide off; steep dry ground improved on 2026-12-25 | code | ROADMAP A2b |
-| Drive the whole corridor (corridor_drive) | follow Pine Trail (`geo/paths.py`) leg by leg over 1.2 km; the simulator has one 80 m patch at a time | code | forecast study `quail_ridge_trail_v1` has the legs |
-| Missions with poor GPS | 5 of 30 succeed: the rover cannot confirm it is home; a marker at the start would help | team, then code | ROADMAP A2c |
+| Reliable driving on slippery ground (physics, classical) | the planner now avoids slopes near the grip limit, with little effect (62 of 88 against 61). Friction 0.2 to 0.35 on slopes stays beyond this rover | rover | ROADMAP D |
+| Drive the whole corridor without help (corridor_drive) | built 2026-12-26 (`eval/corridor.py`): 2 to 3 helps per 1.2 km trip on dry days. Rocks and logs are drawn anew every 28 m | code | ROADMAP B9 |
+| Missions with poor GPS | 9 of 15 unseen missions succeed (4 before); 5 of 15 when the GPS stays wrong for minutes (0 before) | code | ROADMAP A2c |
 | Compare alternative routes | score several routes with the forecast legs | code | `forecast/`, `geo/paths.py` |
 | Risk map of the area (B1 s.14) | odds per place drawn on the terrain | code and run | `docs/forecasts/*/episodes.jsonl.gz` has the places |
 | Licensed aerial photo on the terrain (imagery) | download host is blocked in the cloud; licence check | person | Q12 |
 | Three-room thermal test and teammate pull requests (R2, R3, R6) | acceptance tests and the adapter for recorded thermal frames can be written now: the three rooms run in the cloud (2026-12-26). Only the merge decision on PRs 84, 88, 90, 92 is the team's | code, then team | `knowledge/embr/` |
-| Calibration to the real rover (calibration_ready) | fitting friction and motor values to a drive log. The gate asks for it on a simulated log first (recover known values within 10%, held-out drives), so it needs no rover | code, later the rover | HANDOFF section 6 |
-| Signed gates (every gate) | 21 of 32 gates have no acceptance test and none of the 26 that need a measurement module has one (`checks/metrics/` is empty; five only need to call `checks/api_metrics.py`). That is code and needs no Mac; signing does | code, then Mac | `state/handoffs/2026-12-25_harness_loop.md` |
+| Calibration to the real rover (calibration_ready) | the fit is built and tested on simulated logs (`calibration/fit.py`, within 5%, held-out drives). Needs a log of the real rover | rover | HANDOFF section 6 |
+| Signed gates (every gate) | 20 of 32 gates have no acceptance test, and six have a measurement module in `checks/metrics/`. That is code and needs no Mac; signing does | code, then Mac | `state/handoffs/2026-12-25_harness_loop.md` |
 | Demo and full release | a tag, after the rows above | person | knowledge/16_MAC_M2_OPERATIONS.md |
 
 ## V4 gates (spec/gates.json of the V4 kit)
@@ -43,7 +43,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | corridor_visual | PARTIAL | 1 m ground of the corridor and Pine Trail from OpenStreetMap (`geo/routes/`). The scenario lab draws the trail; the live view does not yet. |
 | imagery | BLOCKED | No imagery host reachable from the cloud; needs a licensed orthophoto on the Mac. |
 | scenario_lab | BUILT | Versioned, seeded scene priors: terrain error, trees, rocks (movable/anchored), logs, blocked trail, low traction, hotspots, sensor noise. |
-| calibration_ready | PARTIAL | Measurement sheet to rover, world, study and recipe (`rover/measure.py`), one drive log format (`logs/`). Fitting to a real log is not built. |
+| calibration_ready | BUILT | Measurement sheet (`rover/measure.py`), log format (`logs/`), fit of friction, torque and drag with held-out check drives (`calibration/`), metric module and acceptance test. Never run on a real log. |
 | api | BUILT | `embr_twin/api/app.py`: FastAPI and WebSocket, versioned messages, provenance on every number, replay, campaigns (acceptance test G_api). |
 | god_view | BUILT | Mission control in `embr_autonomy/twin/web` (live, scenario lab, forecast, replay and compare, data), started by `run_demo.sh`. Acceptance tests G_frontend, G_frame_parity. The older Viser viewer still works. From the V4 screen list these are missing: slope and risk overlay, minimap, robot camera, download of a run (CSV or JSON), a slippery zone inside a patch. |
 | manual_auto | BUILT | Keyboard and stick, dead-man, takeover from autonomy, latched emergency stop (G_manual_override). The stop holds on 20 degree slopes, assuming powered drives. |
@@ -54,7 +54,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | ppo_curriculum | PARTIAL | Practice covers 11 scenarios of `rover_readiness_v1` and repeats failed worlds; scored per scenario by `rl/exam.py`. Needs the long run. |
 | sac | PARTIAL | `rl/train.py --algo sac` trains and resumes (smoke in CI); not part of the pipeline, no long run. |
 | hybrid | BUILT (untrained) | `rl/hybrid.py` `HybridDriver`: learned driver with planner takeover near obstacles, at the goal and after a stall; needs a trained policy. |
-| corridor_drive | PARTIAL | Route digitised, legs along it are forecast one by one (`quail_ridge_trail_v1`). No continuous drive over the whole corridor. |
+| corridor_drive | PARTIAL | `eval/corridor.py` drives all 1.2 km in joined legs and counts helps. The dashboard cannot show it yet. |
 | mission_learned | NOT BUILT | Depends on mission_classical + trained policy. |
 | full_release | NOT BUILT | Depends on all above. |
 
@@ -97,7 +97,7 @@ Other explicit asks in B1/B2:
 | Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. COM shift and battery: BUILT as estimated ranges (`rover/budget.py`, `rover/endurance.py`). Late commands: BUILT (`command_delay_s`, world `quail_ridge_readiness_v1`). Soil type beyond friction: NOT BUILT. |
 | Sensor dropout and latency (B1 s.12) | Lidar dropout, stale scans and GNSS outage stop or degrade the rover (tested). Late sensor readings: NOT BUILT (late commands are). |
 | Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: `forecast/analysis.py` ranks what moves the odds, corrected for looking at many factors; spatial risk heatmap not built. |
-| Sim-to-real calibration workflow (B1 s.15) | DESIGNED in the knowledge base; needs the robot. |
+| Sim-to-real calibration workflow (B1 s.15) | BUILT on simulated logs (`calibration/`); needs the robot. |
 | Backend API, no frontend coupled to stepping (B1 s.17) | BUILT (FastAPI and WebSocket) |
 | Earlier conversation transcript (B2 s.1) | NOT UPLOADED: requirements known only where V4/RD restate them. |
 

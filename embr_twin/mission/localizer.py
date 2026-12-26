@@ -148,7 +148,7 @@ class Localizer:
 
     def _feel(self, v) -> None:
         """Every few metres, lay the slopes just felt over those felt before (ground.py)."""
-        if self.ground.feel(v, self.odom, self.odom_var):
+        if v.prior_map is not None and self.ground.feel(v, self.odom, self.odom_var):
             self.recognise(v)
 
     def recognise(self, v) -> None:

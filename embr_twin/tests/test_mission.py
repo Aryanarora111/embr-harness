@@ -179,6 +179,9 @@ def _stand(m, x, sigma, seconds, seed=0):
     from embr_twin.sensors.gnss import GnssFix
 
     rng, m.loc.P[0, 0], m.loc.P[1, 1] = np.random.default_rng(seed), 1.0, 1.0
+    before = np.random.default_rng(99)
+    for i in range(-200, 0):  # the mission has shown that this receiver's errors are new every time
+        m.loc.quality.learn(GnssFix(float(i), *before.normal(0, sigma, 2), sigma), (0.0, 0.0))
     for i in range(1, int(5 * seconds)):
         t = 0.2 * i
         fix = GnssFix(float(int(t)), x + rng.normal(0, sigma), rng.normal(0, sigma), sigma) if t >= 1 else None
@@ -191,7 +194,7 @@ def _stand(m, x, sigma, seconds, seed=0):
 def test_home_is_only_claimed_when_averaging_has_shown_it():
     t_good, _ = _stand(m := _mission(), 0.1, 0.3, 100)
     assert m.state == "COMPLETE" and t_good < 10.0
-    t_poor, _ = _stand(m := _mission(), 0.1, 2.0, 100)
+    t_poor, _ = _stand(m := _mission(), 0.1, 2.0, 240)
     assert m.state == "COMPLETE" and t_poor > 2 * t_good  # a worse receiver needs a longer stand
 
 
@@ -205,6 +208,29 @@ def test_a_confident_filter_does_not_shorten_the_stand():
         t += 0.2
         m.act(_view(t, gnss_fix=GnssFix(float(int(t)), 0.0, 0.0, 1.5) if t >= 1 else None))
     assert m.state == "COMPLETE" and t > 15.0
+
+
+def test_a_receiver_that_stays_wrong_does_not_prove_home_by_averaging():
+    """A receiver not yet known to be good: a hundred equal fixes are one piece of evidence, not a hundred."""
+    from embr_twin.sensors.gnss import GnssFix
+
+    m, t = _mission(), 0.0
+    m.loc.P[0, 0] = m.loc.P[1, 1] = 1.0
+    while m.state == "HOME_CHECK" and t < 60.0:
+        t += 0.2
+        m.act(_view(t, gnss_fix=GnssFix(float(int(t)), 0.0, 0.0, 2.0) if t >= 1 else None))
+    assert m.state != "COMPLETE"
+
+
+def test_fixes_that_contradict_a_sure_filter_veto_home():
+    from embr_twin.sensors.gnss import GnssFix
+
+    m, t = _mission(), 0.0
+    while m.state == "HOME_CHECK" and t < 60.0:
+        t += 0.2
+        m.loc.s[:2], m.loc.P[0, 0], m.loc.P[1, 1] = 0.0, 0.05 ** 2, 0.05 ** 2
+        m.act(_view(t, gnss_fix=GnssFix(float(int(t)), 9.0, 0.0, 1.0) if t >= 1 else None))
+    assert m.state != "COMPLETE"
 
 
 def test_a_miss_along_the_heading_is_closed_without_turning():

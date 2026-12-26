@@ -1,6 +1,6 @@
 # Handoff: continue EMBR on any machine, with any account
 
-Everything is in this repository. You need no chat history, claude.ai project or memory. Last updated 2026-12-25.
+Everything is in this repository. You need no chat history, claude.ai project or memory. Last updated 2026-12-26.
 
 **EMBR** is HEAT Robotics' (UBC Okanagan) wildfire hot-spot rover. This repo is its digital twin: the team's existing
 MuJoCo rover on real ground between the UBCO campus and Quail Ridge, with autonomy, scenario odds, policy training and a
@@ -38,6 +38,8 @@ All of it is headless except the dashboard. Long runs stop with Ctrl-C and conti
 | Watch it and drive it | `./run_demo.sh`, then open the printed address |
 | Check the whole chain | `python -m embr_twin check` |
 | Run a search mission | `python -m embr_twin mission --seeds 4` |
+| Drive all of Pine Trail | `python -m embr_twin.eval.corridor --days 4` |
+| Fit the simulator to a drive log | `python -m embr_twin.calibration.fit --practice`, then section 6 |
 | Get the odds of scenarios | `python -m embr_twin forecast run --out runs/forecast/NAME`, then `report` |
 | Train and keep the better policy | `python -m embr_twin train --recipe proof`, then `--recipe quail_ridge` (not yet: ROADMAP.md B4) |
 | Enter measured rover values | `python -m embr_twin rover template`, see section 6 |

@@ -33,10 +33,12 @@ from embr_twin.forecast.study import Study
 SEARCH_SEEDS, CHECK_SEEDS = 210_000_000, 220_000_000  # inside the practice range, never used by an exam
 # One step of each setting: large enough to matter, small enough to stay sensible. DESIGN.
 STEP = {"clearance_m": 0.06, "wide_berth_m": 0.3, "berth_cost": 2.5, "max_slope_deg": 4.0, "slope_cost": 2.5, "turn_rate": 0.15,
-        "slow_turn_rate": 0.6, "turn_above": 0.25, "trim_above": 0.1, "trim_gain": 0.4, "back_off_m": 0.25, "keep_route": 0.15}
+        "slow_turn_rate": 0.6, "turn_above": 0.25, "trim_above": 0.1, "trim_gain": 0.4, "back_off_m": 0.25, "keep_route": 0.15,
+        "grip": 0.08, "grip_cost": 10.0}
 LIMITS = {"clearance_m": (0.5, 0.8), "wide_berth_m": (0.8, 2.5), "berth_cost": (0.0, 15.0), "max_slope_deg": (18.0, 35.0),
           "slope_cost": (0.0, 15.0), "turn_rate": (0.2, 1.2), "slow_turn_rate": (0.8, 3.5), "turn_above": (0.3, 1.4),
-          "trim_above": (0.07, 0.6), "trim_gain": (0.4, 3.0), "back_off_m": (0.2, 1.5), "keep_route": (1.0, 2.0)}
+          "trim_above": (0.07, 0.6), "trim_gain": (0.4, 3.0), "back_off_m": (0.2, 1.5), "keep_route": (1.0, 2.0),
+          "grip": (0.3, 0.9), "grip_cost": (0.0, 60.0)}
 NAMES = list(STEP)  # `shuttle_below` switches a behaviour on, so it is compared with `--check`, not stepped
 SKIP = ("weak_drive",)  # no driver has ever arrived with these motors, so it cannot tell settings apart
 

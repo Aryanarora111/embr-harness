@@ -14,3 +14,6 @@ Missions do better than single drives because their search areas are chosen on g
 single drives also start on steep ground. Do not compare the two directly.
 With poor GPS the missions still found 88 of 90 hot spots; 24 of the 30 failed because the rover could not confirm it was home
 and stopped to say so.
+
+These runs are older than 2026-12-26. The column "Stalls or slips at some point" of the mission report means nothing: it was set in every mission.
+The poor GPS row is out of date too: see `embr_harness/state/handoffs/2026-12-26_driver_and_mission.md`.

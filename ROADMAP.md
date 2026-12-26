@@ -9,11 +9,12 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 |---|---|---|---|
 | ~~A1~~ | Done 2026-12-25: turning on steep slopes. The pods of a side now turn separately (`control/pods.py`), if the rover allows it (`independent_pods` in the rover budget). Same 72 drives: 50 succeeded before, 58 after | Left: ask the electrical team whether the four motors take separate speeds | |
 | ~~A2~~ | Done 2026-12-25: the emergency stop holds, 2 cm in 10 s on 20 degrees (was 60 cm). Assumes the stop keeps the drives powered | Left: ask whether the real stop cuts motor power; then the rover needs a brake | |
-| A2b | Wet ground: with friction 0.2 to 0.35 the rover slides off slopes of the same steepness, whatever it does. The planner should refuse such places instead of trying | `autonomy/planner.py`: slope limit from the friction it experiences; scenario `slippery` | Fewer `left_patch` and `no_progress` ends |
+| ~~A2b~~ | Done 2026-12-26: the planner avoids slopes near the grip it experiences (`PlannerSettings.grip`). It changed little: 62 of 88 against 61 | | |
 | ~~A3~~ | Done 2026-12-25: mission on the 50 kg rover, 11 of 12 development worlds, all 36 hot spots found, none registered twice (`--seed-base 3100000`) | Left: the one failure (3100009) ran out of time on the way home, see A3b | |
-| A2d | Two of the 8 exam places fail in almost every scenario. **Place 6:** the rover is set down with its base plate on a bump of about 5 cm and all wheels nearly unloaded; it never leaves. The start check calls this settled. Decide whether such a start is void (a person would set the rover down 30 cm further on) and use the rule for every controller and forecast. In 16 other drives the plate never carried the rover, so it is rare. **Place 3:** GPS error 1.9 m, friction 0.44 and a bank of 20 to 25 degrees; the rover gets close, slides back and tries again | `sim/reset.py`, `forecast/tasks.py`; `python -m embr_twin.rl.exam --policy planner --draws 8` | The rule is written down before new scores are made; old and new scores are never mixed |
+| ~~A2d~~ | Settled 2026-12-26. Place 6: a rover set down on its belly is set down again nearby, for every controller. Place 3: the gentle way round is about 85 m, too long for 150 s, so it stays a failure ([handoff](embr_harness/state/handoffs/2026-12-26_driver_and_mission.md)) | | |
 | A3b | Going home takes too long in some worlds. The rover can now detour round an obstacle it is caught at (`autonomy/planner.py`); on 72 paired drives that changes nothing (57 against 58), and the 12 development worlds stay at 11: 3100009 now comes home but misses a hot spot. Still open: ground where the wheels turn without moving it, 7000000 with the 50 kg rover and 3100002 without heat with the light `maxon_limited_2nm` | `mission/executive.py` `_return`, `_home_check` | Both come home, and the 12 development worlds stay at 11 or better |
-| A2c | Coming home with poor GPS (3 to 6 m error): 24 of 30 missions find the hot spots but cannot confirm they are home. Do not loosen what counts as home in `eval/mission.py`; give the rover something better to find it by, such as a marker at the start that the lidar or camera sees. The team has to agree to the marker (Q19) | `mission/executive.py` `_home_check`; scenario `poor_gps` with `--task mission` | Well above 5 of 30 on development worlds, the other scenarios unchanged |
+| A2c | Coming home with poor GPS: 9 of 15 unseen missions, 4 before ([handoff](embr_harness/state/handoffs/2026-12-26_driver_and_mission.md)). Most failures left run out of time on the way home (A3b, draws 34, 37 and 41 also with normal GPS); the others cannot prove they are home, for which a longer or crossing departure is the idea. Do not loosen what counts as home | `mission/ground.py`, `mission/executive.py` `_return`; study `quail_ridge_gps_v1`, tune on draws 0 to 11 | Above 9 of 15 on draws never used, no false claims |
+| A2e | A rover wedged at the end of a low log can stay there for minutes. Four software ways out failed; see Q21 (low sensor, bumper, view to the back). If the team adds one, model it and try again | `sensors/`, `autonomy/planner.py`; seed 9810011 | Longest contact under 10 s |
 | A4 | Track contact: the simulated rover stands on its four outer wheels, not on the full tracks. It likely understates grip in turns | `embr_harness/knowledge/06_MECHANICAL_AND_PHYSICS.md`; needs a drive log or a pull test to settle | Turn rate in simulation matches a measured one |
 
 ## B. Just run it
@@ -28,6 +29,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | B4b | Check the shuttle turn (rolls forward and back where weak motors cannot turn the rover in place) on the current planner, then switch it on: `python -m embr_twin.rl.tune --out runs/tune/shuttle --check 150 --check-seeds 221000000 --settings docs/tuning/2026-12-26_shuttle.json`. First result: 118 of 150 against 114, four won, none lost, and no change on the 88 exam drives. Tuning the planner's other settings did not help ([details](embr_harness/state/handoffs/2026-12-26_speed_and_tuning.md)) | 25 min | More won than lost, none tipped |
 | ~~B7~~ | Done 2026-12-25: 23 of 24 missions on unseen worlds succeed (95% interval 80-99%), 69 of 72 hot spots found, none registered twice: `docs/missions/README.md`. Gate G_mission asks for 70%; it is not signed | | |
 | ~~B8~~ | Done 2026-12-25: 120 whole missions, succeeded: dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5: `docs/forecasts/quail_ridge_missions_v1/report.md` | | |
+| B9 | Pine Trail end to end, all weathers: `python -m embr_twin.eval.corridor --days 6 --scenarios nominal,slippery,poor_gps --out runs/corridor` | about 1 h | Helps per km by scenario; 2 to 3 per trip on dry days so far |
 
 ## C. Make it smarter, over and over
 1. Look at which scenario of the exam is worst (`leaderboard.md`, then `exam.json`).
@@ -40,7 +42,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | Step | Needs | Closes |
 |---|---|---|
 | Fill in the measurement sheet, `python -m embr_twin rover build` (HANDOFF.md section 6) | rover, four scales, a luggage scale | robot_model, calibration_ready |
-| Record a drive in the format of `embr_twin/logs/format.py`, compare with a simulated one of the same requests | rover, a level field, a slope | calibration |
+| Drive the 90 s program, then `python -m embr_twin.calibration.fit` (HANDOFF.md section 6) | rover, a level field, a slope to check | calibration |
 | Drag test on the trail; receiver standing still under the trees | rover, receiver | friction and GNSS ranges |
 | **Wheel torque at the set current limit.** Below about 1.25 times (friction + 0.16) x weight x wheel radius / 4 the simulated rover often cannot turn (14.5 N m per wheel at 50 kg on grippy ground) | motors, current limit, a scale | the largest cause of failed drives |
 | Drive topology, motor current limit, sensors and where they sit, which pull requests merge | the team | [open questions](embr_harness/requirements/UNRESOLVED_QUESTIONS.md) |
@@ -57,7 +59,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 | 3,000,000+ and 3,100,000+ | development: drives, missions |
 | 7,000,000 to 7,000,023 | mission claim, spent 2026-12-25 |
 | 8,200,000+ | policy claim, unused |
-| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26) |
+| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
 | 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999 | planner tuning: search and check, spent 2026-12-26 |
 
