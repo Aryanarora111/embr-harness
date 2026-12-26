@@ -73,8 +73,9 @@ It holds 8 places. The planner reaches 53 of its 80 drives without `weak_drive` 
 for choosing between drivers; 88 drives cannot show a difference of a few points.
 
 ## If someone continues
-1. Check the shuttle turn on the current planner with new worlds, then switch it on if it still loses nothing.
-   `python -m embr_twin.rl.tune --out runs/tune/shuttle --check 150 --check-seeds 221000000 --settings docs/tuning/2026-12-26_shuttle.json` (300 drives, about 25 minutes on 4 cloud cores).
-   Seeds 220,000,000 to 220,149,999 are used.
+1. DONE: the shuttle turn on the newer planner (450c7fb, seeds 221,000,000 to 221,149,999, 150 new worlds). 121 arrive against 119: three won, one
+   lost (90% interval of the gain -1 to +4 points), nobody tipped. Both checks together: 7 won, 1 lost of 300 (sign test p = 0.07), on two planner versions.
+   **It stays off.** This file asked for no loss before switching it on, the gain is at most a few points, and a new default would make the published results
+   outdated. Switch it on (`shuttle_below` 0.06) if the real rover cannot turn in place. Next check: use a seed range after 222,000,000.
 2. Do not start the long network training: nothing here changes that advice. A network cannot supply missing torque.
 3. Measure the turn on the real rover early: standing on grass, can it turn in place, and at what motor current?

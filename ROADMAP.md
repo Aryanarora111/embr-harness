@@ -26,7 +26,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | B4 | **Wait: practice makes the policy worse.** After 100,000 PPO steps it reached 16 and 17 of 88 goals, before practice 30, the planner 52. Rehearsing the teaching gave 23 and 25, twice the teaching 27, so none of it helped. A network that corrects the planner is built (`--recipe correct`): 49 and 50, the planner on the same code 53. Next ideas, and what to try first ([how and why](embr_harness/state/handoffs/2026-12-24_policy_training.md)). Then `python -m embr_twin train --recipe quail_ridge`, in its own git worktree | trial 2 h, long run 10-12 h | The trial beats the planner; then the leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
 | B6 | Release it (`python -m embr_twin.rl.learned ...`), commit the folder in `embr_twin/policies/` | minutes | `policy:<name>` drives in the dashboard and in every command |
-| B4b | Check the shuttle turn (rolls forward and back where weak motors cannot turn the rover in place) on the current planner, then switch it on: `python -m embr_twin.rl.tune --out runs/tune/shuttle --check 150 --check-seeds 221000000 --settings docs/tuning/2026-12-26_shuttle.json`. First result: 118 of 150 against 114, four won, none lost, and no change on the 88 exam drives. Tuning the planner's other settings did not help ([details](embr_harness/state/handoffs/2026-12-26_speed_and_tuning.md)) | 25 min | More won than lost, none tipped |
+| ~~B4b~~ | Done 2026-12-26: shuttle turn (rolls forward and back where weak motors cannot turn the rover in place) on the current planner, 150 new worlds: 121 against 119, three won, one lost. With the first check 7 won and 1 lost of 300. Small and not certain, so it stays off (`shuttle_below` 0); switch it to 0.06 if the real rover turns out to be too weak to turn in place. Tuning the other settings did not help ([details](embr_harness/state/handoffs/2026-12-26_speed_and_tuning.md)) | | |
 | ~~B7~~ | Done 2026-12-25: 23 of 24 missions on unseen worlds succeed (95% interval 80-99%), 69 of 72 hot spots found, none registered twice: `docs/missions/README.md`. Gate G_mission asks for 70%; it is not signed | | |
 | ~~B8~~ | Done 2026-12-25: 120 whole missions, succeeded: dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5: `docs/forecasts/quail_ridge_missions_v1/report.md` | | |
 | B9 | Pine Trail end to end, all weathers: `python -m embr_twin.eval.corridor --days 6 --scenarios nominal,slippery,poor_gps --out runs/corridor` | about 1 h | Helps per km by scenario; 2 to 3 per trip on dry days so far |
@@ -61,7 +61,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 | 8,200,000+ | policy claim, unused |
 | 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
-| 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999 | planner tuning: search and check, spent 2026-12-26 |
+| 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999, 221,000,000 to 221,149,999 | planner tuning: search and checks, spent 2026-12-26 |
 
 ## Not modelled
 Snow, soil types beyond a friction value, sensor delay other than late commands, battery drain during a drive, and a risk map of the area.
