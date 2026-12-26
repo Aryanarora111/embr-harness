@@ -72,7 +72,7 @@ class ObservationBuilder:
         wx = v.x + c * self._hx - s * self._hy
         wy = v.y + s * self._hx + c * self._hy
         b = v.prior_map  # what the rover was told, not the true ground
-        hm = np.array([b.height_local(p, q) for p, q in zip(wx, wy)]) - b.height_local(v.x, v.y)
+        hm = b.heights_at(wx, wy) - b.height_local(v.x, v.y)
         lid = (v.lidar_ranges / max(v.lidar_max_range, 1e-6) if v.lidar_valid
                else np.full(self.n_lidar, UNKNOWN_RANGE))
         parts = [head, hm, lid]

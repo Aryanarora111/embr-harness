@@ -30,6 +30,8 @@ SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more
 DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
 DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
+_ALONG = np.arange(0.4, 6.0, CELL)  # where a ray passes through free cells
+_FADE = np.float32(0.9)
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
 
@@ -70,7 +72,7 @@ class LocalPlanner:
         self.n = int(round(2 * self.half / CELL)) + 1
         self.hits = np.zeros((self.n, self.n), dtype=np.float32)
         c = -self.half + CELL * np.arange(self.n)
-        h = np.array([[p.height_local(x, y) for x in c] for y in c])  # row = y ascending
+        h = p.heights_at(c[None, :], c[:, None])  # row = y ascending
         gy, gx = np.gradient(h, CELL)
         slope = np.hypot(gx, gy)
         self.terrain_cost = 1.0 + 4.0 * np.clip(slope / MAX_ROUTE_SLOPE, 0, 1) ** 2
@@ -79,6 +81,10 @@ class LocalPlanner:
     def _ij(self, x: float, y: float) -> tuple[int, int]:
         return (min(max(int(round((y + self.half) / CELL)), 0), self.n - 1),
                 min(max(int(round((x + self.half) / CELL)), 0), self.n - 1))
+
+    def _cells(self, along: np.ndarray) -> np.ndarray:
+        """`_ij` for one axis and many positions."""
+        return np.clip(np.rint((along + self.half) / CELL).astype(np.intp), 0, self.n - 1)
 
     def _xy(self, i: int, j: int) -> tuple[float, float]:
         return -self.half + CELL * j, -self.half + CELL * i
@@ -89,9 +95,9 @@ class LocalPlanner:
         lx, ly = v.x + 0.333 * math.cos(v.yaw), v.y + 0.333 * math.sin(v.yaw)
         for r, a in zip(v.lidar_ranges, v.lidar_angles):
             ca, sa = math.cos(v.yaw + a), math.sin(v.yaw + a)
-            for d in np.arange(0.4, min(r, 6.0) - 0.5, CELL):
-                i, j = self._ij(lx + d * ca, ly + d * sa)
-                self.hits[i, j] *= 0.9
+            d = _ALONG[:max(0, math.ceil((min(r, 6.0) - 0.5 - 0.4) / CELL))]
+            if d.size:
+                np.multiply.at(self.hits, (self._cells(ly + d * sa), self._cells(lx + d * ca)), _FADE)
             if r < v.lidar_max_range * 0.98:
                 self.hits[self._ij(lx + r * ca, ly + r * sa)] = 1.0
 
@@ -140,8 +146,12 @@ class LocalPlanner:
             if not near:
                 return None
             g = min(near)[1:]
-        best, parent, heap = {s: 0.0}, {}, [(0.0, s)]
-        done = set()
+        # Cells as one number (row * n + column) and costs as a list: plain Python is much quicker on those than on
+        # numpy scalars. Stepping over the left or right edge lands on the opposite one, which `_cost` always blocks.
+        n, flat = self.n, cost.ravel().tolist()
+        s, g, gi, gj = s[0] * n + s[1], g[0] * n + g[1], g[0], g[1]
+        near_by = [(di * n + dj, w * 0.5) for di, dj, w in _NB]
+        best, parent, heap, done, inf = {s: 0.0}, {}, [(0.0, s)], set(), math.inf
         while heap:
             _, u = heapq.heappop(heap)
             if u in done:
@@ -150,16 +160,17 @@ class LocalPlanner:
                 out = [g]
                 while out[-1] != s:
                     out.append(parent[out[-1]])
-                return [self._xy(*c) for c in reversed(out)]
+                return [self._xy(*divmod(c, n)) for c in reversed(out)]
             done.add(u)
-            for di, dj, w in _NB:
-                q = (u[0] + di, u[1] + dj)
-                if not (0 <= q[0] < self.n and 0 <= q[1] < self.n) or not np.isfinite(cost[q]):
+            here, cu = best[u], flat[u]
+            for step, half in near_by:
+                q = u + step
+                if not 0 <= q < n * n or flat[q] == inf:
                     continue
-                c = best[u] + w * 0.5 * (cost[u] + cost[q])
-                if c < best.get(q, math.inf):
+                c = here + half * (cu + flat[q])
+                if c < best.get(q, inf):
                     best[q], parent[q] = c, u
-                    heapq.heappush(heap, (c + math.hypot(q[0] - g[0], q[1] - g[1]), q))
+                    heapq.heappush(heap, (c + math.hypot(q // n - gi, q % n - gj), q))
         return None
 
     # ---- turning ---------------------------------------------------------------------------

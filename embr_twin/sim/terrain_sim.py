@@ -59,6 +59,10 @@ class TerrainSim:
         self._gid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_GEOM, "floor")
         self._tid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_TEXTURE, TERRAIN_TEXTURE)
         self._rover_bodies = _subtree(self.sim.model, int(self.sim.model.body(ROOT_BODY).id))
+        m = self.sim.model
+        self._rover_geoms = {g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in self._rover_bodies}
+        names = {g: mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "" for g in range(m.ngeom)}
+        self._obstacle_geoms = {g: name for g, name in names.items() if name.startswith("obs_")}
         self.patch: Patch | None = None
         self.on_patch_change = []  # callbacks (e.g. renderers re-uploading the heightfield)
         self.set_patch(patch)
@@ -126,16 +130,11 @@ class TerrainSim:
 
     def obstacle_contacts(self) -> list[str]:
         """Names of obstacles the rover body is touching right now."""
-        m, d = self.sim.model, self.sim.data
         hits = set()
-        for i in range(d.ncon):
-            c = d.contact[i]
-            n1 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom1)) or ""
-            n2 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom2)) or ""
-            b1, b2 = int(m.geom_bodyid[c.geom1]), int(m.geom_bodyid[c.geom2])
-            for name, other_body in ((n1, b2), (n2, b1)):
-                if name.startswith("obs_") and other_body in self._rover_bodies:
-                    hits.add(name)
+        for a, b in self.sim.data.contact.geom.tolist():
+            for obstacle, other in ((a, b), (b, a)):
+                if other in self._rover_geoms and obstacle in self._obstacle_geoms:
+                    hits.add(self._obstacle_geoms[obstacle])
         return sorted(hits)
 
 

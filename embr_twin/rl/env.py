@@ -88,7 +88,8 @@ class EnvConfig:
     gnss: bool = True  # False: odometry-only dead reckoning
     gnss_sigma_m: float = 1.0  # used when the scene prior gives none
     drive_loop: bool = True  # integral speed loop (control/drive_loop.py); False: upstream P-only loop
-    fast_ticks: bool = False  # training speed-up without thermal readings (sim/fast_tick.py); same physics
+    fast_ticks: bool = False  # training: leave out thermal readings (sim/fast_tick.py); same physics
+    upstream_ticks: bool = False  # run upstream's own, slower tick; only to test that ours gives the same bits
     obs: str = "v1"  # "v2" appends what the rover remembers (rl/memory.py); its first 77 values equal v1.
     # "correct": actions change the planner's request (rl/observation.py)
 
@@ -186,10 +187,10 @@ class QuailRidgeNavEnv(gym.Env):
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
         else:
             self._tsim.set_patch(truth)
-        if self.cfg.fast_ticks:
-            if self.cfg.task != "goal":
-                raise ValueError("fast_ticks has no thermal readings; use it for goal driving only")
-            fast_tick.enable(self._tsim.sim)
+        if self.cfg.fast_ticks and self.cfg.task != "goal":
+            raise ValueError("fast_ticks has no thermal readings; use it for goal driving only")
+        if not self.cfg.upstream_ticks:
+            fast_tick.enable(self._tsim.sim, thermal=not self.cfg.fast_ticks)
         if self.scene is not None and self.scene.sensor_noise:
             sm = self._tsim.sim.sensors
             sm.encoder_noise_std = self.scene.sensor_noise.get("encoder_noise_rad", 0.0)

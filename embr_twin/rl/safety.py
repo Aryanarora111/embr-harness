@@ -19,6 +19,7 @@ Without a fault:
 """
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass, field
 
@@ -54,17 +55,34 @@ class SafetyInput:
                    sens.probe_state)
 
 
+@dataclass(frozen=True)
+class _Fan:
+    """What only depends on where the rays point. The sensor sends the same angles with every scan."""
+
+    sin: np.ndarray
+    cos: np.ndarray
+    finite: bool
+    ordered: bool
+
+
+@functools.lru_cache(maxsize=8)
+def _fan(angles: tuple) -> _Fan:
+    a = np.asarray(angles, float)
+    return _Fan(np.sin(a), np.cos(a), bool(np.isfinite(a).all()), not np.any(np.diff(a) <= 0))
+
+
 def scan_fault(ranges, angles, stamp: float, t: float, valid: bool, max_range: float, n_rays: int,
                max_age_s: float) -> str | None:
     """Why this scan cannot be used, or None. Shared by the supervisor and the observation."""
     if not valid:
         return "lidar_dropout"
-    r, a = np.asarray(ranges, float), np.asarray(angles, float)
-    if r.size == 0 or r.size != n_rays or a.size != r.size:
+    n = len(ranges)
+    if n == 0 or n != n_rays or len(angles) != n:
         return "lidar_missing_rays"
-    if not (np.isfinite(r).all() and np.isfinite(a).all()) or r.min() < 0 or r.max() > max_range * 1.001:
+    fan = _fan(tuple(angles))
+    if not (fan.finite and all(map(math.isfinite, ranges))) or min(ranges) < 0 or max(ranges) > max_range * 1.001:
         return "lidar_invalid_values"
-    if np.any(np.diff(a) <= 0):
+    if not fan.ordered:
         return "lidar_ray_order"
     if not math.isfinite(stamp) or t - stamp > max_age_s:
         return "lidar_stale"
@@ -146,8 +164,9 @@ class SafetySupervisor:
         if max(abs(s.roll), abs(s.pitch)) > self.slow_tilt_rad:
             out, self.reason = 0.4 * out, "tilt_slow"
         if out > 0:
-            r, a = np.asarray(s.lidar_ranges), np.asarray(s.lidar_angles)
-            ahead = r[np.abs(r * np.sin(a)) < self.corridor_half_m] * np.cos(a[np.abs(r * np.sin(a)) < self.corridor_half_m])
+            r, fan = np.asarray(s.lidar_ranges), _fan(s.lidar_angles)
+            wide = np.abs(r * fan.sin) < self.corridor_half_m
+            ahead = r[wide] * fan.cos[wide]
             if ahead.size and ahead.min() < self.stop_range_m:
                 out, self.reason = 0.0, "obstacle_ahead"
         elif out < 0:

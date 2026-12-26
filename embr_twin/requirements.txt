@@ -13,6 +13,7 @@ viser>=1.0
 # mission control backend (embr_twin.api.app)
 fastapi>=0.115,<1
 uvicorn>=0.30,<1
+numba>=0.60  # compiled wheel loop (embr_twin/sim/wheel_loop.py); without it everything runs, only slower
 websockets>=13
 httpx>=0.27  # client used by the tests and checks
 pyarrow>=15  # drive logs (embr_twin/logs)

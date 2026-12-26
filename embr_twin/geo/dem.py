@@ -182,6 +182,18 @@ class Patch:
         bot = h[r0 + 1, c0] * (1 - fc) + h[r0 + 1, c0 + 1] * fc
         return float(top * (1 - fr) + bot * fr)
 
+    def heights_at(self, x, y) -> np.ndarray:
+        """`height_local` for arrays that broadcast together, same values."""
+        n = self.heights_local.shape[0]
+        c = np.clip((np.asarray(x) + self.half_size) / self.spacing, 0.0, n - 1.0)
+        r = np.clip((self.half_size - np.asarray(y)) / self.spacing, 0.0, n - 1.0)
+        c0, r0 = np.minimum(c.astype(int), n - 2), np.minimum(r.astype(int), n - 2)
+        fc, fr = c - c0, r - r0
+        h = self.heights_local
+        top = h[r0, c0] * (1 - fc) + h[r0, c0 + 1] * fc
+        bot = h[r0 + 1, c0] * (1 - fc) + h[r0 + 1, c0 + 1] * fc
+        return top * (1 - fr) + bot * fr
+
     def max_slope_deg(self) -> float:
         s, _ = slope_aspect(self.heights_local, self.spacing, self.spacing)
         return float(np.degrees(s.max()))
