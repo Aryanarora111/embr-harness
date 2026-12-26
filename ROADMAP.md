@@ -25,6 +25,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | B4 | **Wait: practice makes the policy worse.** After 100,000 PPO steps it reached 16 and 17 of 88 goals, before practice 30, the planner 52. Rehearsing the teaching gave 23 and 25, twice the teaching 27, so none of it helped. A network that corrects the planner is built (`--recipe correct`): 49 and 50, the planner on the same code 53. Next ideas, and what to try first ([how and why](embr_harness/state/handoffs/2026-12-24_policy_training.md)). Then `python -m embr_twin train --recipe quail_ridge`, in its own git worktree | trial 2 h, long run 10-12 h | The trial beats the planner; then the leaderboard's best policy beats the planner on the same worlds |
 | B5 | Final exam of that policy on unused worlds 8,200,000+, **once** | 1-2 h | Meets `embr_twin/rl/targets/rover_readiness_v1.json` |
 | B6 | Release it (`python -m embr_twin.rl.learned ...`), commit the folder in `embr_twin/policies/` | minutes | `policy:<name>` drives in the dashboard and in every command |
+| B4b | Check the shuttle turn (rolls forward and back where weak motors cannot turn the rover in place) on the current planner, then switch it on: `python -m embr_twin.rl.tune --out runs/tune/shuttle --check 150 --check-seeds 221000000 --settings docs/tuning/2026-12-26_shuttle.json`. First result: 118 of 150 against 114, four won, none lost, and no change on the 88 exam drives. Tuning the planner's other settings did not help ([details](embr_harness/state/handoffs/2026-12-26_speed_and_tuning.md)) | 25 min | More won than lost, none tipped |
 | ~~B7~~ | Done 2026-12-25: 23 of 24 missions on unseen worlds succeed (95% interval 80-99%), 69 of 72 hot spots found, none registered twice: `docs/missions/README.md`. Gate G_mission asks for 70%; it is not signed | | |
 | ~~B8~~ | Done 2026-12-25: 120 whole missions, succeeded: dry 27 of 30, wet 26, 10 kg payload 26, poor GPS 5: `docs/forecasts/quail_ridge_missions_v1/report.md` | | |
 
@@ -41,6 +42,7 @@ Status of each original goal: [GOALS_STATUS.md](embr_harness/requirements/GOALS_
 | Fill in the measurement sheet, `python -m embr_twin rover build` (HANDOFF.md section 6) | rover, four scales, a luggage scale | robot_model, calibration_ready |
 | Record a drive in the format of `embr_twin/logs/format.py`, compare with a simulated one of the same requests | rover, a level field, a slope | calibration |
 | Drag test on the trail; receiver standing still under the trees | rover, receiver | friction and GNSS ranges |
+| **Wheel torque at the set current limit.** Below about 1.25 times (friction + 0.16) x weight x wheel radius / 4 the simulated rover often cannot turn (14.5 N m per wheel at 50 kg on grippy ground) | motors, current limit, a scale | the largest cause of failed drives |
 | Drive topology, motor current limit, sensors and where they sit, which pull requests merge | the team | [open questions](embr_harness/requirements/UNRESOLVED_QUESTIONS.md) |
 | Walk Pine Trail with a GPS; count rocks and logs | one walk | route and scenario ranges |
 
@@ -57,6 +59,7 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Most gates stil
 | 8,200,000+ | policy claim, unused |
 | 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26) |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
+| 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999 | planner tuning: search and check, spent 2026-12-26 |
 
 ## Not modelled
 Snow, soil types beyond a friction value, sensor delay other than late commands, battery drain during a drive, and a risk map of the area.

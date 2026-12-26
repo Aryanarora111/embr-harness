@@ -134,9 +134,10 @@ def search(out: Path, study_name: str, pairs: int, workers: int | None, sure: fl
     return res
 
 
-def check(out: Path, study_name: str, pairs: int, workers: int | None, settings: list[Path] | None = None) -> dict[str, Any]:
+def check(out: Path, study_name: str, pairs: int, workers: int | None, settings: list[Path] | None = None,
+          seeds: int = CHECK_SEEDS) -> dict[str, Any]:
     """The hand-set planner and one or more changed ones, all on the same fresh worlds."""
-    study, scenarios = _study(study_name, CHECK_SEEDS)
+    study, scenarios = _study(study_name, seeds)
     _manifest(out, study, "check_manifest.json")
     drivers = {"planner": "planner", **{runner._files_hash([f])[:8]: f"planner:{f}" for f in settings or [out / "proposal.json"]}}
     jobs = [{"study": study.spec, "scenario": scenarios[k % len(scenarios)], "draw": k, "key": f"{who}/{k}", "steps": None, "policy": p}
@@ -164,6 +165,7 @@ def main(argv=None) -> int:
     ap.add_argument("--pairs", type=int, help="search with this many pairs of drives")
     ap.add_argument("--check", type=int, help="compare on this many fresh worlds")
     ap.add_argument("--settings", type=Path, nargs="+", help="check these settings files instead of the proposal")
+    ap.add_argument("--check-seeds", type=int, default=CHECK_SEEDS, help="first world of the check; take a range nobody has used")
     ap.add_argument("--sure", type=float, default=1.0, help="effect / standard error needed to change a setting")
     ap.add_argument("--workers", type=int)
     a = ap.parse_args(argv)
@@ -172,7 +174,7 @@ def main(argv=None) -> int:
     if a.pairs:
         print(json.dumps(search(a.out, a.study, a.pairs, a.workers, a.sure), indent=1))
     if a.check:
-        res = check(a.out, a.study, a.check, a.workers, a.settings)
+        res = check(a.out, a.study, a.check, a.workers, a.settings, a.check_seeds)
         (a.out / "check.json").write_text(json.dumps(res, indent=1) + "\n")
         print(json.dumps(res, indent=1))
     return 0

@@ -1,5 +1,7 @@
 # Handoff: training the driving policy
 
+**Newer: [2026-12-26_speed_and_tuning.md](2026-12-26_speed_and_tuning.md)**: faster simulation, why drives fail, and what tuning the planner gave.
+
 Everything needed to train is in the repo and tested. **The long run has not been done**, and there is no
 released policy yet. Nothing here is VERIFIED; every number is a simulation result.
 
@@ -142,3 +144,4 @@ World range 8,200,000+ is unused: use it **once**, for the claim. The second com
 | 9,100,000+ | forecast |
 | 9,500,000+ | development exams |
 | 100,000,000+ / 200,000,000+ | teaching / practice |
+| 210,000,000+ (240 worlds) / 220,000,000+ (150 worlds) | planner tuning: search / check, spent |
