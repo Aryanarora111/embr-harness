@@ -24,6 +24,7 @@ import numpy as np
 
 CELL = 0.4
 BODY_HALF = 0.47
+SHUTTLE_M, SHUTTLE_S = 0.8, 5.0  # one leg of a shuttle turn; the safety supervisor allows 1 m of blind reverse
 DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
 DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
@@ -50,6 +51,8 @@ class PlannerSettings:
     trim_gain: float = 1.2  # rad/s per rad
     back_off_m: float = 0.6  # first reverse after getting stuck
     keep_route: float = 1.25  # a new route must be this much cheaper before the old one is dropped
+
+    shuttle_below: float = 0.0  # rad/s: turn while driving forward and back where turning in place achieves less; 0: never
 
     @classmethod
     def load(cls, path: str | Path) -> "PlannerSettings":
@@ -83,6 +86,7 @@ class LocalPlanner:
         self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
         self._try, self._long, self._turn_t = None, None, 0.0  # side, t, yaw of the turn in progress; side of a detour
         self._stalls, self._trim = 0, False
+        self._shuttle = None  # way (1 or -1), t, odometer of the current leg
         self._spots: list[tuple[float, float, float]] = []  # t, x, y of recoveries from a blocked way ahead
 
     # ---- obstacle memory -------------------------------------------------------------------
@@ -205,10 +209,13 @@ class LocalPlanner:
         that is quicker. A slow turn is kept up and asked for harder: starting again loses more."""
         near = 1.0 if err > 0 else -1.0
         if self._try is None or v.t - self._turn_t > 0.5:
-            self._try, self._long = None, None
+            self._try = self._long = self._shuttle = None
         if self._long is not None and abs(err) < 0.35:
             self._long = None
         side = self._long or near
+        if self._shuttle is not None:
+            self._turn_t = v.t
+            return self._shuttle_step(v, side)
         if self._try is None or self._try[0] != side:
             self._try = (side, v.t, v.yaw)
         elif v.t - self._try[1] >= 3.0:
@@ -219,8 +226,26 @@ class LocalPlanner:
                 self._long = side = -side
             self._try = (side, v.t, v.yaw)
         self._turn_t = v.t
+        if self._weak(v, side) and self._weak(v, -side):
+            self._shuttle, self._long = (1.0, v.t, v.odom_total_m), None
+            return self._shuttle_step(v, near)
         ask = self.settings.slow_turn_rate if self._expected(v, side) < 0.1 else self.settings.turn_rate
         return 0.0, side * min(1.0, ask / v.max_wz)
+
+    def _weak(self, v, side: float) -> bool:
+        """The last try to turn in place to this side hardly brought the rover round. Unlike `_expected` this also counts
+        tries at other spots: motors too weak for this load and ground stay too weak."""
+        return side in self._side_rate and self._side_rate[side][0] < self.settings.shuttle_below
+
+    def _shuttle_step(self, v, side: float) -> tuple[float, float]:
+        """Turn to `side` while driving a short leg forward, then one back. Rolling wheels are easier to push sideways, so
+        weak motors that cannot turn the standing rover sometimes can turn the moving one."""
+        way, t0, odo = self._shuttle
+        blocked = v.t - t0 > 0.3 and v.safety_reason in ("rear_unseen", "obstacle_ahead")
+        if blocked or v.odom_total_m - odo > SHUTTLE_M or v.t - t0 > SHUTTLE_S:
+            way = -way
+            self._shuttle = (way, v.t, v.odom_total_m)
+        return way, side
 
     def _expected(self, v, side: float) -> float:
         r = self._side_rate.get(side)

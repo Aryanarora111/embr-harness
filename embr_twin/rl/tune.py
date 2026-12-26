@@ -37,7 +37,7 @@ STEP = {"clearance_m": 0.06, "wide_berth_m": 0.3, "berth_cost": 2.5, "max_slope_
 LIMITS = {"clearance_m": (0.5, 0.8), "wide_berth_m": (0.8, 2.5), "berth_cost": (0.0, 15.0), "max_slope_deg": (18.0, 35.0),
           "slope_cost": (0.0, 15.0), "turn_rate": (0.2, 1.2), "slow_turn_rate": (0.8, 3.5), "turn_above": (0.3, 1.4),
           "trim_above": (0.07, 0.6), "trim_gain": (0.4, 3.0), "back_off_m": (0.2, 1.5), "keep_route": (1.0, 2.0)}
-NAMES = list(STEP)
+NAMES = list(STEP)  # `shuttle_below` switches a behaviour on, so it is compared with `--check`, not stepped
 SKIP = ("weak_drive",)  # no driver has ever arrived with these motors, so it cannot tell settings apart
 
 
@@ -83,10 +83,10 @@ def _run(jobs: list[dict], log: Path, workers: int | None) -> Iterator[dict]:
     yield from (rows[j["key"]] for j in jobs)
 
 
-def _manifest(out: Path, study: Study) -> None:
+def _manifest(out: Path, study: Study, name: str = "manifest.json") -> None:
     """One folder, one version of code, study and starting point."""
     want = {"study": study.spec, "code_sha256": runner.code_hash(), "from": asdict(PlannerSettings()), "step": STEP}
-    f = out / "manifest.json"
+    f = out / name
     out.mkdir(parents=True, exist_ok=True)
     if not f.exists():
         f.write_text(json.dumps(want, indent=1) + "\n")
@@ -134,16 +134,18 @@ def search(out: Path, study_name: str, pairs: int, workers: int | None, sure: fl
     return res
 
 
-def check(out: Path, study_name: str, pairs: int, workers: int | None, settings: Path | None = None) -> dict[str, Any]:
-    """The hand-set planner and the proposal on the same fresh worlds."""
+def check(out: Path, study_name: str, pairs: int, workers: int | None, settings: list[Path] | None = None) -> dict[str, Any]:
+    """The hand-set planner and one or more changed ones, all on the same fresh worlds."""
     study, scenarios = _study(study_name, CHECK_SEEDS)
-    f = settings or out / "proposal.json"
-    tag = runner._files_hash([f])[:8]
+    _manifest(out, study, "check_manifest.json")
+    drivers = {"planner": "planner", **{runner._files_hash([f])[:8]: f"planner:{f}" for f in settings or [out / "proposal.json"]}}
     jobs = [{"study": study.spec, "scenario": scenarios[k % len(scenarios)], "draw": k, "key": f"{who}/{k}", "steps": None, "policy": p}
-            for k in range(pairs) for who, p in (("planner", "planner"), (tag, f"planner:{f}"))]
+            for k in range(pairs) for who, p in drivers.items()]
     rows = list(_run(jobs, out / "check.jsonl", workers))
-    a, b = [[r["outcome"] == "success" for r in rows[i::2]] for i in (0, 1)]
-    return {"settings": str(f), **compare(a, b), "sim_errors": sum(r["outcome"] == "sim_error" for r in rows)}
+    good = [k for k in range(pairs) if all(r["outcome"] != "sim_error" for r in rows[k * len(drivers): (k + 1) * len(drivers)])]
+    arrived = {who: [rows[k * len(drivers) + i]["outcome"] == "success" for k in good] for i, who in enumerate(drivers)}
+    return {"worlds": len(good), "sim_errors": pairs - len(good),
+            "results": {p: compare(arrived["planner"], arrived[who]) for who, p in drivers.items() if who != "planner"}}
 
 
 def compare(a: list[bool], b: list[bool], seed: int = 0) -> dict[str, Any]:
@@ -161,7 +163,7 @@ def main(argv=None) -> int:
     ap.add_argument("--study", default="rover_readiness_v1")
     ap.add_argument("--pairs", type=int, help="search with this many pairs of drives")
     ap.add_argument("--check", type=int, help="compare on this many fresh worlds")
-    ap.add_argument("--settings", type=Path, help="check these settings instead of the proposal")
+    ap.add_argument("--settings", type=Path, nargs="+", help="check these settings files instead of the proposal")
     ap.add_argument("--sure", type=float, default=1.0, help="effect / standard error needed to change a setting")
     ap.add_argument("--workers", type=int)
     a = ap.parse_args(argv)
