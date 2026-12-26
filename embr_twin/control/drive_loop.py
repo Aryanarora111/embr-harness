@@ -34,12 +34,15 @@ class DriveLoop:
         self.was_moving = False
         self.counter = (0.0, 0.0)  # for PodController, left and right
 
+    @staticmethod
+    def _steep(pitch: float) -> float:
+        return min(1.0, max(0.0, (abs(math.sin(pitch)) - 0.10) / 0.07))  # from 6 degrees, all of it at 10
+
     def _counter(self, vx: float, wz: float, pitch: float) -> tuple[float, float]:
         """Which side to loosen in a turn: the one driven downhill, more so the steeper the rover stands."""
         if wz == 0.0:
             return 0.0, 0.0
-        steep = min(1.0, max(0.0, (abs(math.sin(pitch)) - 0.10) / 0.07))  # from 6 degrees, all of it at 10
-        amount = self.COUNTER * steep * max(0.0, 1.0 - abs(vx) / 0.15)  # a turn on the spot, not a curve
+        amount = self.COUNTER * self._steep(pitch) * max(0.0, 1.0 - abs(vx) / 0.15)  # a turn on the spot, not a curve
         nose_up = pitch < 0
         return (amount, 0.0) if (wz > 0) == nose_up else (0.0, amount)
 
@@ -55,10 +58,11 @@ class DriveLoop:
         if wz == 0.0 and vx != 0.0:
             self.iw *= 1.0 - min(1.0, 5.0 * dt)  # drive straight: do not hold a turn that has ended
         self.iw = max(-self.max_iw, min(self.max_iw, self.iw + self.ki_w * (wz - w) * dt))
-        if vx != 0.0:
+        steep = self._steep(pitch)
+        if vx != 0.0 and steep > 0.0:
             # A heading that does not follow must not wind up until one side stands still and the other spins: on a slope
-            # that is a rover pushing with half its wheels.
-            most = 2.0 * (1.0 - self.KEEP_PUSHING) * abs(vx) / self.p.wheel_separation
+            # that is a rover pushing with half its wheels. On the level it is how a skid-steered rover drives a curve.
+            most = 2.0 * (1.0 - self.KEEP_PUSHING) * abs(vx) / self.p.wheel_separation + (1.0 / steep - 1.0) * self.max_iw
             self.iw = max(-most - wz, min(most - wz, self.iw))
         out_w = wz + self.iw
         # A skid turn makes every contact slide, and a sliding contact no longer holds the rover on

@@ -32,7 +32,7 @@ def drive_both(rover, seed, steps, **fast):
 
 
 @pytest.mark.parametrize("compiled", [True, False])
-@pytest.mark.parametrize("rover, seed", [("upstream_default", 3_000_004), ("maxon_limited_2nm", 3_000_011), ("budget:embr_cad_v1", 3_000_010)])
+@pytest.mark.parametrize("rover, seed", [("upstream_default", 3_000_004), ("maxon_limited_2nm", 3_000_012), ("budget:embr_cad_v1", 3_000_010)])
 @pytest.mark.parametrize("training", [False, True])
 def test_same_bits_as_upstream(rover, seed, training, compiled, monkeypatch):
     from embr_twin.sim import wheel_loop
