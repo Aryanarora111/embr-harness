@@ -1,0 +1,56 @@
+{
+  "segments_driven": 5,
+  "continuous_or_segmented_declared": true,
+  "teleport_count": 0,
+  "details": {
+    "drive": "segmented",
+    "metres": 112.0,
+    "helps": 0,
+    "carried_by_a_person_m": [],
+    "largest_gap_after_a_driven_leg_m": 0.004036855663584415,
+    "nonfinite_legs": 0,
+    "legs": [
+      {
+        "from_m": 0.0,
+        "outcome": "success",
+        "time_s": 267.2,
+        "path_m": 66.4,
+        "off_trail_m": 0.51,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 28.5,
+        "outcome": "success",
+        "time_s": 106.2,
+        "path_m": 32.3,
+        "off_trail_m": 0.15,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 56.0,
+        "outcome": "success",
+        "time_s": 180.0,
+        "path_m": 50.6,
+        "off_trail_m": 0.56,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 83.0,
+        "outcome": "success",
+        "time_s": 71.6,
+        "path_m": 23.7,
+        "off_trail_m": 0.63,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 109.5,
+        "outcome": "success",
+        "time_s": 3.8,
+        "path_m": 1.4,
+        "off_trail_m": 0.34,
+        "longest_contact_s": 0.0
+      }
+    ]
+  },
+  "generated_by": "embr_twin.checks.metrics.g_corridor_drive"
+}

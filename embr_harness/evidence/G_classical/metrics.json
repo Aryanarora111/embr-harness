@@ -1,0 +1,147 @@
+{
+  "validation_episodes": 100,
+  "success_rate": 0.81,
+  "success_wilson_low": 0.7222115462093562,
+  "oracle_reads": 0,
+  "nonfinite_count": 0,
+  "details": {
+    "policy": "planner",
+    "rover": "embr_estimated",
+    "prior": "quail_ridge_corridor_v2",
+    "seed_base": 9900000,
+    "success_ci95": [
+      0.7222115462093562,
+      0.8748524849023126
+    ],
+    "outcomes": {
+      "timeout": 17,
+      "success": 81,
+      "invalid_start": 2
+    },
+    "taped": [
+      {
+        "seed": 9900000,
+        "outcome": "timeout",
+        "decisions": 750,
+        "oracle_reads": 0
+      },
+      {
+        "seed": 9900001,
+        "outcome": "success",
+        "decisions": 340,
+        "oracle_reads": 0
+      },
+      {
+        "seed": 9900002,
+        "outcome": "success",
+        "decisions": 300,
+        "oracle_reads": 0
+      },
+      {
+        "seed": 9900003,
+        "outcome": "success",
+        "decisions": 287,
+        "oracle_reads": 0
+      }
+    ],
+    "not_reached": [
+      {
+        "seed": 9900000,
+        "outcome": "timeout",
+        "left_m": 4.1
+      },
+      {
+        "seed": 9900007,
+        "outcome": "invalid_start",
+        "left_m": 12.9
+      },
+      {
+        "seed": 9900009,
+        "outcome": "invalid_start",
+        "left_m": 20.6
+      },
+      {
+        "seed": 9900014,
+        "outcome": "timeout",
+        "left_m": 7.2
+      },
+      {
+        "seed": 9900015,
+        "outcome": "timeout",
+        "left_m": 8.6
+      },
+      {
+        "seed": 9900019,
+        "outcome": "timeout",
+        "left_m": 8.9
+      },
+      {
+        "seed": 9900032,
+        "outcome": "timeout",
+        "left_m": 17.8
+      },
+      {
+        "seed": 9900037,
+        "outcome": "timeout",
+        "left_m": 1.3
+      },
+      {
+        "seed": 9900042,
+        "outcome": "timeout",
+        "left_m": 11.9
+      },
+      {
+        "seed": 9900043,
+        "outcome": "timeout",
+        "left_m": 4.2
+      },
+      {
+        "seed": 9900051,
+        "outcome": "timeout",
+        "left_m": 7.5
+      },
+      {
+        "seed": 9900057,
+        "outcome": "timeout",
+        "left_m": 11.2
+      },
+      {
+        "seed": 9900059,
+        "outcome": "timeout",
+        "left_m": 10.3
+      },
+      {
+        "seed": 9900068,
+        "outcome": "timeout",
+        "left_m": 28.6
+      },
+      {
+        "seed": 9900072,
+        "outcome": "timeout",
+        "left_m": 4.9
+      },
+      {
+        "seed": 9900085,
+        "outcome": "timeout",
+        "left_m": 8.7
+      },
+      {
+        "seed": 9900087,
+        "outcome": "timeout",
+        "left_m": 2.4
+      },
+      {
+        "seed": 9900091,
+        "outcome": "timeout",
+        "left_m": 8.9
+      },
+      {
+        "seed": 9900096,
+        "outcome": "timeout",
+        "left_m": 9.5
+      }
+    ],
+    "note": "conditional on the simulator, its assumed distributions and this controller version"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_classical"
+}

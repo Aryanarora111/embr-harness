@@ -1,0 +1,88 @@
+{
+  "settle_penetration_m": 0.0004708126546584227,
+  "pitch_vs_slope_err_deg": 0.08442478820836286,
+  "roll_vs_cross_slope_err_deg": 0.013960466406228278,
+  "dt_halving_rel_diff": 0.013983375774217419,
+  "nonfinite_count": 0,
+  "friction_effect_detected": true,
+  "obstacle_contact_stops": true,
+  "details": {
+    "slopes_deg": [
+      5.0,
+      10.0,
+      15.0,
+      20.0
+    ],
+    "real_ground": {
+      "penetration": 0.0004708126546584227,
+      "nonfinite": 0,
+      "starts": 8,
+      "climb_m": [
+        0.06,
+        -0.62,
+        0.26,
+        -0.82,
+        -0.26,
+        -0.16,
+        -0.02,
+        0.28
+      ],
+      "median_pitch_error_deg": 0.042341627048336945,
+      "median_roll_error_deg": 0.08137599729099054
+    },
+    "half_step": [
+      {
+        "slope_deg": 0.0,
+        "axis": "x",
+        "end_rel_diff": 0.0006297580630351634,
+        "turn_rad": [
+          0.36386443902605026,
+          0.3661681085498475
+        ],
+        "turn_rel_diff": 0.006291289355920604
+      },
+      {
+        "slope_deg": 10.0,
+        "axis": "x",
+        "end_rel_diff": 0.0030395227138905745,
+        "turn_rad": [
+          0.03866123148403121,
+          0.037262893906609466
+        ],
+        "turn_rel_diff": 0.013983375774217419
+      },
+      {
+        "slope_deg": 10.0,
+        "axis": "y",
+        "end_rel_diff": 0.0016792080520221108,
+        "turn_rad": [
+          0.6061349760520757,
+          0.6035622911842254
+        ],
+        "turn_rel_diff": 0.0042625009968771665
+      },
+      {
+        "slope_deg": 15.0,
+        "axis": "x",
+        "end_rel_diff": 0.0032348260797234944,
+        "turn_rad": [
+          0.008702597779316864,
+          0.008045461432766195
+        ],
+        "turn_rel_diff": 0.006571363465506692
+      }
+    ],
+    "metres_uphill_by_friction": {
+      "0.6": 0.83826821434319,
+      "0.12": -10.6475884661521
+    },
+    "obstacle": {
+      "x": 1.9469469483226152,
+      "surface_x": 2.3,
+      "touching": [
+        "obs_tree0"
+      ]
+    }
+  },
+  "generated_by": "embr_twin.checks.metrics.g_physics_terrain"
+}

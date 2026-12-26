@@ -12,6 +12,7 @@ import argparse
 import importlib
 import importlib.util
 import json
+import platform
 import re
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ def main(argv=None) -> int:
         print(f"{a.gate}: nothing measures this gate yet; write {module.replace('.', '/')}.py", file=sys.stderr)
         return NO_GENERATOR
     metrics = importlib.import_module(module).measure()
-    text = json.dumps({**metrics, "generated_by": module}, indent=2, allow_nan=False)
+    text = json.dumps({**metrics, "generated_by": module, "measured_on": platform.platform()}, indent=2, allow_nan=False, default=lambda v: v.item())
     out = a.out or Path("embr_harness/evidence") / a.gate / "metrics.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text + "\n")

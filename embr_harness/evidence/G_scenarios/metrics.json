@@ -1,0 +1,79 @@
+{
+  "scenario_types": 10,
+  "invalid_spawn_rejected": true,
+  "seed_reproducible": true,
+  "details": {
+    "types": {
+      "rockfall": {
+        "geom": "obs_rock247",
+        "offset_m": 0.0,
+        "present": 1.0
+      },
+      "log": {
+        "geom": "obs_log2",
+        "offset_m": 0.0,
+        "present": 1.0
+      },
+      "hotspot": {
+        "peak_c": 200.0,
+        "present": true
+      },
+      "slippery": {
+        "looks_at": "friction",
+        "normal": 0.5059684668272121,
+        "scenario": 0.2310529650485645,
+        "present": true
+      },
+      "steep": {
+        "looks_at": "slope_deg",
+        "normal": 8.123924314748551,
+        "scenario": 15.634439748604855,
+        "present": true
+      },
+      "deadfall": {
+        "looks_at": "logs",
+        "normal": 5.333333333333333,
+        "scenario": 25.833333333333332,
+        "present": true
+      },
+      "blocked_trail": {
+        "looks_at": "logs_across_the_way",
+        "normal": 0.16666666666666666,
+        "scenario": 1.1666666666666667,
+        "present": true
+      },
+      "poor_gps": {
+        "looks_at": "gnss_sigma_m",
+        "normal": 1.2204787042459515,
+        "scenario": 4.624374183963444,
+        "present": true
+      },
+      "weak_drive": {
+        "looks_at": "wheel_torque_nm",
+        "normal": 12.602781380082812,
+        "scenario": 2.9173715222118983,
+        "present": true
+      },
+      "extra_payload": {
+        "looks_at": "mass_kg",
+        "normal": 48.05528647460266,
+        "scenario": 58.05528647460266,
+        "present": true
+      }
+    },
+    "refusals": {
+      "a rock on the start": "rock at 0.3, 0 blocks the start",
+      "a log across the start": "log at 0, 0.5 blocks the start",
+      "an obstacle outside the ground": "rock at 60, 1 is off the patch",
+      "a goal outside the ground": "the goal must be within 38 m of the start in x and y",
+      "a goal inside a rock": "rock at 5, 1 covers the goal",
+      "a start outside the terrain": "the start is outside terrain hrdem1m@campus_to_quail_ridge (keep 45 m from its edge)",
+      "negative friction": "ground.friction cannot be negative; give a lower bound of 0 or more"
+    },
+    "same_seed_same_world": true,
+    "other_seed_other_world": true,
+    "study": "quail_ridge_v1",
+    "draws": 6
+  },
+  "generated_by": "embr_twin.checks.metrics.g_scenarios"
+}

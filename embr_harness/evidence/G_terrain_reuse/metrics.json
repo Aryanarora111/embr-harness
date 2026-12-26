@@ -1,0 +1,32 @@
+{
+  "second_aoi_built": true,
+  "roundtrip_err_m": 0.0047099666821850406,
+  "fixture_tests_passed": true,
+  "details": {
+    "known_ground": {
+      "stored_grid_max_m": 0.0047099666821850406,
+      "physics_ground_max_m": 0.004707108329768062,
+      "relief_m": 10.198020613883614,
+      "points": 1000
+    },
+    "real_region": {
+      "place": "Gornergrat, Switzerland",
+      "crs": "EPSG:2056",
+      "cells": [
+        137,
+        158
+      ],
+      "licence": "Copernicus DEM licence (free, attribution required)",
+      "highest_within_60_m_of_the_summit_m": 3126.20704706567,
+      "summit_on_the_map_m": 3135.0,
+      "highest_cell_from_the_summit_m": 16.099583296028364,
+      "rover_state_finite": true,
+      "built": true
+    },
+    "importer_tests": {
+      "passed": true,
+      "result": "5 passed in 0.23s"
+    }
+  },
+  "generated_by": "embr_twin.checks.metrics.g_terrain_reuse"
+}
