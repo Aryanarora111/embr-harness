@@ -23,13 +23,13 @@ EVAL_SEED_BASE = 1_000_000  # never used for training resets
 
 
 def load_policy(spec: str):
-    """'baseline', 'planner', a run folder or model.zip, 'policy:<released name>', or 'hybrid:<any of these>'."""
+    """'baseline', 'planner', 'planner:<settings.json>' (from rl/tune.py), a run folder or model.zip, 'policy:<released name>', or 'hybrid:<any of these>'."""
     if spec == "baseline":
         return HeadingController()
-    if spec == "planner":
-        from embr_twin.autonomy.planner import LocalPlanner
+    if spec == "planner" or spec.startswith("planner:"):
+        from embr_twin.autonomy.planner import LocalPlanner, PlannerSettings
 
-        return LocalPlanner()
+        return LocalPlanner(settings=PlannerSettings.load(spec.split(":", 1)[1]) if ":" in spec else None)
     if spec.startswith("hybrid:"):
         from embr_twin.rl.hybrid import HybridDriver
 

@@ -15,18 +15,15 @@ from __future__ import annotations
 
 import collections
 import heapq
+import json
 import math
+from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
 CELL = 0.4
 BODY_HALF = 0.47
-INFLATE_HARD = 0.62
-INFLATE_SOFT = 1.3
-MAX_ROUTE_SLOPE = math.tan(math.radians(27.0))
-TURN_RATE = 0.45  # rad/s; faster turns slide further downhill
-TRIM_START = 0.25  # rad of heading error before steering while driving
-SLOW_TURN_RATE = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
 DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
 DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
@@ -34,6 +31,29 @@ _ALONG = np.arange(0.4, 6.0, CELL)  # where a ray passes through free cells
 _FADE = np.float32(0.9)
 _NB = [(-1, 0, 1.0), (1, 0, 1.0), (0, -1, 1.0), (0, 1, 1.0),
        (-1, -1, 1.4142), (-1, 1, 1.4142), (1, -1, 1.4142), (1, 1, 1.4142)]
+
+
+@dataclass(frozen=True)
+class PlannerSettings:
+    """Everything about the planner that is a judgement and not geometry. The defaults were set by hand; `rl/tune.py`
+    looks for better ones in simulation. DESIGN values: none of them is a measurement."""
+
+    clearance_m: float = 0.62  # never plan closer to an obstacle than this
+    wide_berth_m: float = 1.3  # and pay for being closer than this
+    berth_cost: float = 5.0
+    max_slope_deg: float = 27.0  # steeper ground on the prior map is a last resort
+    slope_cost: float = 4.0  # extra cost of ground at that limit, flat ground costs 1
+    turn_rate: float = 0.45  # rad/s; faster turns slide further downhill
+    slow_turn_rate: float = 2.0  # rad/s asked where the wheels achieve less than 0.1: more slip gives more moment
+    turn_above: float = 0.7  # rad of heading error that is worth stopping for and turning in place
+    trim_above: float = 0.25  # rad of heading error before steering while driving
+    trim_gain: float = 1.2  # rad/s per rad
+    back_off_m: float = 0.6  # first reverse after getting stuck
+    keep_route: float = 1.25  # a new route must be this much cheaper before the old one is dropped
+
+    @classmethod
+    def load(cls, path: str | Path) -> "PlannerSettings":
+        return cls(**json.loads(Path(path).read_text())["settings"])
 
 
 def _disk(radius_m: float) -> list[tuple[int, int, float]]:
@@ -45,8 +65,8 @@ def _disk(radius_m: float) -> list[tuple[int, int, float]]:
 class LocalPlanner:
     name = "planner"
 
-    def __init__(self, arrive_m: float = 0.35) -> None:
-        self.arrive_m = arrive_m
+    def __init__(self, arrive_m: float = 0.35, settings: PlannerSettings | None = None) -> None:
+        self.arrive_m, self.settings = arrive_m, settings or PlannerSettings()
         self.reset()
 
     def reset(self) -> None:
@@ -75,8 +95,9 @@ class LocalPlanner:
         h = p.heights_at(c[None, :], c[:, None])  # row = y ascending
         gy, gx = np.gradient(h, CELL)
         slope = np.hypot(gx, gy)
-        self.terrain_cost = 1.0 + 4.0 * np.clip(slope / MAX_ROUTE_SLOPE, 0, 1) ** 2
-        self.steep = slope > MAX_ROUTE_SLOPE
+        limit = math.tan(math.radians(self.settings.max_slope_deg))
+        self.terrain_cost = 1.0 + self.settings.slope_cost * np.clip(slope / limit, 0, 1) ** 2
+        self.steep = slope > limit
 
     def _ij(self, x: float, y: float) -> tuple[int, int]:
         return (min(max(int(round((y + self.half) / CELL)), 0), self.n - 1),
@@ -111,17 +132,17 @@ class LocalPlanner:
 
     # ---- route -------------------------------------------------------------------------------
     def _cost(self, relax: float) -> np.ndarray:
-        cost = self.terrain_cost.copy()
+        s, cost = self.settings, self.terrain_cost.copy()
         cost[self.steep] += 15.0
         hard, soft = np.zeros_like(cost, bool), np.zeros_like(cost)
         occ = np.argwhere(self.hits > 0.4)
-        for di, dj, d in _disk(INFLATE_SOFT):
+        for di, dj, d in _disk(s.wide_berth_m):
             i, j = occ[:, 0] + di, occ[:, 1] + dj
             ok = (i >= 0) & (i < self.n) & (j >= 0) & (j < self.n)
-            if d <= INFLATE_HARD * relax:
+            if d <= s.clearance_m * relax:
                 hard[i[ok], j[ok]] = True
             else:
-                np.maximum.at(soft, (i[ok], j[ok]), 5.0 * (1 - d / INFLATE_SOFT))
+                np.maximum.at(soft, (i[ok], j[ok]), s.berth_cost * (1 - d / s.wide_berth_m))
         for bx, by, br in self.blocked:
             for di, dj, d in _disk(br + BODY_HALF * relax):
                 i, j = self._ij(bx, by)
@@ -198,7 +219,7 @@ class LocalPlanner:
                 self._long = side = -side
             self._try = (side, v.t, v.yaw)
         self._turn_t = v.t
-        ask = SLOW_TURN_RATE if self._expected(v, side) < 0.1 else TURN_RATE
+        ask = self.settings.slow_turn_rate if self._expected(v, side) < 0.1 else self.settings.turn_rate
         return 0.0, side * min(1.0, ask / v.max_wz)
 
     def _expected(self, v, side: float) -> float:
@@ -253,7 +274,7 @@ class LocalPlanner:
         self._stalls = self._stalls + 1 if kind == "turn_stall" else 0
         # Same stall again: go further, the ground here is what stops the turn.
         self._recover = {"kind": kind, "todo": order, "side": 1.0 if self.recoveries % 2 else -1.0,
-                         "dist": 0.6 * min(4, max(1, self._stalls))}
+                         "dist": self.settings.back_off_m * min(4, max(1, self._stalls))}
         if kind != "turn_stall":
             self._spots = [q for q in self._spots if v.t - q[0] < DETOUR_MEMORY_S] + [(v.t, v.x, v.y)]
             n = sum(math.hypot(q[1] - v.x, q[2] - v.y) < DETOUR_NEAR for q in self._spots) - DETOUR_AFTER
@@ -268,7 +289,7 @@ class LocalPlanner:
     def _lane_open(self, v, length_m: float) -> bool:
         """The live scan shows a lane as wide as the rover ahead, and the map no steep ground on it."""
         a, rng = np.asarray(v.lidar_angles), np.asarray(v.lidar_ranges)
-        ahead = (rng * np.cos(a))[np.abs(rng * np.sin(a)) < INFLATE_HARD]
+        ahead = (rng * np.cos(a))[np.abs(rng * np.sin(a)) < self.settings.clearance_m]
         if not v.lidar_valid or (ahead.size and ahead.min() < length_m + 0.4):
             return False
         return not any(self.steep[self._ij(v.x + d * math.cos(v.yaw), v.y + d * math.sin(v.yaw))]
@@ -283,11 +304,11 @@ class LocalPlanner:
             now, moved = r["todo"][0], v.odom_total_m - r["odo"]
             if now == "turn":
                 if abs(math.remainder(v.yaw - r["yaw"], 2 * math.pi)) < 0.6 and v.t - r["t0"] < 4.0:
-                    return 0.0, r["side"] * TURN_RATE / v.max_wz
+                    return 0.0, r["side"] * self.settings.turn_rate / v.max_wz
             elif now == "look":
                 turned = r["side"] * math.remainder(v.yaw - r["yaw"], 2 * math.pi)
                 if not (turned > 0.5 and self._lane_open(v, r["detour"])) and -0.5 < turned < 2.6 and v.t - r["t0"] < 20.0:
-                    return 0.0, r["side"] * TURN_RATE / v.max_wz
+                    return 0.0, r["side"] * self.settings.turn_rate / v.max_wz
             elif now == "along":
                 if moved < r["detour"] and v.t - r["t0"] < 5.0 * r["detour"] and self._lane_open(v, 0.3):
                     return 1.0, 0.0
@@ -354,7 +375,7 @@ class LocalPlanner:
             off = math.hypot(self.path[k][0] - v.x, self.path[k][1] - v.y)
         new = self._route(here, goal, cost) or self._route(here, goal, self._cost(0.8)) or []
         if self.path and off < 0.9 and self.path[-1] == (new[-1] if new else None) \
-                and old < 1.25 * self._path_cost(cost, new):
+                and old < self.settings.keep_route * self._path_cost(cost, new):
             return
         self.path, self._aim = new, None
         self.replans += 1
@@ -385,11 +406,12 @@ class LocalPlanner:
             self._aim_until = v.t + 1.0
         tx, ty = self._aim
         err = math.remainder(math.atan2(ty - v.y, tx - v.x) - v.yaw, 2 * math.pi)
-        self.turning = abs(err) > (0.15 if self.turning else 0.7)
-        wz = max(-TURN_RATE, min(TURN_RATE, 1.2 * err)) / v.max_wz
+        s = self.settings
+        self.turning = abs(err) > (0.15 if self.turning else s.turn_above)
+        wz = max(-s.turn_rate, min(s.turn_rate, s.trim_gain * err)) / v.max_wz
         if self.turning:
             return self.turn(v, err)
         # On a slope the rover slides downhill whenever the wheels steer, and faster than it climbs. So
         # hold the heading, let small errors be, and correct in one go when the error is worth it.
-        self._trim = abs(err) > (0.06 if self._trim else TRIM_START)
+        self._trim = abs(err) > (0.06 if self._trim else s.trim_above)
         return max(0.5, math.cos(err)), wz if self._trim else 0.0

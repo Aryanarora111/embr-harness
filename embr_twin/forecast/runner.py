@@ -47,6 +47,8 @@ def policy_hash(spec: str) -> str | None:
     name = spec.removeprefix("hybrid:")
     if name in ("planner", "baseline"):
         return None
+    if name.startswith("planner:"):
+        return _files_hash([Path(name.split(":", 1)[1])])
     try:
         from embr_twin.rl.learned import resolve  # knows released policies by name
     except ImportError:

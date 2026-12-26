@@ -35,7 +35,7 @@ def drive_all(policy: str, study: Study, out: Path, draws: int, workers: int | N
     """One drive per draw and scenario. Finished rows in `out` are reused."""
     from embr_twin.rl.learned import resolve
 
-    spec = policy if policy in ("planner", "baseline") or policy.startswith("hybrid:") else str(resolve(policy))
+    spec = policy if policy in ("planner", "baseline") or policy.startswith(("hybrid:", "planner:")) else str(resolve(policy))
     for n, _ in enumerate(runner.run(study, out, policy=spec, draws=draws, episodes=1, workers=workers), 1):
         if n % 20 == 0:
             print(f"[embr-exam] {out.name}: {n} drives", flush=True)
