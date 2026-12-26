@@ -26,8 +26,8 @@ import math
 import numpy as np
 
 STEP_M = 0.2  # one sample per this distance
-SEGMENT = 10  # samples laid over the map together
-NOISE = math.radians(0.5)  # the same place felt twice, any heading
+SEGMENT = 15  # samples laid over the map together
+NOISE = math.radians(0.7)  # the same place felt twice, any heading
 SPREAD = math.radians(2.0)  # felt slope against the given map
 LENGTH_M = 2.0  # how far that difference reaches
 CHANGE = math.radians(1.3)  # slope change per metre: what a wrong position of an old sample costs
@@ -36,6 +36,7 @@ GRID_M, REACH_M = 0.2, 3.0
 MAX_MAP = 400
 BETTER = 0.6  # a sample may correct the rover when its sigma was below this share of the present one
 MIN_NEAR = 5
+DOUBT = 0.3  # chance that the ground does not repeat here at all: a rock, a rut, a slide in the middle of the stretch
 FOOT = (0.45, 0.40)  # half length and width between the contacts
 
 
@@ -71,6 +72,13 @@ def _kernel(a, b) -> np.ndarray:
 
 def _askew(a, b) -> np.ndarray:
     return BIAS ** 2 * np.cos(np.asarray(a)[:, None] - np.asarray(b)[None, :])
+
+
+def _fit(cov, res) -> np.ndarray:
+    """Log likelihood of the two slope components, per shift."""
+    L = np.linalg.cholesky(cov)
+    z = np.linalg.solve(L, res)
+    return -0.5 * (z ** 2).sum((1, 2)) - 2.0 * np.log(np.diagonal(L, axis1=1, axis2=2)).sum(1)
 
 
 class GroundMemory:
@@ -113,13 +121,14 @@ class GroundMemory:
         at = xy + shift[:, None, :] + rel[None]
         res = q[None, :, 3:5] - map_slope(patch, at[..., 0], at[..., 1], q[None, :, 2])
         slack = CHANGE ** 2 * np.maximum(0.0, odom_var - q[:, 5])  # the stretch itself is dead reckoning
+        own = _kernel(rel, rel) + _askew(q[:, 2], q[:, 2]) + np.diag(NOISE ** 2 + slack)
+        blind = _fit(np.broadcast_to(own, (len(at), *own.shape)), res)  # as if this ground were new
         L = np.linalg.cholesky(_kernel(m, m) + _askew(yaw, yaw) + np.diag(NOISE ** 2 + (CHANGE * sig) ** 2))
         Kqm = _kernel(at, np.broadcast_to(m, (len(at), *m.shape))) + _askew(q[:, 2], yaw)
         W = np.linalg.solve(L, Kqm.reshape(-1, len(m)).T).T.reshape(Kqm.shape)
         res = res - W @ np.linalg.solve(L, rest)
-        Lc = np.linalg.cholesky(_kernel(rel, rel) + _askew(q[:, 2], q[:, 2]) + np.diag(NOISE ** 2 + slack) - W @ W.transpose(0, 2, 1))
-        z = np.linalg.solve(Lc, res)
-        fit = -0.5 * (z ** 2).sum((1, 2)) - 2.0 * np.log(np.diagonal(Lc, axis1=1, axis2=2)).sum(1)
+        fit = _fit(own - W @ W.transpose(0, 2, 1), res)
+        fit = np.logaddexp(math.log(1.0 - DOUBT) + fit, math.log(DOUBT) + np.median(blind))
         logp = fit - 0.5 * np.einsum("ij,jk,ik->i", shift, np.linalg.inv(cov), shift)
         w = np.exp(logp - logp.max())
         w /= w.sum()
