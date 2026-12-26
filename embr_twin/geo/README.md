@@ -11,6 +11,9 @@ does not know which service the data came from.
 | Trails, roads, routes | Overture Maps, from OpenStreetMap (ODbL 1.0) | `import_paths.py` | `routes/<site>.json` | `paths.Paths.load(site).route(name)` |
 | Rain and snow days | NOAA GHCN-Daily, station on the UBCO campus, since 2013 | `import_weather.py` | `weather/<site>.json` | `import_weather.load(site)` |
 
+Other mapped ways between the same two places come from `python -m embr_twin.geo.alternatives --site quail_ridge`,
+which needs no network. Run it again after `import_paths.py`.
+
 `routes/quail_ridge.json` is derived from OpenStreetMap: keep the attribution, and share changes to that
 file under ODbL. The code is not affected.
 

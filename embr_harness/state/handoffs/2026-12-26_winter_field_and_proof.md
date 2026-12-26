@@ -39,6 +39,17 @@ about learning. The long recipe stays off: no short trial has beaten the planner
 source .venv/bin/activate && caffeinate -i python -m embr_twin train --recipe proof
 ```
 
+## Learned drivers on flat ground
+The first original goal for learning (gate G_ppo_flat) asks for three PPO trainings that each reach the goal in 90% of drives on **flat, empty ground**. That is cheap: 150,000 steps,
+30 minutes for all three on 4 cores, from nothing. Each arrives in 40 of 40 development drives (seeds 3,050,000+), and the gate's acceptance test passes in the cloud. No gate is signed.
+```bash
+python -m embr_twin.rl.train --algo ppo --level flat --obs v1 --seed 0 --n-envs 1 --timesteps 150000 --eval-episodes 0 --out runs/rl/ppo_flat_seed0
+python -m embr_twin.rl.learned runs/rl/ppo_flat_seed0 --name ppo_flat_seed0
+```
+SAC_RESULT
+Released in `embr_twin/policies/`. They have only ever seen flat ground: do not use them on the trail, where the planner drives. In their `config.json` the entry `level` decides the
+ground; `scene_prior` is then not used. This does not reopen the long recipe. The next level, a 10 degree slope, can be tried the same way (`--level slope --resume policy:ppo_flat_seed0`).
+
 ## Snow, battery and late sensors
 Off in every world used so far: old drives come out the same. World `quail_ridge_winter_v1` and the study of the same name turn them on. Each value names its basis.
 

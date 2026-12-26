@@ -59,13 +59,14 @@ Follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. Every gate has 
 | 3,000,000+ and 3,100,000+ | development: drives, missions |
 | 7,000,000 to 7,000,023 | mission claim, spent 2026-12-25 |
 | 8,200,000+ | policy claim, unused |
-| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 49 spent; draws 50 to 64 of `quail_ridge_gps_v1` spent |
+| 9,100,000+, 9,500,000+, 9,800,000+ | forecast, development exams, independent testing (9,810,000 to 9,810,011 and 9,820,000 to 9,820,059 used 2026-12-26). Study `quail_ridge_gps_v1`: draws 0 to 11 tuned on, 30 to 104 spent. 9,400,000 to 9,439,999: route comparison (`quail_ridge_routes_v1`), spent |
 | 9,700,000 to 9,729,000 | forecast `quail_ridge_winter_v1`, draws 0 to 29, spent 2026-12-26 |
 | 9,900,000 to 9,999,999 | the gates' own worlds (`embr_twin/checks/`): drives 9,900,000 to 9,900,099, sensors 9,901,000+, missions 9,902,000 to 9,902,011, learned drivers 9,904,000 to 9,904,319. Every version is examined on the same ones, so never train or tune on them |
+| 3,050,000 to 3,050,039 | flat-ground drivers, development |
 | 100,000,000+ and 200,000,000+ | teaching, practice |
 | 210,000,000 to 210,239,999 and 220,000,000 to 220,149,999, 221,000,000 to 221,149,999 | planner tuning: search and checks, spent 2026-12-26 |
 
 ## Not modelled
-Soil types beyond a friction value, the belly dragging on snow, ruts and ice, the current that only holds the rover still on a slope, and a risk map of the area.
+Soil types beyond a friction value, the belly dragging on snow, ruts and ice and the current that only holds the rover still on a slope.
 
 Snow, a battery that runs down and late sensor readings are modelled since 2026-12-26, off by default (`quail_ridge_winter_v1`). What snow does to this rover is ASSUMED.

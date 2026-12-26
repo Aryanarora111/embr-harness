@@ -1,0 +1,85 @@
+{
+ "name": "quail_ridge_routes_v1",
+ "extends": "quail_ridge_trail_v1",
+ "summary": "The mapped ways from Upper Cascades to Quail Ridge against each other: the same rovers and the same weather on each, legs drawn along the whole of each route.",
+ "seed_base": 9400000,
+ "prior_set": {
+  "terrain": "hrdem1m",
+  "ground.friction": {
+   "dist": "normal",
+   "mean": null,
+   "sd": 0.06,
+   "min": 0.1,
+   "max": 1.1,
+   "basis": "ASSUMED spread between places; the mean is an unknown below"
+  },
+  "rocks.density_per_100m2.sigma": 0.5,
+  "logs.density_per_ha.sigma": 0.5
+ },
+ "leg": {
+  "route": "pine_trail",
+  "basis": "One autonomous leg between two points of the route named in the scenario. Rocks and logs are as dense on every route, because nobody has counted them."
+ },
+ "scenarios": {
+  "pine_trail.dry": {
+   "title": "Pine Trail, dry",
+   "leg": {
+    "route": "pine_trail"
+   }
+  },
+  "pine_trail.wet": {
+   "title": "Pine Trail, wet",
+   "leg": {
+    "route": "pine_trail"
+   },
+   "unknowns": {
+    "ground.friction.mean": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 0.35,
+     "basis": "ASSUMED: wet grass, mud, loose needles"
+    }
+   }
+  },
+  "pine_trail_alternative_1.dry": {
+   "title": "Western paths, dry",
+   "leg": {
+    "route": "pine_trail_alternative_1"
+   }
+  },
+  "pine_trail_alternative_1.wet": {
+   "title": "Western paths, wet",
+   "leg": {
+    "route": "pine_trail_alternative_1"
+   },
+   "unknowns": {
+    "ground.friction.mean": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 0.35,
+     "basis": "ASSUMED: wet grass, mud, loose needles"
+    }
+   }
+  },
+  "pine_trail_alternative_2.dry": {
+   "title": "By Quail Flume Trail, dry",
+   "leg": {
+    "route": "pine_trail_alternative_2"
+   }
+  },
+  "pine_trail_alternative_2.wet": {
+   "title": "By Quail Flume Trail, wet",
+   "leg": {
+    "route": "pine_trail_alternative_2"
+   },
+   "unknowns": {
+    "ground.friction.mean": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 0.35,
+     "basis": "ASSUMED: wet grass, mud, loose needles"
+    }
+   }
+  }
+ }
+}

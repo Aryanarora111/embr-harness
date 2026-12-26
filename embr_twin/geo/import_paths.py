@@ -21,6 +21,7 @@ import numpy as np
 
 from embr_twin.defaults import SITE
 from embr_twin.geo.catalog import load_entry
+from embr_twin.geo.alternatives import write
 from embr_twin.geo.paths import ROUTES, find_route, length
 
 # A feature: {"id", "name", "class", "surface", "lonlat": [[lon, lat], ...], "nodes": [(id, fraction of length), ...]}
@@ -134,9 +135,7 @@ def main(argv=None) -> int:
     d = build(site, features, origin)
     out = a.out or ROUTES / f"{site['id']}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    head = json.dumps({k: v for k, v in d.items() if k != "paths"}, indent=1, ensure_ascii=False)
-    rows = ",\n".join("  " + json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in d["paths"])
-    out.write_text(head[:-2] + ',\n "paths": [\n' + rows + "\n ]\n}\n", encoding="utf-8")
+    write(out, d)
     for k, r in d["routes"].items():
         print(f"{k}: {r['length_m']} m along {', '.join(r['along'])}")
     print(f"{len(d['paths'])} pieces -> {out}")

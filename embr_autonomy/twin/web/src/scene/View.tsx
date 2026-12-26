@@ -10,6 +10,7 @@ import { WorldObjects } from './Objects';
 import { high, lowDpr } from './quality';
 import { RoverMesh } from './Rover';
 import { TerrainMesh } from './Terrain';
+import type { Tint } from './Terrain';
 
 export interface Pose { pos: number[]; quat: number[] }
 /** Where the rover is right now: the live stream, or a point in a recording. */
@@ -115,6 +116,16 @@ function Probe({ id }: { id: string }) {
         r?.updateWorldMatrix(true, false);
         return r ? [...r.matrixWorld.elements] : null;
       },
+      trail: () => {
+        const out: number[][] = [];
+        scene.traverse((o) => {
+          if (o.name !== 'trail') return;
+          o.updateWorldMatrix(true, false);
+          const p = (o as THREE.Mesh).geometry.getAttribute('instanceStart');
+          for (let i = 0; p && i < p.count; i++) out.push(new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray());
+        });
+        return out;
+      },
       terrainPosts: () => (scene.getObjectByName('terrain') as THREE.Mesh | undefined)?.geometry.getAttribute('position').count ?? null,
     } };
   }, [gl, id, scene]);
@@ -133,10 +144,10 @@ function Wake({ source, always }: { source: PoseSource; always: boolean }) {
 
 interface Props {
   id: string; label: string; source: PoseSource; terrain: Terrain; world: World | null; rover: RoverModel; theme: Theme; camera: Camera; home?: number;
-  layers: Record<Layer, boolean>; active: boolean; onRover?: ReactNode; children?: ReactNode;
+  layers: Record<Layer, boolean>; active: boolean; tint?: Tint | null; onRover?: ReactNode; children?: ReactNode;
 }
 
-export function View({ id, label, source, terrain, world, rover, theme, camera, home = 0, layers, active, onRover, children }: Props) {
+export function View({ id, label, source, terrain, world, rover, theme, camera, home = 0, layers, active, tint, onRover, children }: Props) {
   return (
     <Canvas key={theme} shadows={high ? 'percentage' : false} dpr={high ? [1, 2] : lowDpr} frameloop={active ? 'always' : 'demand'} aria-label={label} role="img"
       gl={{ antialias: high, powerPreference: 'high-performance' }} camera={{ fov: 42, near: 0.05, far: 400, position: [6, 5, 6] }}>
@@ -148,7 +159,7 @@ export function View({ id, label, source, terrain, world, rover, theme, camera, 
       <Wake source={source} always={active} />
       <Probe id={id} />
       <group quaternion={ENU_ROOT_QUATERNION}>
-        <TerrainMesh terrain={terrain} theme={theme} contours={layers.contours} />
+        <TerrainMesh terrain={terrain} theme={theme} contours={layers.contours} tint={tint} />
         {world && layers.objects && <WorldObjects world={world} theme={theme} source={source} />}
         <Moving source={source}>
           <RoverMesh model={rover} collision={layers.collision} theme={theme} />

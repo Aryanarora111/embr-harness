@@ -23,9 +23,9 @@ No gate is signed: that takes the independent verifier and the loop on the Mac (
 | G_scenarios | meets: 11 kinds | |
 | G_montecarlo | meets: 104 drives, 8 repeated bit for bit | |
 | G_classical | meets, just: 81 of 100 (72 to 87%), limit 80% | 17 ran out of time, 2 had no valid start |
-| G_mission | see `evidence/G_mission/metrics.json` | |
-| G_corridor_visual | meets: 1,180 m of route, no step between patches | patches off the survey's grid differed by 0.053 m (limit 0.05), so `eval/corridor.py` now centres them on whole metres |
-| G_corridor_drive | meets: 5 legs, 112 m, no help | says "segmented": every leg is a new world |
+| G_mission | meets: 9 of 12 (47 to 91%), limit 70% | 34 of 36 spots, none twice, none false. Lost: a tilt fault after 38 s against an obstacle, out of time on the way home, and one that met every goal but leaned 12.8 s (limit 10) |
+| G_corridor_visual | meets: 1,180 m of route, no step between patches | patches off the survey's grid differed by 0.053 m (limit 0.05), so `eval/corridor.py` centres them on whole metres |
+| G_corridor_drive | meets: 112 m over 5 changes of patch, no teleport, 1 help | "continuous" is checked: 50 to 79 objects stand on both patches, none moved |
 | G_ppo_flat, G_sac, G_rl_curriculum, G_hybrid | **open**: no released policy | names and levels: `checks/learned.py`, `rl/levels.py`. The tests of the exams themselves use stand-in networks |
 | G_imagery | **open**: no aerial photo | form and place: `checks/metrics/g_imagery.py` |
 

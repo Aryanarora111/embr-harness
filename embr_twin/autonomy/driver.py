@@ -14,6 +14,11 @@ class PlannerDriver(LocalPlanner):
         super().reset()
         self.loc, self._asked_wz = Localizer(), 0.0
 
+    def moved(self, dx: float, dy: float) -> None:
+        """The map the rover is given now has its origin `dx`, `dy` further on. What it knows stays where it is."""
+        super().moved(dx, dy)
+        self.loc.moved(dx, dy)
+
     def act(self, view, goal=None) -> tuple[float, float]:
         view = self.loc.update(view, self._asked_wz * view.max_wz)
         vx, wz = super().act(view, goal)

@@ -4,7 +4,7 @@ import type { Envelope, PlacedObstacle, RandomParameter, Scenario, ScenarioSpec,
 import { HeightMap } from '../components/HeightMap';
 import { Badge, Id, Num, Shared } from '../components/Value';
 import { sentence } from '../lib/format';
-import { go, useStore } from '../store';
+import { go, loadTrails, useStore } from '../store';
 import { start } from '../stream';
 
 type Tool = 'select' | 'goal' | 'hotspot' | 'rock' | 'log' | 'tree';
@@ -26,7 +26,7 @@ function Field({ label, value, onChange, step = 0.1, min }: { label: string; val
 }
 
 export function Lab() {
-  const { scenarios, worlds, theme, set, notify, starting } = useStore();
+  const { scenarios, worlds, trails, theme, set, notify, starting } = useStore();
   const [base, setBase] = useState<Scenario | null>(null);
   const [d, setD] = useState<ScenarioSpec | null>(null);
   const [aoi, setAoi] = useState<Terrain | null>(null);
@@ -38,8 +38,7 @@ export function Lab() {
   const open = (s: Scenario) => { setBase(s); setD(spec(s)); pick(null); setTool('select'); };
   useEffect(() => { if (!d && scenarios.length) open(scenarios[0]); }, [scenarios, d]);
   const terrainId = d?.terrain_id;
-  const [trails, setTrails] = useState<{ attribution: string; licence: string; routes: { name: string; xy: number[][] }[] } | null>(null);
-  useEffect(() => { get<typeof trails>('/api/trails/quail_ridge').then(setTrails).catch(() => setTrails(null)); }, []);
+  useEffect(loadTrails, []);
   useEffect(() => { if (terrainId) loadTerrain(terrainId, `?stride=${terrainId === 'cop30' ? 1 : 10}`).then(setAoi).catch(notify); }, [terrainId, notify]);
   const E = d?.start?.mode === 'fixed' ? d.start.E : null;
   const N = d?.start?.mode === 'fixed' ? d.start.N : null;
@@ -100,12 +99,12 @@ export function Lab() {
             {d.start?.mode === 'fixed' && <button onClick={() => patchD({ start: { mode: 'sampled' }, obstacles: [], hotspots: [], goal: d.task === 'drive' ? { mode: 'sampled' } : { mode: 'none' }, ...(d.task === 'search' && spots.length ? { hotspot_count: spots.length } : {}) })}>Sample the start</button>}</header>
           {aoi && g && (
             <HeightMap heights={aoi.heights} nrow={g.nrow} ncol={g.ncol} spacing={g.dx} theme={theme} label="Map of the area of interest" onPick={(u, v) => patchD({ start: { mode: 'fixed', E: round(g.west_center_E + u, 1), N: round(g.north_center_N - v, 1), yaw_deg: null } })}>
-              {trails?.routes.map((r) => <polyline key={r.name} className="trail" points={line(r.xy)}><title>{sentence(r.name)}</title></polyline>)}
+              {trails?.routes.map((r) => <polyline key={r.name} className={r.alternative_to ? 'trail other' : 'trail'} points={line(r.xy)}><title>{r.title}</title></polyline>)}
               {aoi.manifest.waypoints.map((w) => { const x = w.E - g.west_center_E; const y = g.north_center_N - w.N; return <g key={w.name} className="way"><circle cx={x} cy={y} r="26" /><text x={x + 42} y={y + 24}>{sentence(w.name.replace('_est', ''))}</text></g>; })}
               {E != null && N != null && <g className="startpt"><circle cx={E - g.west_center_E} cy={g.north_center_N - N} r="60" /><circle className="dot" cx={E - g.west_center_E} cy={g.north_center_N - N} r="16" /></g>}
             </HeightMap>
           )}
-          <p className="fine">{aoi && <><Num e={{ value: ((g!.ncol - 1) * g!.dx) / 1000, unit: 'km', provenance: 'SOURCE', source: aoi.manifest.source }} digits={1} /> wide. </>}Waypoints are estimated, not surveyed.{trails && <span data-id data-testid="trail-credit"> Pine Trail (line): {trails.attribution}, {trails.licence}.</span>}</p>
+          <p className="fine">{aoi && <><Num e={{ value: ((g!.ncol - 1) * g!.dx) / 1000, unit: 'km', provenance: 'SOURCE', source: aoi.manifest.source }} digits={1} /> wide. </>}Waypoints are estimated, not surveyed.{trails && <span data-id data-testid="trail-credit"> Pine Trail (thick line) and other mapped ways: {trails.attribution}, {trails.licence}.</span>}</p>
         </section>
         <section>
           <header className="pagehead"><div><h1>What stands there</h1><p>{patch ? <>Steepest slope on this patch <Num e={patch.max_slope} digits={0} />. Sampled trees and rocks are added on top.</> : 'Fix the start to place things by hand.'}</p></div></header>
