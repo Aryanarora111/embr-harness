@@ -2,7 +2,7 @@
  "extends": "quail_ridge_v1",
  "name": "quail_ridge_winter_v1",
  "status": "ESTIMATED",
- "summary": "quail_ridge_v1 in winter and with real electronics: snow, a nearly empty battery, and sensor readings that arrive late. Same rovers and places in every scenario.",
+ "summary": "The Quail Ridge drives in winter and with real electronics: snow, a nearly empty battery, and sensor readings that arrive late. Same rovers and places in every scenario.",
  "prior": "quail_ridge_winter_v1",
  "seed_base": 9700000,
  "weather": {
