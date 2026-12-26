@@ -3,54 +3,76 @@
   "continuous_or_segmented_declared": true,
   "teleport_count": 0,
   "details": {
-    "drive": "segmented",
+    "drive": "continuous",
     "metres": 112.0,
-    "helps": 0,
-    "carried_by_a_person_m": [],
-    "largest_gap_after_a_driven_leg_m": 0.004036855663584415,
-    "nonfinite_legs": 0,
+    "helps": 1,
+    "moved_m": [
+      3.5079617444158866
+    ],
+    "largest_gap_between_patches_m": 0.0019093267895541747,
+    "world": {
+      "shared_objects_per_change": [
+        79,
+        64,
+        55,
+        54,
+        50
+      ],
+      "largest_shift_m": 0.0,
+      "ok": true
+    },
+    "patches_not_finite": 0,
     "legs": [
       {
         "from_m": 0.0,
-        "outcome": "success",
-        "time_s": 267.2,
-        "path_m": 66.4,
-        "off_trail_m": 0.51,
+        "outcome": "no_progress",
+        "time_s": 182.4,
+        "path_m": 46.6,
+        "off_trail_m": 2.39,
         "longest_contact_s": 0.0
       },
       {
-        "from_m": 28.5,
+        "from_m": 14.5,
         "outcome": "success",
-        "time_s": 106.2,
-        "path_m": 32.3,
-        "off_trail_m": 0.15,
+        "time_s": 363.4,
+        "path_m": 75.7,
+        "off_trail_m": 9.9,
+        "longest_contact_s": 0.4
+      },
+      {
+        "from_m": 36.0,
+        "outcome": "success",
+        "time_s": 62.0,
+        "path_m": 21.2,
+        "off_trail_m": 0.17,
         "longest_contact_s": 0.0
       },
       {
-        "from_m": 56.0,
+        "from_m": 53.5,
         "outcome": "success",
-        "time_s": 180.0,
-        "path_m": 50.6,
-        "off_trail_m": 0.56,
+        "time_s": 104.4,
+        "path_m": 29.0,
+        "off_trail_m": 1.52,
         "longest_contact_s": 0.0
       },
       {
-        "from_m": 83.0,
+        "from_m": 75.5,
         "outcome": "success",
-        "time_s": 71.6,
-        "path_m": 23.7,
-        "off_trail_m": 0.63,
+        "time_s": 66.4,
+        "path_m": 22.2,
+        "off_trail_m": 1.39,
         "longest_contact_s": 0.0
       },
       {
-        "from_m": 109.5,
+        "from_m": 97.0,
         "outcome": "success",
-        "time_s": 3.8,
-        "path_m": 1.4,
-        "off_trail_m": 0.34,
+        "time_s": 38.2,
+        "path_m": 13.2,
+        "off_trail_m": 0.3,
         "longest_contact_s": 0.0
       }
     ]
   },
-  "generated_by": "embr_twin.checks.metrics.g_corridor_drive"
+  "generated_by": "embr_twin.checks.metrics.g_corridor_drive",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }
