@@ -10,10 +10,10 @@ its position filter with the error it had, and its clock. Tipping over, or no me
 `PATIENCE_S`, counts as one help: the rover is put on the trail `CARRY_M` or a little more past the point where it gave up,
 is told where it is and starts afresh.
 
-What this leaves out: the battery is not modelled, the rover stands still for a moment when the patch moves on, and a
+What this leaves out: the study's worlds have no battery, the rover stands still for a moment when the patch moves on, and a
 driver that cannot carry its memory over (a learned one) starts afresh there; its rows say `"drive": "segmented"`.
 
-Each line of `days.jsonl` is a day: `legs` are the stretches from one help to the next, `helps` counts, `help_places` says where, `track` has a row every `EVERY_S` (TRACK), and
+Each line of `days.jsonl` is a day: `legs` are the stretches driven on one patch, `helps` counts, `help_places` says where, `track` has a row every `EVERY_S` (TRACK), and
 `obstacles` lists what came within `NEAR_M` of the rover. Positions are EPSG:2955 metres.
 """
 from __future__ import annotations
@@ -72,11 +72,11 @@ class _Day:
         rover, prior = _files(folder, {"draw": st.draw(scenario, k)})
         self.env = QuailRidgeNavEnv(EnvConfig(rover=rover, scene_prior=prior, max_episode_s=math.inf), dem=_dem(TERRAIN))
         self.world = self.env.prior = RollingWorld(self.env.prior, xy, seed=self.seed)
-        self.driver, self.origin, self.middle = load_policy(policy), xy[0].copy(), xy[0].copy()
+        self.driver, self.origin, self.middle = load_policy(policy), np.round(xy[0]), np.round(xy[0])  # whole metres: the grid of the survey
         self.drive = "continuous" if hasattr(self.driver, "moved") else "segmented"
-        self.t0 = self.path_m = self.leaned = 0.0
+        self.t0 = self._from = 0.0
         self.patches, self.near = 0, {}
-        self._leg, self._booked = (0.0, 0.0), True
+        self.legs, self._booked = [], True
 
     # ---- patches ---------------------------------------------------------------------------
     def _patch(self, pos: np.ndarray, yaw: float) -> bool:
@@ -84,41 +84,39 @@ class _Day:
 
         self.middle = self.origin + GRID_M * np.round((pos - self.origin) / GRID_M)
         goal = _at(self.xy, self.s, _nearest(self.xy, self.s, pos, 0.0, self.s[-1]) + 28.0) - self.middle
-        self.env.reset(seed=self.seed + self.patches, options={"centre": tuple(self.middle), "goal": tuple(goal), "yaw": yaw, "spawn": tuple(pos - self.middle)})
+        self.env.reset(seed=self.seed + self.patches, options={"centre": tuple(self.middle), "goal": tuple(goal), "yaw": yaw, "start": tuple(pos - self.middle)})
         self.env.goal = np.array([1e3, 1e3])  # the environment ends an episode at the true goal, which the rover cannot know
         self._booked = False
         self.patches, self.zero = self.patches + 1, self.env._sens.sim_time  # settling takes no time of the day
         return self.env.start.valid
 
-    def _close(self) -> None:
+    def _close(self, how: str) -> None:
         """Book what this patch adds to the day, and leave the loose rocks where they are now."""
         if self._booked:
             return
         env = self.env
-        self.t0, self.path_m, self._booked = self.t, self.path_m + env._path_len, True
-        self.leaned = max(self.leaned, env._contact_longest * env.cfg.action_period_s)
+        pos = self.position
+        along = _nearest(self.xy, self.s, pos, self._from - 5.0, self._from + 45.0)
+        self.legs.append({"from_m": round(self._from, 1), "outcome": how, "time_s": round(env.t, 1), "path_m": round(env._path_len, 1),
+                          "off_trail_m": round(math.dist(pos, _at(self.xy, self.s, along)), 2),
+                          "longest_contact_s": round(env._contact_longest * env.cfg.action_period_s, 1)})
+        self.t0, self._from, self._booked = self.t, along, True
         d, loose = env._tsim.sim.data, {}
         for i in range(len(self.world.scene.rocks)):
             if env._tsim.is_free(f"obs_rock{i}"):
                 loose[i] = tuple(map(float, d.body(f"obs_rock{i}").xpos[:2]))
         self.world.rocks_moved(loose)
 
-    def leg_facts(self) -> tuple[float, float, float]:
-        """Time, metres driven and longest lean since the last call."""
-        self._close()
-        t, path, lean = self.t0 - self._leg[0], self.path_m - self._leg[1], self.leaned
-        self._leg, self.leaned = (self.t0, self.path_m), 0.0
-        return t, path, lean
-
     def put(self, at: float) -> float:
         """A person sets the rover on the trail, there or as little further on as it can stand, and tells it where it is."""
         from embr_twin.autonomy.view import start_episode
 
-        self._close()
         for at in np.arange(at, at + 10.0, 1.0):
+            self._from = at
             here, ahead = _at(self.xy, self.s, at), _at(self.xy, self.s, at + 1.0) - _at(self.xy, self.s, at - 1.0)
             if self._patch(here, math.atan2(ahead[1], ahead[0])):
                 break
+            self._booked = True  # still the same help: try a step further on
         start_episode(self.driver)
         return float(at)
 
@@ -127,8 +125,8 @@ class _Day:
         from embr_twin.autonomy.view import start_episode
 
         env, old, g, fix = self.env, self.middle, self.truth, self.view().gnss_fix
-        self._close()
-        est, gnss, odo, credit = env.estimator, env.gnss, env._odom_total, env.supervisor.reverse_credit_m
+        self._close("success")
+        est, gnss, battery, odo, credit = env.estimator, env.gnss, env.battery, env._odom_total, env.supervisor.reverse_credit_m
         ok = self._patch(old + g.root_pos[:2], g.yaw)
         d = self.middle - old
         for name in ("yaw", "var", "odom_x", "odom_y"):
@@ -136,6 +134,7 @@ class _Day:
         env.estimator.x, env.estimator.y = est.x - d[0], est.y - d[1]
         env._odom_total, env.supervisor.reverse_credit_m, env.gnss = odo, credit, gnss
         gnss.start(env._sens.sim_time)
+        env.battery = battery
         env._fix = None if fix is None else dataclasses.replace(fix, t=fix.t - self.t0 + self.zero, x=fix.x - d[0], y=fix.y - d[1])
         if self.drive == "continuous":
             self.driver.moved(*d)
@@ -205,16 +204,10 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
     xy = np.asarray(Paths.load("quail_ridge").route(route), float)
     s = _along(xy)
     end = min(s[-1], metres or math.inf)
-    helps, legs, track, off = [], [], [], []
+    helps, track, off = [], [], []
     with tempfile.TemporaryDirectory() as tmp:
         day = _Day(scenario, k, study, xy, policy, tmp)
-        done = far = start = day.put(0.0)
-
-        def finish(how: str) -> None:
-            t, path, lean = day.leg_facts()
-            legs.append({"from_m": round(start, 1), "outcome": how, "time_s": round(t, 1), "path_m": round(path, 1),
-                         "off_trail_m": round(off[-1], 2), "longest_contact_s": round(lean, 1)})
-
+        done = far = day.put(0.0)
         since, outcome = 0.0, None if day.env.start.valid else "bad_start"
         while len(helps) < 200:
             if outcome is None:
@@ -223,7 +216,7 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 if done > far + 1.0:
                     far, since = done, day.t
                 if float(np.linalg.norm(_at(xy, s, end) - mine)) < 1.0:
-                    finish("success")
+                    day._close("success")
                     break
                 outcome = day.step(_at(xy, s, min(end, done + AHEAD_M)))
                 if day.t - since > PATIENCE_S:
@@ -237,17 +230,17 @@ def run_day(scenario: str, k: int, study: str = "quail_ridge_trail_v1", route: s
                 e, n = day.position
                 along = _nearest(xy, s, (e, n), done - 15.0, min(end, done + 5.0))
                 helps.append({"t": round(day.t, 1), "E": round(float(e), 2), "N": round(float(n), 2), "along_m": round(along, 1), "outcome": outcome})
-                finish(outcome)
+                day._close(outcome)
                 if along + CARRY_M > end - 1.0:
                     break
-                done = far = start = day.put(along + CARRY_M)
+                done = far = day.put(along + CARRY_M)
                 since, outcome = day.t, None if day.env.start.valid else "bad_start"
         day.env.close()
     return {"scenario": scenario, "day": k, "seed": day.seed, "study": study, "route": route, "terrain": TERRAIN, "controller": policy,
             "code": _commit(), "drive": day.drive, "metres": round(end, 1), "helps": len(helps),
-            "helps_per_km": round(1000.0 * len(helps) / end, 2), "hours": round(day.t0 / 3600.0, 2), "path_m": round(day.path_m, 1),
-            "patches": day.patches, "median_off_trail_m": round(float(np.median(off)), 2),
-            "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in legs), "legs": legs, "help_places": helps, "track_columns": TRACK, "track": track,
+            "helps_per_km": round(1000.0 * len(helps) / end, 2), "hours": round(day.t0 / 3600.0, 2), "path_m": round(sum(q["path_m"] for q in day.legs), 1),
+            "median_off_trail_m": round(float(np.median(off)), 2),
+            "legs_leaning_on_an_obstacle": sum(q["longest_contact_s"] > LEANING_S for q in day.legs), "legs": day.legs, "help_places": helps, "track_columns": TRACK, "track": track,
             "obstacles": [{q: round(float(w), 2) if isinstance(w, float) else w for q, w in o.items()} for o in day.near.values()]}
 
 

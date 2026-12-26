@@ -1,0 +1,63 @@
+{
+  "valid_fraction": 1.0,
+  "hfield_vs_source_rmse_m": 0.006135089089031934,
+  "extent_error_m": 3.814697265625e-05,
+  "orientation_landmark_err_m": 0.0,
+  "is_real_elevation": true,
+  "is_bare_earth": true,
+  "details": {
+    "terrain": "hrdem1m@campus_to_quail_ridge",
+    "source": "NRCan HRDEM lidar DTM, project BC-Okanagan_2018-1m",
+    "surface": "DTM (bare earth)",
+    "grid_spacing_m": 1.0,
+    "patches": [
+      {
+        "rmse_m": 0.004748901216512857,
+        "max_error_m": 0.038911852572567796,
+        "landmark_offset_m": 0.0,
+        "extent_error_m": 3.814697265625e-05,
+        "missing": 0,
+        "relief_m": 22.4452805519104,
+        "rmse_if_mirrored_or_turned_m": 2.8503913094119806
+      },
+      {
+        "rmse_m": 0.006135089089031934,
+        "max_error_m": 0.06233960941816008,
+        "landmark_offset_m": 0.0,
+        "extent_error_m": 3.814697265625e-05,
+        "missing": 0,
+        "relief_m": 21.378583908081055,
+        "rmse_if_mirrored_or_turned_m": 4.306596382175632
+      },
+      {
+        "rmse_m": 0.0024638229944312076,
+        "max_error_m": 0.015496233511896662,
+        "landmark_offset_m": 0.0,
+        "extent_error_m": 3.814697265625e-05,
+        "missing": 0,
+        "relief_m": 24.690990447998047,
+        "rmse_if_mirrored_or_turned_m": 3.9702566516886098
+      },
+      {
+        "rmse_m": 0.002867026292045866,
+        "max_error_m": 0.03493225180781678,
+        "landmark_offset_m": 0.0,
+        "extent_error_m": 3.814697265625e-05,
+        "missing": 0,
+        "relief_m": 11.794965267181396,
+        "rmse_if_mirrored_or_turned_m": 1.6925861453304476
+      },
+      {
+        "rmse_m": 0.005105669260204837,
+        "max_error_m": 0.06567245703121216,
+        "landmark_offset_m": 0.0,
+        "extent_error_m": 3.814697265625e-05,
+        "missing": 0,
+        "relief_m": 18.938157558441162,
+        "rmse_if_mirrored_or_turned_m": 5.102418364439898
+      }
+    ],
+    "note": "The survey is the grid stored in the repository. checks/dem_source.py compares that grid with the original file on the publisher's server."
+  },
+  "generated_by": "embr_twin.checks.metrics.g_terrain_patch"
+}

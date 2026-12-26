@@ -14,10 +14,12 @@ import numpy as np
 
 from embr_harness.reference.terrain_hfield import GridSpec, sample_bilinear, slope_aspect
 
+from embr_twin.defaults import TERRAINS
+
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-DATA = DATA_DIR / "quail_ridge_cop30.npz"
 # The two terrains every checkout has. available() adds whatever else was imported.
-DATASETS = {"cop30": DATA, "hrdem1m": DATA_DIR / "quail_ridge_hrdem1m.npz"}
+DATASETS = {short: DATA_DIR / f"{stem}.npz" for short, stem in TERRAINS.items()}
+DATA = DATASETS["cop30"]
 
 
 def dataset_path(name: str | Path) -> Path:
@@ -74,7 +76,7 @@ class DEM:
 
     @classmethod
     def load(cls, path: Path | None = None, verify_hash: bool = True, name: str = "cop30") -> "DEM":
-        """`name` may end in "@<zone>" to keep only a named zone of the site, e.g. "hrdem1m@campus_to_quail_ridge"."""
+        """`name` may end in "@<zone>" to keep only a named zone of the site, e.g. "hrdem1m@<zone>"."""
         name, _, zone = str(name).partition("@")
         path = path or dataset_path(name)
         manifest = json.loads(path.with_suffix(".manifest.json").read_text())

@@ -1,0 +1,9 @@
+{
+  "ortho_landmark_err_m": null,
+  "license_recorded": null,
+  "details": {
+    "status": "UNAVAILABLE",
+    "why": "no aerial photo in embr_twin/data; what is needed is described in embr_twin.checks.metrics.g_imagery"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_imagery"
+}

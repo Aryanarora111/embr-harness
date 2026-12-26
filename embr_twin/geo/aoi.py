@@ -1,4 +1,4 @@
-"""The default area of interest, read from sites/quail_ridge.json (the one place that defines it).
+"""The default area of interest, read from its file in sites/ (the one place that defines it).
 
 STATUS: ESTIMATED. The coordinates were not digitised from a licensed map; see the file's status_note.
 """
@@ -7,7 +7,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-_SITE = json.loads((Path(__file__).resolve().parent / "sites" / "quail_ridge.json").read_text())
+from embr_twin.defaults import SITE
+
+_SITE = json.loads((Path(__file__).resolve().parent / "sites" / f"{SITE}.json").read_text())
 
 AOI_ID = _SITE["aoi_id"]
 STATUS = _SITE["status"]

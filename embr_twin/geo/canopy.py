@@ -1,7 +1,7 @@
 """Find the real trees and buildings of a site from two lidar surfaces (first returns minus bare earth).
 
     python -m embr_twin.geo.import_terrain --source hrdem1m_dsm --out data/raw/dsm.npz
-    python -m embr_twin.geo.canopy --dsm data/raw/dsm.npz --dtm hrdem1m --out embr_twin/data/quail_ridge_objects2018.npz
+    python -m embr_twin.geo.canopy --dsm data/raw/dsm.npz --dtm hrdem1m --out embr_twin/data/<site>_objects.npz
 
 Trees are local height maxima of rough canopy; buildings are raised areas with smooth roofs. This is an
 estimate, not a survey: small trees under big crowns are missed, some shrubs, poles and roof edges are
@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from embr_twin.defaults import SITE
 from embr_twin.geo.dem import DATA_DIR, DEM, dataset_path, file_sha256
 
 MIN_TREE_M, MAX_TREE_M = 3.0, 45.0
@@ -98,7 +99,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dsm", required=True)
     ap.add_argument("--dtm", default="hrdem1m")
-    ap.add_argument("--out", type=Path, default=DATA_DIR / "quail_ridge_objects2018.npz")
+    ap.add_argument("--out", type=Path, default=DATA_DIR / f"{SITE}_objects2018.npz")
     a = ap.parse_args(argv)
     dsm, dtm = DEM.load(name=a.dsm), DEM.load(name=a.dtm)
     d, g = detect(dsm, dtm), dtm.grid

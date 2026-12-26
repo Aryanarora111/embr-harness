@@ -19,8 +19,8 @@ def test_position_along_a_trail():
 def test_the_drive_goes_on_over_the_edge_of_a_patch():
     from embr_twin.eval.corridor import run_day
 
-    r = run_day("nominal", 0, metres=30.0)
-    assert r["helps"] == len(r["help_places"]) and r["patches"] >= 2 + r["helps"] and r["drive"] == "continuous"
+    r = run_day("nominal", 0, metres=45.0)
+    assert r["helps"] == len(r["help_places"]) and len(r["legs"]) >= 2 + r["helps"] and r["drive"] == "continuous"
     t = np.array(r["track"])
     assert (np.diff(t[:, 0]) > 0).all() and np.abs(np.diff(t[:, 0])).max() < 2.5
     if not r["helps"]:  # neither the rover nor what it believes jumps when the patch moves on

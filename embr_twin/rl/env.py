@@ -204,10 +204,10 @@ class QuailRidgeNavEnv(gym.Env):
             sm.imu_acc_noise_std = self.scene.sensor_noise.get("accel_noise_m_s2", 0.0)
         self.estimator = PoseEstimator()
 
-        x0, y0 = o.get("spawn", (0.0, 0.0))  # where on the patch the rover starts
+        x0, y0 = o.get("start", (0.0, 0.0))  # the rover need not start in the middle of the patch
 
-        def put(dx, dy):
-            x, y = x0 + dx, y0 + dy
+        def put(x, y):
+            x, y = x + x0, y + y0
             self._spawn = (x, y, yaw)
             self.estimator.reset(self._spawn)  # surveyed start pose; settling motion comes from the sensors
             self._tsim.reset(x, y, yaw, on_tick=self.estimator.predict)

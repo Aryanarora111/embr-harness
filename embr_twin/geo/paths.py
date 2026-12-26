@@ -1,9 +1,9 @@
 """Mapped paths and roads of a site, and named routes along them. Read-only: no network, no geo libraries.
 
     from embr_twin.geo.paths import Paths
-    p = Paths.load("quail_ridge")
-    xy = p.route("pine_trail")            # points [E, N] in the terrain's coordinates, about 5 m apart or less
-    p.nearest(327800.0, 5535200.0)        # distance to the closest path, and which one
+    p = Paths.load(site)
+    xy = p.route(name)                    # points [E, N] in the terrain's coordinates, about 5 m apart or less
+    p.nearest(east, north)           # distance to the closest path, and which one
 
 The files in geo/routes/ are made by geo/import_paths.py from a map source and carry its licence.
 """
@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+from embr_twin.defaults import SITE
 
 ROUTES = Path(__file__).resolve().parent / "routes"
 # How much longer a walk may be to stay off the road: a metre of road counts as this many metres.
@@ -109,7 +111,7 @@ class Paths:
         self.pieces = [{**p, "xy": np.asarray(p["xy"], dtype=float)} for p in spec["paths"]]
 
     @classmethod
-    def load(cls, name_or_path: str | Path = "quail_ridge") -> "Paths":
+    def load(cls, name_or_path: str | Path = SITE) -> "Paths":
         p = Path(name_or_path)
         return cls(json.loads((p if p.suffix else ROUTES / f"{name_or_path}.json").read_text(encoding="utf-8")))
 

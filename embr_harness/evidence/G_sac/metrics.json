@@ -1,0 +1,11 @@
+{
+  "training_seeds": 0,
+  "min_seed_success": null,
+  "validation_episodes_per_seed": null,
+  "same_env_version_as_ppo": null,
+  "details": {
+    "status": "UNAVAILABLE",
+    "why": "no policy sac_flat_seed<number> in embr_twin/policies"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_sac"
+}
