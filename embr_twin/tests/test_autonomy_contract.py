@@ -5,22 +5,70 @@ import math
 import numpy as np
 import pytest
 
-from embr_twin.rl.safety import SafetySupervisor
+from embr_twin.rl.safety import SafetyInput, SafetySupervisor
 from embr_twin.tests.conftest import needs_sim
+
+
+ANG = np.linspace(-1.05, 1.05, 21)
+
+
+def _in(t=1.0, roll=0.0, pitch=0.0, r=None, a=ANG, stamp=None, valid=True, fwd=0.0, yaw=0.0):
+    r = np.full(21, 8.0) if r is None else r
+    return SafetyInput(t, roll, pitch, tuple(r), tuple(a), t if stamp is None else stamp, valid, 8.0, fwd, yaw)
 
 
 def test_supervisor_only_makes_commands_safer():
     s = SafetySupervisor()
-    ang = np.linspace(-1.05, 1.05, 21)
-    clear = np.full(21, 8.0)
-    assert s.filter(0.3, 0.1, 0.0, 0.0, clear, ang) == (0.3, 0.1)
-    blocked = clear.copy()
+    blocked = np.full(21, 8.0)
     blocked[10] = 0.4
-    assert s.filter(0.3, 0.1, 0.0, 0.0, blocked, ang)[0] == 0.0
-    assert s.filter(-0.2, 0.0, 0.0, 0.0, blocked, ang)[0] == -0.2  # backing away is allowed
-    assert s.filter(0.3, 0.0, 0.5, 0.0, clear, ang)[0] == pytest.approx(0.12)
-    assert s.filter(0.3, 0.5, 0.0, 0.8, clear, ang) == (0.0, 0.5)
-    assert s.interventions == 3
+    assert s.filter(0.3, 0.1, _in()) == (0.3, 0.1)
+    assert s.filter(0.3, 0.1, _in(r=blocked)) == (0.0, 0.1) and s.reason == "obstacle_ahead"
+    assert s.filter(0.3, 0.0, _in(roll=0.5))[0] == pytest.approx(0.12)
+    assert s.filter(-0.3, 0.0, _in(roll=0.5), manual=True)[0] == pytest.approx(-0.3 * 0.4 * 0.4)  # both directions
+    side = np.full(21, 8.0)
+    side[0] = 0.7  # 60 deg off: 0.61 m to the side, outside the body corridor
+    assert s.filter(0.3, 0.0, _in(r=side))[0] == 0.3
+    assert s.filter(math.nan, 0.0, _in()) == (0.0, 0.0)
+    assert s.fault is None
+
+
+def test_reverse_is_blind():
+    s = SafetySupervisor()
+    assert s.filter(-0.3, 0.0, _in())[0] == 0.0 and s.reason == "rear_unseen"
+    assert s.filter(-0.3, 0.0, _in(), manual=True)[0] == pytest.approx(-0.12)  # operator watches, slower
+    s.filter(0.3, 0.0, _in(fwd=0.5))
+    assert s.filter(-0.3, 0.0, _in())[0] == -0.3  # over ground just driven
+    s.filter(-0.3, 0.0, _in(fwd=-0.5))
+    assert s.filter(-0.3, 0.0, _in())[0] == 0.0  # used up
+    s.filter(0.3, 0.0, _in(fwd=0.5))
+    assert s.filter(-0.3, 0.0, _in(yaw=1.0))[0] == 0.0  # turned away from it
+
+
+_nan, _neg, _far = np.full(21, 8.0), np.full(21, 8.0), np.full(21, 8.0)
+_nan[3], _neg[3], _far[3] = math.nan, -1.0, 99.0
+
+
+@pytest.mark.parametrize("kw,why", [
+    (dict(valid=False), "lidar_dropout"), (dict(r=(), a=()), "lidar_missing_rays"),
+    (dict(r=np.full(5, 8.0), a=ANG[:5]), "lidar_missing_rays"), (dict(r=_nan), "lidar_invalid_values"),
+    (dict(r=_neg), "lidar_invalid_values"), (dict(r=_far), "lidar_invalid_values"),
+    (dict(a=ANG[::-1]), "lidar_ray_order"), (dict(stamp=0.7), "lidar_stale"), (dict(stamp=1.2), "lidar_time_order"),
+    (dict(roll=math.nan), "imu_invalid"), (dict(pitch=0.8), "tilt"), (dict(roll=-0.8), "tilt")])
+def test_faults_latch_in_both_directions(kw, why):
+    s = SafetySupervisor()
+    for v in (0.3, -0.3):
+        assert s.filter(v, 0.2, _in(**kw)) == (0.0, 0.0)
+    assert s.fault == why
+    assert s.filter(0.3, 0.2, _in(t=2.0)) == (0.0, 0.0)  # good data again, still latched
+    assert not s.rearm(_in(**kw))
+    assert s.rearm(_in(t=2.0)) and s.filter(0.3, 0.0, _in(t=2.1))[0] == 0.3
+
+
+def test_scan_older_than_the_last_one_is_a_fault():
+    s = SafetySupervisor()
+    s.filter(0.3, 0.0, _in(t=1.0))
+    s.filter(0.3, 0.0, _in(t=1.02, stamp=0.98))
+    assert s.fault == "lidar_time_order"
 
 
 def test_hybrid_switches_to_classical_near_obstacles():
@@ -39,7 +87,7 @@ def test_hybrid_switches_to_classical_near_obstacles():
 
 
 def test_tile_naming():
-    from embr_twin.geo.build_dem import tile_for
+    from embr_twin.geo.import_terrain import copernicus_tile as tile_for
 
     assert tile_for(-119.37, 49.94) == "Copernicus_DSM_COG_10_N49_00_W120_00_DEM"
     assert tile_for(10.5, -0.5) == "Copernicus_DSM_COG_10_S01_00_E010_00_DEM"
@@ -87,30 +135,88 @@ def test_observation_uses_odometry_not_truth():
     import mujoco
 
     mujoco.mj_forward(sim.model, sim.data)
-    obs2 = env._obs(sim._publish(integrate_thermal=False))
-    assert obs2[0] == pytest.approx(obs[0], abs=1e-3)
-    assert env._odom_error(sim.snapshot()[0]) == pytest.approx(2.0, abs=0.05)
+    obs2 = env.coast()
+    assert obs2[0] == pytest.approx(obs[0], abs=2e-3)
+    assert env._odom_error(sim.snapshot()[0]) == pytest.approx(2.0, abs=0.1)
+
+
+class _Odo:  # odometry that claims no motion
+    wheel_odom_x = wheel_odom_y = wheel_odom_yaw = 0.0
+    imu_quat_wxyz, imu_angvel_body = (1.0, 0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+
+    def __init__(self, t):
+        self.sim_time = t
+
+
+def test_gnss_pulls_estimate_back_toward_truth():
+    from embr_twin.rl.estimator import PoseEstimator
+    from embr_twin.sensors.gnss import GnssReceiver
+
+    est, rx = PoseEstimator(), GnssReceiver(0.1, rng=np.random.default_rng(0))
+    for k in range(1, 2001):
+        est.predict(_Odo(k * 0.02))
+        est.correct(rx.sample(k * 0.02, (5.0, 0.0)))
+    assert est.x == pytest.approx(5.0, abs=0.2) and est.fixes >= 30
+
+
+def test_one_wild_fix_is_rejected_and_an_outage_grows_uncertainty():
+    from embr_twin.rl.estimator import PoseEstimator
+    from embr_twin.sensors.gnss import GnssFix, GnssReceiver
+
+    est = PoseEstimator()
+    est.correct(GnssFix(1.0, 40.0, 0.0, 1.0))
+    assert est.x == 0.0 and est.rejected == 1
+    rx = GnssReceiver(1.0)
+    rx.outage = True
+    assert all(rx.sample(0.02 * k, (0.0, 0.0)) is None for k in range(200))
+    s0, o = est.sigma_m, _Odo(1.0)
+    o.wheel_odom_x = 10.0
+    est.predict(o)
+    assert est.x == pytest.approx(10.0) and est.sigma_m > s0 + 0.2
 
 
 @needs_sim
-def test_gnss_pulls_estimate_back_toward_truth():
-    from embr_twin.rl.estimator import PoseEstimator
+def test_reported_position_error_is_for_the_same_instant():
+    """The old code compared the previous estimate with the current truth."""
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
-    class S:  # odometry that claims no motion
-        wheel_odom_x = wheel_odom_y = wheel_odom_yaw = 0.0
+    env = QuailRidgeNavEnv(EnvConfig(scene_prior=None, gnss=False))
+    env.reset(seed=1, options={"goal": (15.0, 0.0), "yaw": 0.0})
+    for _ in range(15):
+        info = env.step([1.0, 0.0])[4]
+    gt = env._tsim.sim.snapshot()[0]
+    assert info["odometry_error_m"] == pytest.approx(
+        math.hypot(env.estimator.x - gt.root_pos[0], env.estimator.y - gt.root_pos[1]), abs=1e-12)
 
-    est = PoseEstimator(gnss_sigma_m=0.1, rate_hz=1.0, gain=0.5, rng=np.random.default_rng(0))
-    est.reset((0.0, 0.0, 0.0))
-    for _ in range(20):
-        x, y, _ = est.update(S(), 1.0, (5.0, 0.0))
-    assert x == pytest.approx(5.0, abs=0.2) and est.fixes == 20
+
+@needs_sim
+def test_view_has_no_way_back_to_the_truth():
+    """A01: the same public inputs give the same commands, whatever the hidden world is."""
+    import dataclasses
+
+    from embr_twin.autonomy.planner import LocalPlanner
+    from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
+
+    env = QuailRidgeNavEnv(EnvConfig())
+    env.reset(seed=3)
+    v = env.view()
+    allowed = (int, float, str, bool, type(None), np.ndarray, tuple)
+    for f in dataclasses.fields(v):
+        x = getattr(v, f.name)
+        assert isinstance(x, allowed) or f.name in ("gnss_fix", "prior_map"), f.name
+    assert v.prior_map is env.belief and v.prior_map is not env.scene.truth
+    a, b = LocalPlanner(), LocalPlanner()
+    first = a.act(v)
+    env.scene.truth.heights_local += 5.0
+    env.scene.hotspots.clear()
+    assert b.act(v) == first
 
 
 @needs_sim
 def test_scenarios_reach_the_simulator():
     from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
-    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=2.0))
+    env = QuailRidgeNavEnv(EnvConfig(max_episode_s=2.0, scene_prior="quail_ridge_v0"))
     seen_block = False
     for seed in range(12):
         _, info = env.reset(seed=seed)

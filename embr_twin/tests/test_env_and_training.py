@@ -44,7 +44,7 @@ def test_training_smoke_writes_artifacts(tmp_path, algo):
     from embr_twin.rl import train
 
     out = tmp_path / algo
-    assert train.main(["--smoke", "--algo", algo, "--out", str(out)]) == 0
+    assert train.main(["--smoke", "--algo", algo, "--rover", "upstream_default", "--out", str(out)]) == 0
     for f in ("model.zip", "config.json", "eval.json"):
         assert (out / f).exists()
     cfg = json.loads((out / "config.json").read_text())

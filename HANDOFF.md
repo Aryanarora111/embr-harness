@@ -1,96 +1,132 @@
-# Handoff: pick this up on any machine, with any Claude account
+# Handoff: continue EMBR on any machine, with any account
 
-This repo is self-contained. Nothing here depends on the claude.ai project, chat threads or
-memory it was built in. Everything a new person or a new Claude Code session needs is below
-or linked from here.
+Everything is in this repository. You need no chat history, claude.ai project or memory. Last updated 2026-12-26.
 
-## 1. What this is (60 seconds)
-- **EMBR** is HEAT Robotics' (UBC Okanagan) wildfire-hotspot ground rover. Rover code:
-  [HEATRobotics/EMBR-AutoBot](https://github.com/HEATRobotics/EMBR-AutoBot) (MuJoCo sim on `main`
-  at `embr_autonomy/simulation/mujoco`, package `embr_local_sim`, merged via PR 60; PR 13 was the
-  original baseline by Thanmay30, branch `autonomy/mujoco-baseline`).
-- **Goal:** a MuJoCo digital twin of that *existing* rover on real Upper Cascades → Pine Trail →
-  Quail Ridge terrain (UBCO, Kelowna): autonomy (classical, PPO, SAC, hybrid), probabilistic
-  scenarios and Monte Carlo, a God's-eye dashboard, and later calibration to the real robot.
-- **This repo holds two things:**
-  1. the **V5 Claude Code harness** (`CLAUDE.md`, `.claude/`, `embr_harness/`, `install_v5.py`):
-     agents, skills, rules, gates and a bounded loop that signs evidence;
-  2. **`embr_twin/`**, the twin built so far (terrain, rover on terrain, probabilistic world,
-     RL env and trainers, Monte Carlo, API, visuals), tested in CI.
-- Where it stands, item by item against every original goal:
-  [embr_harness/requirements/GOALS_STATUS.md](embr_harness/requirements/GOALS_STATUS.md).
-  What's next and what each step needs: [ROADMAP.md](ROADMAP.md).
-- The original inputs (V4 kit, PR-recovery plan) are in [docs/original_inputs/](docs/original_inputs/)
-  (in this repo only; the installer copies HANDOFF.md and ROADMAP.md but not `docs/`);
-  the original briefs are summarised in `embr_harness/requirements/CHAT_REQUIREMENTS.md`.
+**EMBR** is HEAT Robotics' (UBC Okanagan) wildfire hot-spot rover. This repo is its digital twin: the team's existing
+MuJoCo rover on real ground between the UBCO campus and Quail Ridge, with autonomy, scenario odds, policy training and a
+dashboard. The physical rover is not ready, so nothing has been weighed or measured. Every rover value is an estimate from the CAD.
 
-## 2. Fresh machine setup (macOS on Apple silicon; Linux works the same)
+## 1. Get the right branch
+The current work is on **`claude/project-thread-tnmvma`** until its pull request is merged. `main` is much older.
 ```bash
-# one time
-xcode-select --install
-brew install python@3.12 git
-# Claude Code: install per code.claude.com, then `claude` and sign in with your own account
-
 mkdir -p ~/code && cd ~/code
-git clone https://github.com/Aryanarora111/embr-harness.git
-git clone https://github.com/HEATRobotics/EMBR-AutoBot.git
+git clone -b claude/project-thread-tnmvma https://github.com/Aryanarora111/embr-harness.git
+git clone https://github.com/HEATRobotics/EMBR-AutoBot.git && git -C EMBR-AutoBot switch --detach b5c751fd
 ```
 
-### Option A (recommended for real work): install into the rover repo
-```bash
-cd ~/code/EMBR-AutoBot && git switch -c embr/v5-harness
-python3 ../embr-harness/install_v5.py --repo .            # dry run
-python3 ../embr-harness/install_v5.py --repo . --apply    # never overwrites; 0 conflicts expected on a clean main
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install -e embr_autonomy/simulation/mujoco -r embr_autonomy/simulation/mujoco/requirements-dev.txt
-pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
-embr_harness/ci_check.sh                                  # harness: validate + tests
-python -m pytest -q embr_twin/tests                       # twin: 46 tests, ~1-2 min
-```
-Then follow [README_START_HERE.md](README_START_HERE.md) from step 5 (first supervised session).
-
-### Option B: work on the kit/twin itself in this repo
+## 2. Set up (macOS on Apple silicon, or Linux; about 10 minutes)
+Needs Python 3.12, git and, for the dashboard, Node 22.18 or newer (`brew install python@3.12 git node`).
 ```bash
 cd ~/code/embr-harness
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ../EMBR-AutoBot/embr_autonomy/simulation/mujoco
 pip install -r embr_harness/python-requirements.txt -r embr_twin/requirements.txt
-embr_harness/ci_check.sh && python -m pytest -q embr_twin/tests
 ```
-Note: `CLAUDE.md` here is written for the *installed* layout (Option A); in this repo the rover
-sim lives in `../EMBR-AutoBot`. Push changes here; CI re-installs into a fresh rover checkout.
+Check it, from quick to thorough:
+```bash
+python -m embr_twin check           # about 3 minutes: every part of the chain once, headless; lists the log of anything that fails
+./run_demo.sh --smoke               # about 30 s after the first build: dashboard and its server
+embr_harness/ci_check.sh            # harness checks
+python -m pytest -q embr_twin/tests # about 10 minutes
+```
 
-## 3. First message to give a new Claude Code session
-Open Claude Code in the folder (Option A: the rover repo) and paste:
+## 3. What you can run
+All of it is headless except the dashboard. Long runs stop with Ctrl-C and continue with the same command.
 
-> Read HANDOFF.md, then
-> embr_harness/state/NEXT_PROMPT_CONTEXT.md, embr_harness/requirements/GOALS_STATUS.md and
-> ROADMAP.md. Run the tests to confirm the setup works. Then take the first unblocked step of
-> the roadmap. Follow CLAUDE.md and the constitution; do not mark gates VERIFIED yourself.
+| I want to | Command |
+|---|---|
+| Watch it and drive it | `./run_demo.sh`, then open the printed address |
+| Check the whole chain | `python -m embr_twin check` |
+| Run a search mission | `python -m embr_twin mission --seeds 4` |
+| Drive all of Pine Trail | `python -m embr_twin.eval.corridor --days 4` |
+| Fit the simulator to a drive log | `python -m embr_twin.calibration.fit --practice`, then section 6 |
+| Get the odds of scenarios | `python -m embr_twin forecast run --out runs/forecast/NAME`, then `report` |
+| Train and keep the better policy | `python -m embr_twin train --recipe proof`, then `--recipe quail_ridge` (not yet: ROADMAP.md B4) |
+| Enter measured rover values | `python -m embr_twin rover template`, see section 6 |
+| Let Claude Code work through the goals | `python3 embr_harness/harness.py loop --branch embr/auto-1 --minutes 30 --iterations 1` |
 
-For the autonomous loop: `claude --agent embr-chief` (supervised first, see README_START_HERE step 5).
+`python -m embr_twin --help` lists them. Each is a thin door to a module that also runs alone.
 
-## 4. Where state and decisions live (no chat memory needed)
+## 4. What is left, in order
+[ROADMAP.md](ROADMAP.md) has each remaining run with its exact command, duration, what a good result looks like, and what to do next.
+[GOALS_STATUS.md](embr_harness/requirements/GOALS_STATUS.md) starts with the original EMBR goals that are **not done** and what each needs, then lists
+every goal, item by item.
+
+## 5. Prompts to paste
+**Claude Code** (open it in this folder):
+> Read CLAUDE.md, HANDOFF.md, embr_harness/state/NEXT_PROMPT_CONTEXT.md and ROADMAP.md. Run `python -m embr_twin check`. Then do the first
+> open row of ROADMAP.md: run its command, compare the result with the "good result" column, write down what you measured with its
+> limits, run the tests that cover what you changed, and commit. Follow the constitution: never lower a threshold, edit protected files or
+> call a gate verified. Continue with the next row.
+
+**Cursor or another assistant:**
+> Read AGENTS.md and the files it names. Then the same as above.
+
+**Improve the learned driver (code first, then training):**
+> Read embr_harness/state/handoffs/2026-12-24_policy_training.md and continue at "If someone continues" (ROADMAP.md B4).
+> First find out why the planner fails at exam draws 3 and 6. Start the long recipe only after a short trial beats the planner.
+
+**The physical rover has arrived:**
+> Read section 6 of HANDOFF.md. Ask me for each value in rover/measurements/template.json that I can measure, one at a time, with how to
+> measure it. Then build the preset, make it the default, run the check, the forecast and the training exam, and show me what changed.
+
+## 6. When the physical rover exists
+Nothing in the code has to change. Measured values go into one file and the simulator, odds, dashboard and training use them.
+```bash
+python -m embr_twin rover template > embr_twin/rover/measurements/embr_01.json  # every value, its estimate, unit and how to measure it
+# fill in "measured" and "uncertainty" for what you have; leave the rest null and the estimate stays
+python -m embr_twin rover build embr_twin/rover/measurements/embr_01.json --name embr_01           # compares only
+python -m embr_twin rover build embr_twin/rover/measurements/embr_01.json --name embr_01 --write   # saves the rover
+```
+`build` says for each value whether the real rover lies **inside what training covers**, and `--write` prints the three commands that
+come next: make it the default, forecast its odds, train on. Weighing it on four scales is the most useful first step, then
+the wheel torque: torque moves the odds more than anything else so far. The outer shape (track width, wheelbase, wheel size) is only
+compared; a different shape means changing the CAD body in the rover simulator. Drive logs from the robot use `embr_twin/logs/format.py`.
+
+**The first drive.** Ninety seconds on a level field give the ground's friction, the wheel torque and the drag, because the simulator is
+fitted to the log. On simulated logs with sensor noise it found hidden values within 5%.
+```bash
+python -m embr_twin.calibration.fit --program      # what to drive: the four fit drives and two other drives to check with
+python -m embr_twin.calibration.fit --rover embr_01 --weighed KG --fit turns.parquet reversals.parquet turn_reversals.parquet curves.parquet \
+    --check check_level.parquet check_slope.parquet  # each log's description needs slope_deg and heading_deg
+```
+**Weigh the rover first**, battery and probe included, and build its preset from that. The drives cannot show a wrong mass: with a rover 15%
+heavier than its preset, torque and drag come out 10% low and everything still looks right. The command therefore asks for the weight
+(`--weighed`) and stops when the preset is more than 3% off. If the answer says `trust: no`, the simulated contact with the ground is wrong
+and no value will fix it (ROADMAP.md A4). The fit assumes the real drives run the same speed loop as `control/drive_loop.py`.
+
+**Swapping a part** (motor, gearbox, battery, anything with a new weight): same file, or edit that part's entry in `embr_twin/rover/budgets/embr_cad_v1.json`.
+**Another place or open data set:** `embr_twin/geo/README.md`. **Another scenario:** a JSON file in `embr_twin/forecast/studies/`.
+
+## 7. Where things live
 | What | File |
 |---|---|
-| Current status and next 3 actions | `embr_harness/state/NEXT_PROMPT_CONTEXT.md` |
-| Every goal, item by item | `embr_harness/requirements/GOALS_STATUS.md` |
-| Requirements and where they came from | `embr_harness/requirements/CHAT_REQUIREMENTS.md`, `REQUIREMENTS_TRACEABILITY.md` |
-| Decisions made / failures seen | `embr_harness/requirements/PREVIOUS_DECISIONS.md`, `KNOWN_FAILURES.md` |
-| Open questions for the team | `embr_harness/requirements/UNRESOLVED_QUESTIONS.md` |
-| Twin design notes and measured results | `embr_harness/knowledge/embr/TWIN_PIPELINE.md`, `embr_twin/README.md` |
-| Rover parameters and provenance | `embr_harness/spec/parameter_registry.seed.json`, `embr_twin/rover/presets/` |
-| Uncertainty model (every parameter has a basis and an estimation plan) | `embr_twin/scene/priors/quail_ridge_v0.json` |
+| Where the work stands, next actions | `embr_harness/state/NEXT_PROMPT_CONTEXT.md` |
+| Default rover and world | `embr_twin/defaults.py` |
+| Rover parts, masses and ranges, with the basis of each | `embr_twin/rover/budgets/`, `embr_twin/rover/presets/` |
+| World uncertainty (each entry has `basis` and `estimate_by`) | `embr_twin/scene/priors/` |
+| Handoffs by subject | `embr_harness/state/handoffs/`: `2026-12-24_forecast.md`, `2026-12-24_policy_training.md`, `2026-12-25_harness_loop.md` |
+| Design and measured results | `embr_harness/knowledge/embr/TWIN_PIPELINE.md`, `embr_twin/README.md`, `docs/forecasts/` |
+| What was tried and did not work | `embr_harness/state/experiments.jsonl` |
+| Questions only the team can answer | `embr_harness/requirements/UNRESOLVED_QUESTIONS.md` |
+| Original inputs (V4 kit, PR recovery plan) | `docs/original_inputs/` |
 
-## 5. Ground rules carried over
-- Reuse the existing rover; never swap in a generic robot. Unknown values stay UNKNOWN/ASSUMED.
-- Target machine is a Mac mini M2 without unrestricted permissions: keep the sandboxed settings.
-- Don't push to HEATRobotics/EMBR-AutoBot or teammates' forks; work on your own branch or fork.
-- Terrain data: Copernicus GLO-30 (public S3) is committed with a hashed manifest. 1 m LiDAR
-  (LidarBC), orthophotos and the route line still need fetching (see ROADMAP Phase 3).
-- Linux only: don't load OSMesa rendering and torch in one process (segfault); render separately.
+## 8. Rules
+- Reuse the team's rover. Unknown values stay UNKNOWN or ASSUMED. Odds hold for the simulator, never for the real rover.
+- Simulation only. No commands to a real robot.
+- Claude Code may not `git push` (see CLAUDE.md): **you** push. Never push to HEATRobotics/EMBR-AutoBot or a teammate's fork.
+- Used world seeds are listed in ROADMAP.md. A final claim needs seeds nobody has tuned on.
+- Linux only: do not load OSMesa rendering and torch in one process.
 
-## 6. CI
-`.github/workflows/ci.yml` runs on every push: kit checks on Ubuntu and macOS, and a job that
-installs the kit into a fresh EMBR-AutoBot checkout and runs all tests, a 20-episode baseline,
-physics traces and renders, uploaded as the `quail-ridge-visuals-and-eval` artifact.
+## 9. The loop and signed gates (optional)
+The loop needs Claude Code signed in, and works from an installed copy in the rover repo. Cursor can run everything except the loop.
+```bash
+cd ~/code/EMBR-AutoBot && git switch -c embr/v5-harness
+python3 ../embr-harness/install_v5.py --repo . --apply    # never overwrites
+git add -A && git commit -m "Install EMBR V5 harness"     # the loop and its rehearsal check commits, not loose files
+```
+Then follow `embr_harness/state/handoffs/2026-12-25_harness_loop.md`. No gate is signed yet; signatures are made per machine.
+
+## 10. CI
+`.github/workflows/ci.yml` runs on pull requests and pushes to main: harness checks, then an install into a fresh rover checkout with
+all tests. `macos.yml` is started by hand, because GitHub never gave this repository a macOS machine: run the tests on the Mac itself.

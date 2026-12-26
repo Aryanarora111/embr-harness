@@ -52,8 +52,19 @@ class RoverConfig:
     drivetrain: DrivetrainSpec | None = None  # None: keep the body's bundled torque/speed
     chassis_mass_kg: float | None = None      # None: keep the body's bundled mass
     max_speed_cap_m_s: float | None = None    # operational cap below the drivetrain limit
+    software_torque_limit_nm: float | None = None  # controller current limit per wheel, below the hardware
+    inertial: dict[str, Any] | None = None    # {"com_m": [x, y, z], "inertia_kg_m2": [xx, yy, zz, xy, xz, yz]} of the
+    #                                           chassis (everything but the rollers) about its COM, body frame.
+    #                                           None: upstream's box at the body origin. Needs chassis_mass_kg.
+    wheel_drag_nm: float | None = None        # dry friction on each wheel axle: belt, bearings, gearbox, soft ground
+    friction_impratio: float | None = None    # firmer simulated grip (elliptic cone); None = upstream's contacts
+    independent_pods: bool = False            # each pod's motor takes its own speed (control/pods.py); False: as upstream
     notes: str = ""
     extra_overrides: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.inertial is not None and self.chassis_mass_kg is None:
+            raise ValueError("inertial needs chassis_mass_kg: a tensor means nothing without its mass")
 
     # ---- construction -------------------------------------------------------------------
     @classmethod
@@ -61,7 +72,11 @@ class RoverConfig:
         p = Path(name_or_path)
         if not p.suffix:
             p = PRESETS / f"{name_or_path}.json"
-        d = json.loads(p.read_text())
+        return cls.from_dict(json.loads(p.read_text()))
+
+    @classmethod
+    def from_dict(cls, d: dict[str, Any]) -> "RoverConfig":
+        d = dict(d)
         dt = d.pop("drivetrain", None)
         return cls(drivetrain=DrivetrainSpec(**dt) if dt else None, **d)
 
@@ -88,6 +103,8 @@ class RoverConfig:
         ov: dict[str, Any] = {}
         if self.drivetrain is not None:
             torque = self.drivetrain.wheel_torque_nm()
+            if self.software_torque_limit_nm is not None:
+                torque = min(torque, self.software_torque_limit_nm)
             vmax = self.drivetrain.wheel_speed_rad_s() * base.wheel_radius
             ov["max_wheel_torque"] = torque
             ov["max_vx"] = vmax

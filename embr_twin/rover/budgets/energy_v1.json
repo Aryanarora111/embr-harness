@@ -1,0 +1,33 @@
+{
+ "name": "energy_v1",
+ "status": "ESTIMATED",
+ "summary": "What the battery has to pay for while driving. None of it has been measured on EMBR.",
+ "turning_factor": {
+  "dist": "uniform",
+  "low": 1.1,
+  "high": 1.6,
+  "basis": "ASSUMED: extra work of skid turns and detours around obstacles, relative to driving straight",
+  "estimate_by": "motor current log on a real leg"
+ },
+ "motor_and_controller_efficiency": {
+  "dist": "uniform",
+  "low": 0.55,
+  "high": 0.85,
+  "basis": "ASSUMED: far below the rated load, so below the motor's peak efficiency",
+  "estimate_by": "battery power against torque x speed on the bench"
+ },
+ "electronics_w": {
+  "dist": "uniform",
+  "low": 20.0,
+  "high": 70.0,
+  "basis": "ASSUMED: computer, LiDAR, cameras, four controllers idling, radio",
+  "estimate_by": "battery current with the wheels stopped"
+ },
+ "moving_share": {
+  "dist": "uniform",
+  "low": 0.6,
+  "high": 0.95,
+  "basis": "ASSUMED: share of the time the rover is moving rather than looking, waiting or probing",
+  "estimate_by": "mission log"
+ }
+}

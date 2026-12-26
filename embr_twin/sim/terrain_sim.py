@@ -15,16 +15,20 @@ from embr_local_sim.model import RobotParams, WorldSpec
 from embr_local_sim.physics import Simulator
 from embr_local_sim.types import ROOT_BODY
 
+from embr_twin.control.drive_loop import DriveLoop
+from embr_twin.control.pods import PodController
 from embr_twin.geo.dem import Patch
 from embr_twin.rover.config import RoverConfig
+from embr_twin.sim.reset import StartReport, place, settle
 from embr_twin.sim.upstream_adapter import (ELEVATION_RANGE_M, HFIELD_NAME, TERRAIN_TEXTURE, TEXTURE_PX,
-                                           param_overrides)
+                                           param_overrides, rover_body)
 
 
 class TerrainSim:
     def __init__(self, patch: Patch, rover: RoverConfig | None = None, seed: int = 0, settle_s: float = 0.6,
                  objects_xml: str = "", heat: list[dict] | None = None,
-                 extra_overrides: dict | None = None) -> None:
+                 extra_overrides: dict | None = None, placement: str = "support",
+                 drive_loop: bool = True) -> None:
         """objects_xml: MJCF for obstacles (embr_twin.scene.mjcf.scene_xml). Objects are compiled
         into the model, so a new obstacle layout needs a new TerrainSim (about 0.1 s)."""
         self.rover = rover or RoverConfig()
@@ -34,17 +38,40 @@ class TerrainSim:
         world = WorldSpec(kind="flat", seed=seed, heat=list(heat or []),
                           extras={"hfield": {"n": self.n, "half_size": self.half}, "floor_half": self.half,
                                   "objects_xml": objects_xml})
-        with param_overrides({**self.rover.param_overrides(), **(extra_overrides or {})}):
+        with param_overrides({**self.rover.param_overrides(), **(extra_overrides or {})}), \
+                rover_body(self.rover.chassis_mass_kg, self.rover.inertial, self.rover.wheel_drag_nm,
+                        self.rover.friction_impratio):
             self.sim = Simulator(RobotParams(morphology=self.rover.morphology), world, seed=seed)
         self.params = self.sim.params
-        self.settle_s = settle_s
+        if self.rover.independent_pods:
+            self.sim.controller = PodController(params=self.sim.controller.params)
+        # Requests are limited to the rover's rated speed. The speed loop needs room above that in
+        # the inner (upstream) loop to build torque; the wheel torque limit is unchanged.
+        self.request_max_vx, self.request_max_wz = self.params.max_vx, self.params.max_wz
+        self.drive_loop = drive_loop
+        if drive_loop:
+            loop = DriveLoop(self.params)
+            self.params.max_vx = self.request_max_vx + loop.max_iv
+            self.params.max_wz = self.request_max_wz + loop.max_iw
+        self.settle_s, self.placement = settle_s, placement
+        self.start_report: StartReport | None = None
         self._hid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_HFIELD, HFIELD_NAME)
         self._gid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_GEOM, "floor")
         self._tid = mujoco.mj_name2id(self.sim.model, mujoco.mjtObj.mjOBJ_TEXTURE, TERRAIN_TEXTURE)
         self._rover_bodies = _subtree(self.sim.model, int(self.sim.model.body(ROOT_BODY).id))
+        m = self.sim.model
+        self._rover_geoms = {g for g in range(m.ngeom) if int(m.geom_bodyid[g]) in self._rover_bodies}
+        names = {g: mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, g) or "" for g in range(m.ngeom)}
+        self._obstacle_geoms = {g: name for g, name in names.items() if name.startswith("obs_")}
         self.patch: Patch | None = None
         self.on_patch_change = []  # callbacks (e.g. renderers re-uploading the heightfield)
         self.set_patch(patch)
+
+    def drive(self, vx: float, wz: float, counter: tuple[float, float] = (0.0, 0.0), source: str = "auto") -> None:
+        """One request to the wheels. `counter` (control/pods.py) needs a rover with independent pods."""
+        if self.rover.independent_pods:
+            self.sim.controller.counter = counter
+        self.sim.drive(vx, wz, source=source)
 
     def set_patch(self, patch: Patch) -> None:
         h = patch.heights_local
@@ -77,12 +104,14 @@ class TerrainSim:
     def texture_id(self) -> int:
         return self._tid
 
-    def reset(self, x: float = 0.0, y: float = 0.0, yaw: float = 0.0) -> None:
+    def reset(self, x: float = 0.0, y: float = 0.0, yaw: float = 0.0, on_tick=None) -> None:
         assert self.patch is not None
-        z = self.patch.height_local(x, y) + self.params.spawn_height() + 0.05
-        self.sim.reset({"x": x, "y": y, "z": z, "yaw": yaw})
+        rep = place(self, x, y, yaw, self.placement)
         if self.settle_s > 0:
-            self.sim.run_for(self.settle_s)
+            # legacy: the old fixed wait. support: wait until still, with a timeout.
+            settle(self, rep, self.settle_s if self.placement == "legacy" else max(3.0, self.settle_s),
+                   on_tick=on_tick)
+        self.start_report = rep
 
     def ground_z(self, x: float, y: float) -> float:
         """MuJoCo's own surface height under (x, y), by a ray against the heightfield only."""
@@ -101,16 +130,11 @@ class TerrainSim:
 
     def obstacle_contacts(self) -> list[str]:
         """Names of obstacles the rover body is touching right now."""
-        m, d = self.sim.model, self.sim.data
         hits = set()
-        for i in range(d.ncon):
-            c = d.contact[i]
-            n1 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom1)) or ""
-            n2 = mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_GEOM, int(c.geom2)) or ""
-            b1, b2 = int(m.geom_bodyid[c.geom1]), int(m.geom_bodyid[c.geom2])
-            for name, other_body in ((n1, b2), (n2, b1)):
-                if name.startswith("obs_") and other_body in self._rover_bodies:
-                    hits.add(name)
+        for a, b in self.sim.data.contact.geom.tolist():
+            for obstacle, other in ((a, b), (b, a)):
+                if other in self._rover_geoms and obstacle in self._obstacle_geoms:
+                    hits.add(self._obstacle_geoms[obstacle])
         return sorted(hits)
 
 

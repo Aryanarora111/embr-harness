@@ -1,0 +1,38 @@
+{
+  "replay_pose_max_err_m": 0.0,
+  "paired_comparison_ok": true,
+  "details": {
+    "replays": {
+      "live, with manual and e-stop": {
+        "ticks": 401.0,
+        "max_position_error_m": 0.0
+      },
+      "classical": {
+        "ticks": 1865.0,
+        "max_position_error_m": 0.0
+      },
+      "baseline": {
+        "ticks": 1732.0,
+        "max_position_error_m": 0.0
+      }
+    },
+    "live_sources": [
+      "autonomy",
+      "e-stop",
+      "manual"
+    ],
+    "diverged_at_s": 3.3000000000000003,
+    "max_separation_m": 1.0235919474616013,
+    "seed": 2000003
+  },
+  "provenance": {
+    "generated_by": "embr_twin.checks.api_metrics",
+    "commit": "fa69624f4239fac7db0b8dbfb90383c497c2598a",
+    "uncommitted_changes": false,
+    "python": "3.12.3",
+    "mujoco": "3.17.0",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "created_utc": "2026-12-24T21:55:09+00:00",
+    "note": "measured on a simulation with assumed parameters on this machine, which also ran other jobs; not a measurement of the physical rover"
+  }
+}

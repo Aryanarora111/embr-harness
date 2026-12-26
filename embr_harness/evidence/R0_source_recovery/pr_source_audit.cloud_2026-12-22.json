@@ -1,0 +1,62 @@
+{
+ "_note": "Cloud audit, 2026-12-22. Deliberately NOT named pr_source_audit.json: gate R0 needs the Mac checkout, which cannot be reached from here. Copying this file over that name would satisfy the check without doing the work.",
+ "generated": "2026-12-22",
+ "upstream_main_sha": "b5c751fd94420957d58d67257eaeb34b9c277340",
+ "pr_heads": {
+  "13": {
+   "sha": "0c8e78a5de9e1f7d1076626e6c37647675e74c6b",
+   "merge_base_with_main": "c5fce0674a00851ed9b76130896de994728c41a7",
+   "commits_ahead_of_main": 8,
+   "commits_behind_main": 2
+  },
+  "60": {
+   "sha": "a7f3bfe10d80a50a3556929bcdabba8e3d1a34b7",
+   "merge_base_with_main": "c5fce0674a00851ed9b76130896de994728c41a7",
+   "commits_ahead_of_main": 11,
+   "commits_behind_main": 2,
+   "note": "branch head; squash-merged to main as 937d23f891635420b4d92e122d964f1f3bac3244, which is why it still counts as ahead"
+  },
+  "84": {
+   "sha": "9a4d884abed0c181618c3fb4d888ce461da8845d",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 1,
+   "commits_behind_main": 0
+  },
+  "88": {
+   "sha": "96b38fe4913d18dd22230235c2d23bda9758ed5d",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 3,
+   "commits_behind_main": 0
+  },
+  "90": {
+   "sha": "cd55cbf90a0d5e104c97255979c80426a388bd3b",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 4,
+   "commits_behind_main": 0
+  },
+  "92": {
+   "sha": "e7d7c112b35aed297303c5e13a694de522f2f9ac",
+   "merge_base_with_main": "b5c751fd94420957d58d67257eaeb34b9c277340",
+   "commits_ahead_of_main": 16,
+   "commits_behind_main": 0
+  }
+ },
+ "local_checkout": {
+  "status": "UNKNOWN",
+  "why": "Aryan's Cursor checkout is on their Mac",
+  "validation_plan": "task R0-mac-source-audit-1"
+ },
+ "selected_baseline": {
+  "sha": "b5c751fd94420957d58d67257eaeb34b9c277340",
+  "path": "embr_autonomy/simulation/mujoco",
+  "why": "only merged source; the twin and all results use it unmodified",
+  "tests": {
+   "passed": 141,
+   "log": "cloud_baseline_pytest_2026-12-22.log"
+  }
+ },
+ "access_failures": [
+  "local Cursor checkout",
+  "audit evidence pack (evidence/, toolkit/, chapters 01-10, 12, 13) was not uploaded"
+ ]
+}

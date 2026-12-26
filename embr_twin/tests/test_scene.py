@@ -21,13 +21,15 @@ def test_every_prior_parameter_says_how_to_estimate_it():
         assert spec["status"] in {"ASSUMED", "MEASURED", "MIXED"}
         for group in ("terrain_error", "trees", "rocks"):
             for key, p in spec[group].items():
+                if key == "inventory":  # a data set with its own manifest, not a parameter
+                    continue
                 assert "dist" in p, (group, key)
                 if p["dist"] != "fixed" and group != "logs":
                     assert "basis" in p, (group, key)
 
 
 def test_sampling_is_reproducible_and_varies_by_seed(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     a = pr.sample(qr, np.random.default_rng(5))
     b = pr.sample(qr, np.random.default_rng(5))
     c = pr.sample(qr, np.random.default_rng(6))
@@ -37,7 +39,7 @@ def test_sampling_is_reproducible_and_varies_by_seed(qr):
 
 
 def test_truth_differs_from_belief_by_the_sampled_error(qr):
-    sc = ScenePrior.load().sample(qr, np.random.default_rng(1), objects=False)
+    sc = ScenePrior.load("quail_ridge_v0").sample(qr, np.random.default_rng(1), objects=False)
     err = sc.truth.heights_local - sc.belief.heights_local
     assert err.std() == pytest.approx(sc.params["terrain_sigma_m"], rel=0.25)
     assert abs(sc.truth.height_local(0, 0)) < 1e-9  # start stays at z = 0
@@ -53,7 +55,7 @@ def test_correlated_field_statistics():
 
 
 def test_objects_respect_clear_zones_and_spacing(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     goal = (15.0, 5.0)
     for s in range(5):
         sc = pr.sample(qr, np.random.default_rng(s), keep_clear=[goal])
@@ -67,7 +69,7 @@ def test_objects_respect_clear_zones_and_spacing(qr):
 
 
 def test_tree_density_tracks_the_prior(qr):
-    pr = ScenePrior.load()
+    pr = ScenePrior.load("quail_ridge_v0")
     ratios = []
     for s in range(30):
         sc = pr.sample(qr, np.random.default_rng(s), objects=True, terrain_error=False)
@@ -142,3 +144,39 @@ def test_env_runs_on_sampled_world_with_lidar_in_obs():
     assert np.all((lid > 0) & (lid <= 1.0 + 1e-6))
     # the heightmap comes from the belief DEM, not the true ground
     assert env.belief is not env._tsim.patch
+
+
+def _worlds(name, seed=5, sigma_deg=0.0):
+    d = DEM.load()
+    p = d.patch(*d.waypoint_EN("quail_ridge_est"), half_size=40.0, spacing=0.5)
+    return ScenePrior.load(name).sample(p, np.random.default_rng(seed), keep_clear=[(10.0, 5.0)])
+
+
+def test_v1_keeps_the_objects_of_v0_and_changes_only_their_support():
+    a, b = _worlds("quail_ridge_v0"), _worlds("quail_ridge_v1")
+    assert np.array_equal(a.truth.heights_local, b.truth.heights_local)
+    assert [(r.x, r.y, r.rx, r.mass) for r in a.rocks] == [(r.x, r.y, r.rx, r.mass) for r in b.rocks]
+    assert [(g.x, g.y, g.length, g.yaw) for g in a.logs] == [(g.x, g.y, g.length, g.yaw) for g in b.logs]
+    loose = [i for i, (r, q) in enumerate(zip(a.rocks, b.rocks)) if r.free and not q.free]
+    assert loose == [r["rock"] for r in b.reclassified] and not a.reclassified  # every change is on record
+    assert all(r["slope_deg"] >= 10.0 for r in b.reclassified)
+
+
+def test_v1_objects_rest_on_the_true_ground():
+    s = _worlds("quail_ridge_v1")
+    h = s.truth.height_local
+    assert s.logs and s.rocks
+    for g in s.logs:
+        gaps = [g.z0 + (g.z1 - g.z0) * (t + 0.5) - 0.6 * g.radius
+                - h(g.x + t * g.length * np.cos(g.yaw), g.y + t * g.length * np.sin(g.yaw)) for t in np.linspace(-0.5, 0.5, 9)]
+        assert min(gaps) == pytest.approx(0.0, abs=1e-6)  # touches, never sinks past its bedding
+    for r in s.rocks:
+        assert r.z - r.rz < h(r.x, r.y)  # the anchored height is always partly in the ground
+
+
+@needs_sim
+def test_visuals_match_physics_on_a_sampled_world():
+    """Drawn ground, trees, logs and rocks are where the physics has them, and nothing floats or is sunk."""
+    from embr_twin.checks.visual_physics import check_world
+
+    assert [k for k, ok in check_world(3)["checks"].items() if not ok] == []

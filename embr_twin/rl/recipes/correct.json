@@ -1,0 +1,10 @@
+{
+ "name": "correct",
+ "summary": "A network that corrects the classical planner instead of replacing it. Starts at the planner's score; a short trial that decides whether a long run is worth it.",
+ "study": "rover_readiness_v1",
+ "targets": "rover_readiness_v1",
+ "teach": {"rounds": 1, "episodes": 160, "correct": true},
+ "practice": {"seeds": 2, "timesteps": 200000, "n_envs": 2, "rollout": 4096, "learning_rate": 0.0001},
+ "cycles": 1,
+ "exam_draws": 8
+}

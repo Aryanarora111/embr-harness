@@ -1,0 +1,82 @@
+{
+  "id": "quail_ridge",
+  "aoi_id": "upper_cascades_quail_ridge",
+  "status": "ESTIMATED",
+  "status_note": "Not digitised from a licensed map; waypoints are uncertain by roughly 300 m. The box is generous so the true route lies inside it. Gate G_geo_aoi stays open until they come from a cited source.",
+  "bbox_wgs84": [
+    -119.41,
+    49.928,
+    -119.355,
+    49.957
+  ],
+  "crs": "EPSG:2955",
+  "crs_note": "NAD83(CSRS) / UTM zone 11N, knowledge/05_TERRAIN_NORMALIZATION.md",
+  "waypoints_wgs84": {
+    "ubco_campus_centre": [
+      -119.3956,
+      49.9398
+    ],
+    "upper_cascades_residence_est": [
+      -119.3925,
+      49.9408
+    ],
+    "quail_ridge_est": [
+      -119.372,
+      49.946
+    ]
+  },
+  "zones": {
+    "campus_to_quail_ridge": {
+      "polygon_wgs84": [
+        [
+          -119.40408,
+          49.94225
+        ],
+        [
+          -119.39127,
+          49.94252
+        ],
+        [
+          -119.39198,
+          49.95681
+        ],
+        [
+          -119.40479,
+          49.95654
+        ]
+      ],
+      "status": "ESTIMATED",
+      "basis": "Forest north of the campus and the ridge with golf courses and housing north-northwest of it, outlined on the 2018 lidar. UBC describes Quail Ridge as 'atop a ridge and surrounded by golf courses', a 25-minute walk along the forested Pine Trail (students.ok.ubc.ca neighbourhood overview; news.ok.ubc.ca 2009-10-21).",
+      "replaces": "the waypoint quail_ridge_est, which lies in flat fields about 1.7 km east of campus and does not fit those descriptions",
+      "bounds_EN": [
+        327510.0,
+        5534980.0,
+        328430.0,
+        5536570.0
+      ]
+    }
+  },
+  "objects": "quail_ridge_objects2018",
+  "routes": {
+    "pine_trail": {
+      "title": "Upper Cascades to Quail Ridge by Pine Trail",
+      "source": "overture_paths",
+      "from_wgs84": [
+        -119.40021663964473,
+        49.942530556645366
+      ],
+      "from_basis": "Upper Cascades J building centre, OpenStreetMap via Overture 2026-12-16.0",
+      "to_wgs84": [
+        -119.4005603,
+        49.9505119
+      ],
+      "to_basis": "South end of Country Club Drive, the first street in Quail Ridge that the trails reach (OpenStreetMap)"
+    }
+  },
+  "weather": {
+    "station": "CAN01123996",
+    "station_name": "KELOWNA UBCO, 456 m, on the campus",
+    "wet_mm": 1.0,
+    "wet_basis": "ASSUMED: a day with at least 1 mm of rain or melted snow leaves the trail wet"
+  }
+}
