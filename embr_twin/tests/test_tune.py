@@ -11,7 +11,7 @@ from embr_twin.rl import tune
 
 def test_every_tuned_setting_exists_and_starts_inside_its_limits():
     base = asdict(PlannerSettings())
-    assert set(tune.NAMES) == set(base) == set(tune.LIMITS)
+    assert set(tune.NAMES) == set(tune.LIMITS) == set(base) - {"shuttle_below"}
     for n in tune.NAMES:
         lo, hi = tune.LIMITS[n]
         assert lo <= base[n] - tune.STEP[n] and base[n] + tune.STEP[n] <= hi, n
@@ -60,3 +60,33 @@ def test_compare_counts_pairs():
 
 def test_the_planner_uses_its_settings():
     assert LocalPlanner().settings.clearance_m == 0.62
+
+
+def test_shuttle_turn_starts_only_after_both_sides_failed_and_stays_switchable():
+    from dataclasses import dataclass
+
+    @dataclass
+    class View:
+        t: float
+        odom_total_m: float = 0.0
+        yaw: float = 0.0
+        x: float = 0.0
+        y: float = 0.0
+        max_wz: float = 0.8
+        safety_reason: str | None = None
+
+    def drive(settings):
+        p, odo, asked = LocalPlanner(settings=settings), 0.0, []
+        for k in range(150):  # a rover that rolls but does not come round
+            vx, wz = p.turn(View(0.2 * k, odo), 1.0)
+            odo += abs(vx) * 0.05
+            asked.append((vx, wz))
+        return asked
+
+    assert all(vx == 0.0 for vx, _ in drive(PlannerSettings()))
+    asked = drive(replace(PlannerSettings(), shuttle_below=0.06))
+    first = next(k for k, a in enumerate(asked) if a[0] != 0.0)
+    before = {np.sign(wz) for _, wz in asked[:first]}
+    assert before == {1.0, -1.0} and asked[first][0] == 1.0  # forward first: only ground just driven may be reversed over
+    legs = [a[0] for a in asked[first:]]
+    assert {1.0, -1.0} == set(legs) and {wz for _, wz in asked[first:]} == {1.0}
