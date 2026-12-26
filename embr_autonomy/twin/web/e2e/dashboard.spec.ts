@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT = process.env.EMBR_E2E_OUT;
 const SCREENS = process.env.EMBR_SCREENS;
 const measured = (name: string, data: object) => OUT && writeFileSync(join(OUT, `m_${name}.json`), JSON.stringify(data));
 
-interface Probe { frames: () => number[]; calls: () => number; roverMatrix: () => number[] | null; terrainPosts: () => number | null }
-const probe = <T>(page: Page, id: string, f: 'frames' | 'calls' | 'roverMatrix' | 'terrainPosts') =>
+interface Probe { frames: () => number[]; calls: () => number; roverMatrix: () => number[] | null; trail: () => number[][]; terrainPosts: () => number | null }
+const probe = <T>(page: Page, id: string, f: 'frames' | 'calls' | 'trail' | 'roverMatrix' | 'terrainPosts') =>
   page.evaluate(([i, k]) => ((window as unknown as { __embr: Record<string, Probe> }).__embr[i] as unknown as Record<string, () => unknown>)[k](), [id, f] as const) as Promise<T>;
 
 type State = { t: number; seq: number; robot: { pos_enu: number[]; quat_wxyz: number[] }; supervisor: { estop: boolean; terminal: string | null }; control: { mode: string; source: string };
@@ -249,6 +249,102 @@ test('two recordings of one world play side by side and replay exactly', async (
   expect(Math.hypot(a[12] - b[12], a[14] - b[14])).toBeGreaterThan(0.5);
   await page.getByTestId('verify').click();
   await expect(page.getByTestId('verify-result')).toContainText('Exact', { timeout: 90_000 });
+});
+
+type Line = [number, number][];
+/** Distance from a point to a line of points. */
+const offLine = (p: number[], line: Line) => Math.min(...line.slice(1).map((b, i) => {
+  const a = line[i];
+  const d = [b[0] - a[0], b[1] - a[1]];
+  const t = Math.min(1, Math.max(0, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / Math.max(d[0] ** 2 + d[1] ** 2, 1e-12)));
+  return Math.hypot(a[0] + t * d[0] - p[0], a[1] + t * d[1] - p[1]);
+}));
+
+test('Pine Trail is drawn where the physics has it, and on the small map', async ({ page }) => {
+  const id = await begin(page, { scenario: 'quail-trail', mode: 'hold' });
+  const [trails, manifest, world, s] = await Promise.all(['/api/trails/quail_ridge', `/api/terrain/session-${id}/manifest`, `/api/sessions/${id}/world`, `/api/sessions/${id}/state`].map(async (u) => (await page.request.get(u)).json()));
+  const mapped: Line = trails.routes.find((r: { name: string }) => r.name === 'pine_trail').xy;
+  const { E0, N0 } = manifest.frame;
+  let drawn: number[][] = [];
+  await expect.poll(async () => (drawn = await probe<number[][]>(page, 'live', 'trail')).length).toBeGreaterThan(50);
+  const enu = drawn.map(([x, y, z]) => [x, -z, y]); // three.js to east, north, up, written out independently
+  expect(Math.max(...enu.map(([x, y]) => offLine([x + E0, y + N0], mapped)))).toBeLessThan(0.02);
+  // The scenario puts the start and the goal on the mapped trail: the rover and the drawn line have to agree about both.
+  const flat = enu.map(([x, y]) => [x, y] as [number, number]);
+  expect(offLine(s.robot.pos_enu, flat)).toBeLessThan(0.4);
+  expect(offLine(world.goal, flat)).toBeLessThan(0.3);
+  await expect(page.getByTestId('trail-credit')).toContainText('OpenStreetMap');
+  const here = page.getByTestId('minimap-rover');
+  expect(Math.abs(Number(await here.getAttribute('data-e')) - (s.robot.pos_enu[0] + E0))).toBeLessThan(0.1);
+  expect(Math.abs(Number(await here.getAttribute('data-n')) - (s.robot.pos_enu[1] + N0))).toBeLessThan(0.1);
+  await page.getByTestId('minimap-zoom').click();
+  await expect(page.getByTestId('minimap')).toContainText('20 m bar');
+  await page.getByTestId('layers').click();
+  await page.getByLabel('Pine Trail and other ways').uncheck();
+  await expect.poll(async () => (await probe<number[][]>(page, 'live', 'trail')).length).toBe(0);
+  await expect(page.getByTestId('trail-credit')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the ground can be coloured by slope and by forecast risk, with a legend', async ({ page }) => {
+  const id = await begin(page, { scenario: 'quail-trail', mode: 'hold' });
+  await page.getByTestId('layers').click();
+  await page.getByTestId('shade-slope').click();
+  const shown = Number(await page.getByTestId('slope-here').locator('[data-value]').getAttribute('data-value'));
+  // the same slope worked out here from the heights the physics has: one metre to each side of the rover
+  const m = await (await page.request.get(`/api/terrain/session-${id}/manifest`)).json();
+  const h = new Float32Array(new Uint8Array(await (await page.request.get(`/api/terrain/session-${id}/heights`)).body()).buffer);
+  const [x, y] = (await state(page.request, id)).robot.pos_enu;
+  const c = Math.round(x / m.grid.dx + (m.grid.ncol - 1) / 2);
+  const r = Math.round((m.grid.nrow - 1) / 2 - y / m.grid.dy);
+  const n = Math.round(1 / m.grid.dx);
+  const at = (i: number, j: number) => h[i * m.grid.ncol + j];
+  const run = 2 * n * m.grid.dx;
+  expect(Math.abs(shown - (Math.atan(Math.hypot(at(r, c + n) - at(r, c - n), at(r + n, c) - at(r - n, c)) / run) * 180) / Math.PI)).toBeLessThan(0.01);
+  await page.getByTestId('shade-risk').click();
+  await expect(page.getByTestId('risk-here')).toContainText('drives failed');
+  await expect(page.getByTestId('risk-legend')).toContainText('not the risk for the real rover');
+  expect(await strayNumbers(page)).toEqual([]);
+  expect(await badValues(page)).toEqual([]);
+  await page.getByTestId('shade-height').click();
+  await expect(page.getByTestId('risk-legend')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('the robot camera is marked unavailable', async ({ page }) => {
+  await begin(page, { mode: 'hold' });
+  await expect(page.getByTestId('camera')).toContainText('Unavailable');
+  await expect(page.getByTestId('camera').locator('.badge')).toHaveText('NO DATA');
+  expect(await page.getByTestId('camera').locator('img, canvas, video').count()).toBe(0);
+});
+
+test('a finished run can be downloaded', async ({ page }) => {
+  const { job_id } = await (await page.request.post('/api/replays', { data: { scenario: 'quail-drive', seed: 2000003, controller: 'classical' } })).json();
+  await expect.poll(async () => (await (await page.request.get(`/api/jobs/${job_id}`)).json()).state, { timeout: 90_000 }).toBe('done');
+  await page.goto('/#replay');
+  for (const [name, first] of [['all files', 'PK'], ['CSV', 't (s; SIM_STATE)'], ['JSON', '{"simulation_only":true']]) {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByTestId('download').first().getByRole('link', { name }).click()]);
+    const body = readFileSync(await d.path());
+    expect(body.subarray(0, first.length).toString('latin1')).toBe(first);
+    expect(d.suggestedFilename()).toMatch(/^quail-drive-.*\.(zip|csv|json)$/);
+  }
+});
+
+test('finished studies show where drives failed', async ({ page }) => {
+  await page.goto('/#forecast');
+  await page.getByTestId('study').filter({ hasText: 'trail v1' }).click();
+  const map = page.getByTestId('risk-map');
+  const risk = await (await page.request.get('/api/forecasts/quail_ridge_trail_v1/risk?scenario=nominal')).json();
+  await expect(map.locator('.cell')).toHaveCount(risk.cells.length);
+  const k = risk.cells.findIndex((c: { share: number | null }) => c.share !== null);
+  await map.locator('.cell').nth(k).focus();
+  await expect(page.getByTestId('risk-cell')).toContainText(`${risk.cells[k].failed} of ${risk.cells[k].drives} drives failed`);
+  await page.getByTestId('risk-map-scenario').selectOption('slippery');
+  const wet = await (await page.request.get('/api/forecasts/quail_ridge_trail_v1/risk?scenario=slippery')).json();
+  await expect(map.locator('.cell')).toHaveCount(wet.cells.length);
+  expect(await strayNumbers(page)).toEqual([]);
+  expect(await badValues(page)).toEqual([]);
+  expect(problems).toEqual([]);
 });
 
 test('frame times of the live view while a mission runs', async ({ page }) => {

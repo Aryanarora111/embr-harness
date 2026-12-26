@@ -2,14 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { get, loadTerrain, post, waitJob } from '../api/client';
 import type { Comparison, Job, Replay as ReplayData, ReplayBrief, RoverModel, Series, Terrain, World } from '../api/client';
 import { LineChart } from '../components/Chart';
+import { Download } from '../components/Download';
 import { Pause, Play } from '../components/Icons';
 import { EventList, EventTicks } from '../components/Timeline';
 import { Badge, Id, Num, Shared } from '../components/Value';
 import { num, sentence } from '../lib/format';
-import { AreaOutline, groundOf, INK, Marker, Path } from '../scene/Overlays';
+import { AreaOutline, groundOf, INK, Marker, Path, TrailLayer } from '../scene/Overlays';
 import { View } from '../scene/View';
 import type { PoseSource } from '../scene/View';
-import { useStore } from '../store';
+import { loadTrails, useStore } from '../store';
 import type { Camera } from '../store';
 import { metricLabel } from './Live';
 
@@ -43,7 +44,8 @@ function sample(s: Series, t: number): { pos: number[]; quat: number[]; k: numbe
 }
 
 function Side({ which, d, time, t, camera }: { which: 'A' | 'B'; d: Loaded; time: React.RefObject<number>; t: number; camera: Camera }) {
-  const { theme, layers } = useStore();
+  const { theme, layers, trails } = useStore();
+  useEffect(loadTrails, []);
   const ground = useMemo(() => groundOf(d.terrain), [d]);
   const source = useMemo<PoseSource>(() => ({ pose: () => sample(d.s, time.current), moved: () => [], subscribe: (f) => { clockSubs.add(f); return () => clockSubs.delete(f); } }), [d, time]);
   const trail = useMemo(() => (d.s.columns.px as number[]).map((x, i) => [x, d.s.columns.py[i]!, d.s.columns.pz[i]! + 0.02] as [number, number, number]).filter((_, i) => i % 3 === 0), [d]);
@@ -51,9 +53,10 @@ function Side({ which, d, time, t, camera }: { which: 'A' | 'B'; d: Loaded; time
   const from = { provenance: 'SENSOR', source: d.s.source } as const;
   return (
     <section className={`side-by s${which === 'A' ? 0 : 1}`} data-testid={`replay-${which}`}>
-      <header><h2><i className={which === 'A' ? 's0' : 's1'} />{which}: {sentence(d.r.controller)}</h2><Id>seed {d.r.seed}</Id><span className="pill" data-testid="recording-label">Recording</span>{d.r.result && <span className={d.r.result.success ? 'pill done' : 'pill failed'}>{sentence(d.r.result.success ? 'succeeded' : d.r.result.outcome)}</span>}</header>
+      <header><h2><i className={which === 'A' ? 's0' : 's1'} />{which}: {sentence(d.r.controller)}</h2><Id>seed {d.r.seed}</Id><span className="pill" data-testid="recording-label">Recording</span>{d.r.result && <span className={d.r.result.success ? 'pill done' : 'pill failed'}>{sentence(d.r.result.success ? 'succeeded' : d.r.result.outcome)}</span>}<Download id={d.r.id} /></header>
       <div className="view">
         <View id={`replay${which}`} label={`Recorded episode ${which}`} source={source} terrain={d.terrain} world={d.world} rover={d.rover} theme={theme} camera={camera} layers={layers} active={false}>
+          {trails && layers.trail && trails.crs === d.terrain.manifest.frame.crs && <TrailLayer routes={trails.routes} terrain={d.terrain} ground={ground} theme={theme} />}
           <Path points={trail} color={which === 'A' ? '#257de0' : '#f47230'} width={3} opacity={0.9} />
           {d.world.goal && <Marker x={d.world.goal[0]} y={d.world.goal[1]} r={0.35} ground={ground} color={INK[theme].goal} pin={1.1} />}
           {d.world.search_area && <AreaOutline area={d.world.search_area} ground={ground} theme={theme} />}

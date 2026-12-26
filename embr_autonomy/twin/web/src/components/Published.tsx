@@ -1,9 +1,10 @@
 import type { Envelope } from '../api/client';
 import { num, percent } from '../lib/format';
+import { RiskMap, RouteTable } from './SiteMaps';
 import { Badge, Id, Num } from './Value';
 
 export interface PublishedForecast {
-  name: string; title: string; controller: string; rover: string; prior: string; code: string; started: string; task: string; note: string;
+  name: string; title: string; controller: string; rover: string; prior: string; code: string; started: string; task: string; note: string; risk_default: string | null; has_routes: boolean;
   scenarios: { name: string; title: string; episodes: Envelope; success: Envelope; ci90: Envelope; collision: Envelope; got_stuck: Envelope; against_nominal: Envelope }[];
   drivers: { name: string; clear: boolean; difference: Envelope; ci90: Envelope }[];
 }
@@ -34,6 +35,8 @@ export function Published({ f }: { f: PublishedForecast }) {
       <table className="wide"><thead><tr><th>Scenario</th><th className="r" data-id>90% range</th><th className="r">Hits something</th><th className="r">Stuck at some point</th><th className="r">Against a dry day</th><th className="r">{f.task === 'mission' ? 'Missions' : 'Drives'}</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.name}><td data-id>{r.title}</td><td className="r"><Num e={r.ci90} as="percent" /></td><td className="r"><Num e={r.collision} as="percent" /></td>
           <td className="r"><Num e={r.got_stuck} as="percent" /></td><td className="r">{r.against_nominal.value === null ? '' : <Num e={r.against_nominal} as="percent" />}</td><td className="r"><Num e={r.episodes} /></td></tr>)}</tbody></table>
+      {f.has_routes && <RouteTable key={`r${f.name}`} f={f} />}
+      {f.risk_default && <RiskMap key={f.name} f={f} />}
       {f.drivers.length > 0 && <><h3>What moves the odds most</h3>
         <table className="wide"><thead><tr><th>From its low third to its high third</th><th className="r">Change in success</th><th className="r" data-id>90% range</th></tr></thead>
           <tbody>{f.drivers.map((d) => <tr key={d.name}><td>{d.name}</td><td className="r"><Num e={d.difference} as="percent" /></td><td className="r"><Num e={d.ci90} as="percent" /></td></tr>)}</tbody></table></>}

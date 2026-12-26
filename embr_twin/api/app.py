@@ -98,7 +98,7 @@ def _manifest(tid: str, h: np.ndarray, spacing: float, west: float, north: float
               url: str) -> dict:
     m = dem(dataset).manifest
     src = m["source"]
-    return {"id": tid, "version": 1, "provenance": "SOURCE", "source": f"terrain manifest {dataset}",
+    return {"id": tid, "version": 1, "provenance": "SOURCE", "source": f"terrain manifest {dataset}", "dataset": dataset,
             "frame": {"crs": m["grid"]["crs"], "vertical_datum": src.get("vertical_datum", "UNKNOWN"),
                       "E0": west + spacing * (h.shape[1] - 1) / 2, "N0": north - spacing * (h.shape[0] - 1) / 2, "H0": h0},
             "grid": {"west_center_E": west, "north_center_N": north, "dx": spacing, "dy": spacing, "nrow": h.shape[0], "ncol": h.shape[1],
@@ -179,6 +179,16 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
     def forecast_list() -> list[dict]:
         """Finished scenario forecasts (docs/forecasts), newest first."""
         return published.forecasts()
+
+    @app.get("/api/forecasts/{name}/risk")
+    def forecast_risk(name: str, scenario: str = "nominal") -> dict:
+        """Share of failed drives by place, in the terrain's own coordinates."""
+        return published.risk(name, scenario)
+
+    @app.get("/api/forecasts/{name}/routes")
+    def forecast_routes(name: str) -> dict:
+        """The routes of a route study next to each other."""
+        return published.routes(name)
 
     @app.get("/api/trails/{site}")
     def trails(site: str) -> dict:
@@ -432,6 +442,12 @@ def create_app(allow_origins: tuple[str, ...] = (), serve_web: bool = True) -> F
     @app.get("/api/replays/{rid}/series")
     def replay_series(rid: str, hz: float = Query(10.0, gt=0, le=50)) -> dict:
         return recording.series(rid, hz)
+
+    @app.get("/api/replays/{rid}/download")
+    def replay_download(rid: str, format: str = Query("zip", pattern="^(csv|json|zip)$")) -> Response:
+        """The whole recording as a file, at full rate, with the unit and origin of every column."""
+        body, media = recording.export(rid, format)
+        return Response(body, media_type=media, headers={"Content-Disposition": f'attachment; filename="{rid}.{format}"', "Cache-Control": "no-cache"})
 
     @app.get("/api/replays/{rid}/world")
     def replay_world(rid: str) -> dict:

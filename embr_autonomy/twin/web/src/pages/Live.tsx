@@ -1,16 +1,20 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Mode, Terrain } from '../api/client';
 import { Close, Layers as LayersIcon } from '../components/Icons';
 import { ControlPanel, EStopButton, MissionPanel, RobotPanel, SensorPanel } from '../components/Panels';
+import { Download } from '../components/Download';
+import { GroundLegend, useTint } from '../components/Ground';
+import { Minimap } from '../components/Minimap';
 import { Timeline } from '../components/Timeline';
 import { Badge, Id, Num, Shared } from '../components/Value';
 import { sentence } from '../lib/format';
-import { AreaOutline, CoverageLayer, EstimateLayer, groundOf, Marker, INK, RouteLayer, SensorRays, TagProjector, TrackLayer, TruthLayer } from '../scene/Overlays';
+import { AreaOutline, CoverageLayer, EstimateLayer, groundOf, Marker, INK, RouteLayer, SensorRays, TagProjector, TrackLayer, TrailLayer, TruthLayer } from '../scene/Overlays';
 import { high } from '../scene/quality';
 import { View } from '../scene/View';
 import type { PoseSource } from '../scene/View';
-import { go, useStore } from '../store';
-import type { Camera, Layer } from '../store';
+import { onPatch } from '../lib/geo';
+import { go, loadTrails, useStore } from '../store';
+import type { Camera, Layer, Shade } from '../store';
 import { listeners, live, setTruth, start } from '../stream';
 
 /** Between two messages the drawn pose is interpolated, one message behind, so motion looks even. */
@@ -35,11 +39,12 @@ const liveSource: PoseSource = {
   },
 };
 
-const LAYERS: [Layer, string][] = [['route', 'Planned route and goal'], ['tracks', 'Hot spots found'], ['coverage', 'Ground already seen'], ['estimate', 'Rover position estimate'],
+const LAYERS: [Layer, string][] = [['route', 'Planned route and goal'], ['trail', 'Pine Trail and other ways'], ['minimap', 'Small map'], ['tracks', 'Hot spots found'], ['coverage', 'Ground already seen'], ['estimate', 'Rover position estimate'],
   ['lidar', 'Lidar'], ['thermal', 'Thermal readings'], ['objects', 'Trees, rocks and logs'], ['contours', 'Contours and grid'], ['collision', 'Collision shapes']];
+const SHADES: [Shade, string][] = [['height', 'Height'], ['slope', 'Slope'], ['risk', 'Forecast risk']];
 
 function LayerMenu() {
-  const { layers, toggle } = useStore();
+  const { layers, toggle, shade, set } = useStore();
   const [open, setOpen] = useState(false);
   return (
     <div className="menu">
@@ -47,6 +52,7 @@ function LayerMenu() {
       {open && (
         <div className="pop">
           {LAYERS.map(([k, label]) => <label key={k}><input type="checkbox" checked={layers[k]} onChange={() => toggle(k)} />{label}</label>)}
+          <fieldset className="shades"><legend>Colour the ground by</legend><div className="seg">{SHADES.map(([k, label]) => <button type="button" key={k} className={shade === k ? 'on' : ''} aria-pressed={shade === k} onClick={() => set({ shade: k })} data-testid={`shade-${k}`}>{label}</button>)}</div></fieldset>
           <hr />
           <label className="truth"><input type="checkbox" checked={layers.truth} onChange={(e) => setTruth(e.target.checked)} data-testid="truth-toggle" />Ground truth (debug)</label>
           <p className="fine">The rover, terrain and objects are drawn where the simulation has them. Contour lines are <span data-id>0.25 m</span> apart, the grid <span data-id>10 m</span>.</p>
@@ -102,16 +108,21 @@ function Debrief() {
       <p data-id>{sentence(r.outcome)}{r.reason ? `: ${r.reason}` : ''}. {r.assisted ? 'A person drove part of it.' : 'No one took over.'}</p>
       <dl>{Object.entries(r.metrics).map(([k, e]) => <div key={k}><dt>{metricLabel(k)}</dt><dd><Num e={e} /></dd></div>)}</dl>
       <footer><span className="fine">Judged on simulator truth after the end <Badge of="COMPUTED" /></span>
+        {d.replay_id && <Download id={d.replay_id} />}
         <button onClick={() => { set({ focusReplay: d.replay_id }); go('replay'); }}>Open replay</button></footer>
     </aside>
   );
 }
 
 function LiveView({ terrain }: { terrain: Terrain }) {
-  const { state: s, world, rover, layers, camera, theme, coverage, truth, set } = useStore();
+  const { state: s, world, rover, layers, camera, theme, coverage, truth, set, shade, risk, trails } = useStore();
   const tagBox = useRef<HTMLDivElement>(null);
   const [home, recentre] = useState(0);
   const ground = useMemo(() => groundOf(terrain), [terrain]);
+  useEffect(loadTrails, []);
+  const { tint, steep } = useTint(terrain, shade, risk, theme);
+  const ways = trails && trails.crs === terrain.manifest.frame.crs && layers.trail ? trails : null;
+  const trailHere = useMemo(() => !!ways?.routes.some((r) => onPatch(r.xy, terrain.manifest.frame, terrain.manifest.grid).length), [ways, terrain]);
   const tags = useMemo(() => {
     if (!s) return [];
     const out: { key: string; at: [number, number, number]; cls: string; node: React.ReactNode }[] = [];
@@ -127,8 +138,9 @@ function LiveView({ terrain }: { terrain: Terrain }) {
   const moving = !!s && !s.control.paused && (s.control.mode !== 'hold' || Math.abs(s.robot.vel_body[0] ?? 0) > 0.01);
   return (
     <div className={truth ? 'view has-truth' : 'view'} data-testid="view">
-      <View id="live" label="Three-dimensional view of the rover on the terrain" source={liveSource} terrain={terrain} world={world} rover={rover} theme={theme} camera={camera} home={home} layers={layers} active={moving}
+      <View id="live" label="Three-dimensional view of the rover on the terrain" source={liveSource} terrain={terrain} world={world} rover={rover} theme={theme} camera={camera} home={home} layers={layers} active={moving} tint={tint}
         onRover={<SensorRays site={rover.sites.lidar} lidar={layers.lidar} thermal={layers.thermal} theme={theme} />}>
+        {ways && <TrailLayer routes={ways.routes} terrain={terrain} ground={ground} theme={theme} />}
         {world?.search_area && layers.coverage && <AreaOutline area={world.search_area} ground={ground} theme={theme} />}
         {coverage && layers.coverage && <CoverageLayer coverage={coverage} ground={ground} theme={theme} />}
         {world?.goal && layers.route && !s?.route.goal && <Marker x={world.goal[0]} y={world.goal[1]} r={0.35} ground={ground} color={INK[theme].goal} pin={1.1} />}
@@ -149,6 +161,11 @@ function LiveView({ terrain }: { terrain: Terrain }) {
         <div className="truthbar" data-testid="truth-banner"><strong>Ground truth (debug)</strong><span>Hidden from the rover</span>
           <span>Estimate off by <Shared v={truth.estimate_error_m} unit="m" from={truth} /></span><span>Ground friction <Shared v={truth.ground_friction} unit="1" digits={2} from={truth} /></span></div>
       )}
+      <div className="mapstack">
+        {layers.minimap && <Minimap terrain={terrain} world={world} s={s} />}
+        {ways && <p className="credit" data-id data-testid="trail-credit">{trailHere ? 'Pine Trail' : 'Pine Trail is not on this ground'} · {ways.attribution}, {ways.licence}</p>}
+      </div>
+      <GroundLegend terrain={terrain} steep={steep} />
       <Debrief />
     </div>
   );

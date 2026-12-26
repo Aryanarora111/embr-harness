@@ -17,7 +17,7 @@ export type Track = S['Track'];
 
 export interface Controller { name: Mode; label: string; available: boolean; reason: string | null; gate: string | null; gate_status: string | null }
 export interface Manifest {
-  id: string; provenance: Provenance; source: string;
+  id: string; provenance: Provenance; source: string; dataset: string;
   frame: { crs: string; vertical_datum: string; E0: number; N0: number; H0: number };
   grid: { west_center_E: number; north_center_N: number; dx: number; dy: number; nrow: number; ncol: number; row_order: 'north_up' };
   heights_file: string; heights_sha256: string; range_m: [number, number];
@@ -70,6 +70,13 @@ export interface Job { id: string; kind: string; state: string; message: string 
   result?: { exact: boolean; world_matches: boolean; ticks_compared: Envelope; ticks_recorded: Envelope; max_position_error: Envelope } }
 export interface RegistryEntry { id: string; value: Envelope; text: string | null; source_kind: string; confidence: string; calibration_status: string; uncertainty: string | null; note: string; used_by: string[] }
 export interface Registry { registry_id: string; calibration_state: string; parameters: RegistryEntry[] }
+
+export interface Route { name: string; title: string; status: string; alternative_to: string | null; length: Envelope; xy: [number, number][] }
+export interface Trails { site: string; crs: string; attribution: string; licence: string; provenance: Provenance; source: string; routes: Route[] }
+export interface RiskCell { E: number; N: number; drives: number; failed: number; places: number; share: number | null; ci90: [number, number] | null; mostly: string | null; slope_deg: number }
+export interface Risk { study: string; scenario: string; title: string; crs: string; provenance: Provenance; source: string; cell_m: number; min_drives: number; cells: RiskCell[]; note: string }
+export interface RouteWeather { weather: string; legs: Envelope; success: Envelope; ci90: Envelope; failures_per_km: Envelope; failures_ci90: Envelope; against_base: Envelope; against_base_ci90: Envelope; clear: boolean }
+export interface RouteComparison { study: string; note: string; routes: { route: string; title: string; length: Envelope; climb: Envelope; steepest: Envelope; weather: RouteWeather[] }[] }
 
 export class ApiError extends Error {
   status: number;

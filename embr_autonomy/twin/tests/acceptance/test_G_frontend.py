@@ -25,6 +25,11 @@ E2E = [
     "a scenario can be changed, saved and started",
     "a campaign shows counts, an interval and its conditions",
     "two recordings of one world play side by side and replay exactly",
+    "Pine Trail is drawn where the physics has it, and on the small map",
+    "the ground can be coloured by slope and by forecast risk, with a legend",
+    "the robot camera is marked unavailable",
+    "a finished run can be downloaded",
+    "finished studies show where drives failed",
     "frame times of the live view while a mission runs",
 ]
 

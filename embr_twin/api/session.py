@@ -380,6 +380,7 @@ class Session(SimRunner):
                 "distance_driven": S(e._odom_total, "m", "wheel encoders"),
                 "battery": unknown("%", "no battery model or measurement exists (registry: battery.capacity)"),
                 "motor_current": unknown("A", "no drive current model or measurement exists"),
+                "camera": env(None, "1", "UNAVAILABLE", "the simulated rover has no camera"),
                 "tilt_slow_limit": env(math.degrees(sup.slow_tilt_rad), "deg", "SOURCE", "safety supervisor: speed is cut above this tilt"),
                 "tilt_stop_limit": env(math.degrees(sup.stop_tilt_rad), "deg", "SOURCE", "safety supervisor: motion stops above this tilt"),
                 "obstacle_stop_range": env(sup.stop_range_m, "m", "SOURCE", "safety supervisor: forward drive is blocked inside this range"),
