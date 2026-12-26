@@ -5,6 +5,9 @@
 The judge matches every registered record to a true hot spot one to one within `MATCH_M`. A
 COMPLETE state is not believed: home is measured on the true pose and speed. A rejected repeat
 counts as genuine only if the spot it saw really is the one its record belongs to.
+
+A run that pressed against a tree, log or fixed rock for more than `LEANING_S` at a stretch is not a success, even when all
+its goals are met: on the real rover that is a stalled drive or a damaged part. `goals_met` keeps the two apart.
 """
 from __future__ import annotations
 
@@ -21,10 +24,11 @@ from embr_twin import defaults
 MATCH_M = 1.75  # half the scenario's minimum spacing, so a record can only belong to one spot
 HOME_M = 1.0
 STILL_M_S = 0.05
-LEANING_S = 10.0  # pressed against a tree, log or fixed rock longer than this is no longer a brush; reported beside success
+LEANING_S = 10.0  # pressed against a tree, log or fixed rock longer than this at a stretch is no longer a brush
 
 
-def adjudicate(hotspots: list[dict], report: dict, truth_end: dict, contact_steps: int, min_unique: int = 3) -> dict:
+def adjudicate(hotspots: list[dict], report: dict, truth_end: dict, contact_steps: int, min_unique: int = 3, *,
+               longest_contact_s: float) -> dict:
     recs, taken, pairs, false_pos, double = report["registered"], {}, {}, 0, 0
     for r in sorted(recs, key=lambda r: r["t"]):
         d = [math.hypot(h["x"] - r["x"], h["y"] - r["y"]) for h in hotspots]
@@ -45,13 +49,15 @@ def adjudicate(hotspots: list[dict], report: dict, truth_end: dict, contact_step
             false_merge += 1
     home = math.hypot(truth_end["x"] - truth_end["home_x"], truth_end["y"] - truth_end["home_y"])
     home_ok = report["state"] == "COMPLETE" and home <= HOME_M and abs(truth_end["speed"]) <= STILL_M_S
+    goals = home_ok and len(taken) >= min_unique and genuine >= 1 and not false_pos and not double if hotspots else home_ok and not recs
+    leaned = longest_contact_s > LEANING_S
     return {"hotspots": len(hotspots), "unique_hotspots": len(taken), "missed": len(hotspots) - len(taken),
             "missed_buried": sum(h["buried"] for i, h in enumerate(hotspots) if i not in taken),
             "false_registrations": false_pos, "double_registrations": double, "genuine_repeat_rejections": genuine,
             "false_merges": false_merge, "location_error_m": [round(v[1], 3) for v in pairs.values()],
             "home_reached": home_ok, "home_error_m": home, "coverage": report["coverage"],
             "state": report["state"], "reason": report["reason"], "contact_steps": contact_steps,
-            "success": bool(home_ok and len(taken) >= min_unique and genuine >= 1 and not false_pos and not double)}
+            "longest_contact_s": longest_contact_s, "leaned": leaned, "goals_met": bool(goals), "success": bool(goals and not leaned)}
 
 
 def run_one(seed: int, n_hotspots: int = 3, rover: str = defaults.ROVER, prior: str = defaults.PRIOR,
@@ -88,13 +94,11 @@ def run_one(seed: int, n_hotspots: int = 3, rover: str = defaults.ROVER, prior: 
     g = env._tsim.sim.snapshot()[0]
     end = {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": env._spawn[0], "home_y": env._spawn[1]}
     hs = [{"x": h.x, "y": h.y, "peak_c": h.peak_c, "sigma": h.sigma, "buried": h.buried} for h in env.scene.hotspots]
-    res = adjudicate(hs, rep, end, env._contact_steps, n_hotspots if n_hotspots < 3 else 3)
-    if n_hotspots == 0:
-        res["success"] = bool(res["home_reached"] and not rep["registered"])
+    res = adjudicate(hs, rep, end, env._contact_steps, n_hotspots if n_hotspots < 3 else 3,
+                     longest_contact_s=round(env._contact_longest * env.cfg.action_period_s, 1))
     out = {"seed": seed, "rover": rover, "prior": prior, "time_s": round(env.t, 1), "start": env.start.to_dict(),
            "path_length_m": env._path_len, "stuck": env._stuck, "recoveries": m.recoveries,
-           "contact_s": round(env._contact_steps * env.cfg.action_period_s, 1),
-           "longest_contact_s": round(env._contact_longest * env.cfg.action_period_s, 1), **res,
+           "contact_s": round(env._contact_steps * env.cfg.action_period_s, 1), **res,
            "scene": env.scene.summary(), "TRUTH_hotspots": hs, "report": rep}
     env.close()
     return out
@@ -118,13 +122,13 @@ def summarise(rows: list[dict]) -> dict:
             "double_registrations": tot("double_registrations"), "false_merges": tot("false_merges"),
             "median_time_s": float(np.median([r["time_s"] for r in rows])),
             "median_coverage": float(np.median([r["coverage"] for r in rows])),
-            "successes_leaning_on_an_obstacle": sum(r["success"] and r["longest_contact_s"] > LEANING_S for r in rows),
+            "goals_met_but_leaned_on_an_obstacle": sum(r["goals_met"] and r["leaned"] for r in rows),
             "longest_contact_s": max(r["longest_contact_s"] for r in rows),
             "worst_location_error_m": max((e for r in rows for e in r["location_error_m"]), default=None),
             "states": {s: sum(r["state"] == s for r in rows) for s in {r["state"] for r in rows}},
             "failures": [{"seed": r["seed"], "state": r["state"], "reason": r["reason"], "found": r["unique_hotspots"],
                           "repeats": r["genuine_repeat_rejections"], "missed_buried": r["missed_buried"],
-                          "coverage": round(r["coverage"], 2)} for r in rows if not r["success"]],
+                          "coverage": round(r["coverage"], 2), "goals_met": r["goals_met"], "longest_contact_s": r["longest_contact_s"]} for r in rows if not r["success"]],
             "note": "conditional on the simulator, its priors and this controller version"}
 
 

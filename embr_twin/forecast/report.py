@@ -20,7 +20,8 @@ NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_1
 
 ENDS = {"no_progress": "ran out of time without getting closer", "could_not_move": "never got 1 m away", "timeout": "ran out of time on the way",
         "slid_at_start": "slid before it could start", "left_patch": "left the simulated area", "tipped": "tipped over", "fault_stop": "stopped on a sensor fault", "battery_empty": "ran out of battery",
-        "not_home": "did not get home", "missed_hotspot": "missed a hot spot", "wrong_report": "reported a hot spot that is not there"}
+        "not_home": "did not get home", "missed_hotspot": "missed a hot spot", "wrong_report": "reported a hot spot that is not there",
+        "leaned": "met every goal, but pressed against an obstacle for more than 10 s"}
 
 
 def pct(q) -> str:
