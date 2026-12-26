@@ -42,4 +42,4 @@ about 1.3 hours a trip. A first, cruder count (4 min per leg) gave 15 helps in 4
    (ROADMAP.md A3b), not the position. Look at those first. Five came home but could not prove it; more remembered ground around home
    (a longer or a crossing departure) is the idea for them.
 2. The filter is sometimes too sure of itself while driving: up to 8 m of error at a reported 0.9 m, with GPS errors that last. It does not claim home then.
-3. Check the shuttle turn on this planner (ROADMAP.md B4b).
+3. The shuttle turn was checked on this planner and stays off (ROADMAP.md B4b).

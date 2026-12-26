@@ -16,7 +16,7 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
-2. ROADMAP.md B4b and B9 (just runs), then A2c and A3b.
+2. ROADMAP.md A3b (missions that run out of time on the way home), then A2c. B9 is just a run.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 
 ## Read before touching
