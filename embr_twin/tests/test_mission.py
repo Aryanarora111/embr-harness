@@ -260,9 +260,10 @@ def test_turning_goes_the_long_way_when_one_side_is_stuck():
 def test_caught_at_one_obstacle_turns_to_an_open_lane():
     """Position noise larger than the gap: after three tries at one spot, trust the live scan and drive round."""
     from embr_twin.autonomy.planner import DETOUR_AFTER, LocalPlanner
+    from embr_twin.geo.dem import Patch
 
     ang, p, yaw, odo = np.linspace(-1.05, 1.05, 21), LocalPlanner(), 0.0, 0.0
-    flat = SimpleNamespace(half_size=15.0, height_local=lambda x, y: 0.0)
+    flat = Patch(np.zeros((61, 61)), 0.5, 15.0, 0.0, 0.0, 0.0)
 
     def view(t):
         rel = np.abs(np.remainder(ang + yaw + np.pi, 2 * np.pi) - np.pi)
