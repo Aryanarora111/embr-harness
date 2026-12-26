@@ -23,6 +23,8 @@ from dataclasses import replace
 
 import numpy as np
 
+from embr_twin.mission.ground import GroundMemory
+
 SLIDE = (0.20, 0.05)  # m/s along and across the body at full turning effort
 SLIDE_SD = (0.10, 0.05)
 SLOPE_KNEE = 0.034  # rad; above this slope the slide speed stops growing
@@ -31,6 +33,32 @@ TURN_Q = 0.05  # m^2 per second of turning, per axis: what the slide model leave
 DRIVE_SD = 0.07  # m per square root of metre driven straight
 GATE = 4.0
 BIAS_TEST = 6.0  # innovations that keep pointing one way mean unmodelled motion
+
+
+FIX_TAU_S, FIX_TAU_FIXES = 60.0, 20.0  # how long a receiver's error lasts before it has been seen at work, and how many fixes that counts for
+LAGS = (1, 5, 20)  # fixes apart
+
+
+class FixQuality:
+    """How much one more fix is worth. Under trees a receiver is wrong the same way for minutes, so averaging does not
+    help as it would for independent errors. Two fixes a few seconds apart, minus the distance driven, show it: errors
+    that last cancel. The variance is raised so that a long average carries the information of a correlated error."""
+
+    def __init__(self) -> None:
+        self._log = collections.deque(maxlen=max(LAGS) + 1)
+        self._sum = {k: [FIX_TAU_FIXES * (1.0 - math.exp(-k / FIX_TAU_S)), FIX_TAU_FIXES] for k in LAGS}
+
+    def variance(self, fix, odom) -> float:
+        self._log.append((fix.t, fix.x - odom[0], fix.y - odom[1], fix.sigma_m))
+        corr = 0.0
+        for k in LAGS:
+            if len(self._log) > k:
+                a, b = self._log[-1 - k], self._log[-1]
+                self._sum[k][0] += ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) / (2.0 * (a[3] ** 2 + b[3] ** 2))
+                self._sum[k][1] += 1.0
+            corr = max(corr, max(0.0, 1.0 - self._sum[k][0] / self._sum[k][1]) ** (1.0 / k))
+        corr = min(corr, 0.998)
+        return fix.sigma_m ** 2 * (1.0 + corr) / (1.0 - corr)
 
 
 class Localizer:
@@ -46,6 +74,7 @@ class Localizer:
         self.odom_var = 0.0  # grows with dead reckoning, never shrinks: differences price a time span
         self._fix_t = v.gnss_fix.t if v.gnss_fix is not None else -math.inf
         self._streak, self._innov = 0, collections.deque(maxlen=8)
+        self.ground, self.quality, self._fix_var = GroundMemory(), FixQuality(), math.inf
 
     # ---- rover -----------------------------------------------------------------------------
     def update(self, v, wz: float):
@@ -60,6 +89,7 @@ class Localizer:
         if fix is not None and fix.t > self._fix_t:
             self._fix_t = fix.t
             self._correct(fix)
+        self._feel(v)
         return replace(v, x=float(self.s[0]), y=float(self.s[1]), pose_sigma_m=self.sigma_m,
                        odom_x=float(self.odom[0]), odom_y=float(self.odom[1]))
 
@@ -88,9 +118,10 @@ class Localizer:
         self.P[1, 1] += q
 
     def _correct(self, fix) -> None:
+        self._fix_var = self.quality.variance(fix, self.odom)
         H = np.zeros((2, len(self.s)))
         H[0, 0] = H[1, 1] = 1.0
-        z, r2 = np.array([fix.x, fix.y]) - self.s[:2], fix.sigma_m ** 2
+        z, r2 = np.array([fix.x, fix.y]) - self.s[:2], self._fix_var
         s2 = 0.5 * (self.P[0, 0] + self.P[1, 1]) + r2
         if z @ z > GATE ** 2 * s2:
             self._streak += 1
@@ -107,6 +138,27 @@ class Localizer:
                 self._innov.clear()
         self._fuse(H, z, r2)
 
+    def _feel(self, v) -> None:
+        """Every few metres, lay the slopes just felt over those felt before (ground.py)."""
+        if self.ground.feel(v, self.odom, self.odom_var):
+            self.recognise(v)
+
+    def recognise(self, v) -> None:
+        """Use the stretch just driven now, for instance on arrival, if it is long enough to say anything."""
+        if len(self.ground.new) < 5:
+            return
+        got = self.ground.locate(v.prior_map, self.odom, self.odom_var, self.s[:2], self.P[:2, :2])
+        if got is not None:
+            self._settle(*got)
+        self.ground.remember(v.prior_map, self.odom, self.odom_var, self.s[:2], self.sigma_m)
+
+    def _settle(self, xy, cov) -> None:
+        """The rover is now believed at `xy` with `cov`; everything correlated with it follows."""
+        K = np.linalg.solve(self.P[:2, :2], self.P[:2]).T
+        self.s = self.s + K @ (np.asarray(xy) - self.s[:2])
+        self.P = self.P - K @ (self.P[:2, :2] - cov) @ K.T
+        self.P = 0.5 * (self.P + self.P.T)
+
     def _open(self, d2: float) -> None:
         self.P[0, 0] += 0.5 * d2
         self.P[1, 1] += 0.5 * d2
@@ -117,6 +169,10 @@ class Localizer:
         self.s = self.s + K @ z
         self.P = self.P - K @ S @ K.T
         self.P = 0.5 * (self.P + self.P.T)
+
+    def time_to(self, sigma: float) -> float:
+        """Seconds of standing still until the fixes alone bring the position to `sigma`, at one fix a second."""
+        return max(0.0, self._fix_var * (1.0 / sigma ** 2 - 1.0 / self.sigma_m ** 2))
 
     @property
     def sigma_m(self) -> float:

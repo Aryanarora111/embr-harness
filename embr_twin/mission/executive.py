@@ -1,6 +1,6 @@
 """Search mission: look for heat, inspect it, register it once, come home.
 
-    PREFLIGHT -> SET_HOME -> SEARCH -> CONFIRM -> APPROACH -> INSPECT -> REGISTER -> STOW -> RESUME
+    PREFLIGHT -> SET_HOME -> DEPART -> SEARCH -> CONFIRM -> APPROACH -> INSPECT -> REGISTER -> STOW -> RESUME
                                 ^------------------------------------------------------------|
     SEARCH -> RETURN -> HOME_CHECK -> COMPLETE        any state -> FAULT or RETURN_FAILED (stopped)
 
@@ -35,6 +35,11 @@ NEW_SIGHTING_S = 15.0  # seeing a registered spot again within this time is the 
 LOOK_END_S = 1.5  # a look is over, and measured, this long after its last warm reading
 EDGE_M = 1.2
 PROBE_SIGMA = 0.35  # m, probe contact relative to the centre of the spot
+HOME_SIGMA = 0.32  # m, per axis: known this well, a rover 0.15 m from home has proved it
+HOME_TRACK_SIGMA = 0.35  # m: track known this well can lead home
+HOME_ROUNDS = 12
+HOME_STAND_S = 240.0  # stand and average if that settles it within this time
+DEPART_M = 3.0
 TERMINAL = ("COMPLETE", "FAULT", "RETURN_FAILED")
 
 
@@ -78,7 +83,7 @@ class SearchMission:
         self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
         self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
         self._legs, self._rechecks, self._last_call = [], 0, False
-        self._still_fixes: set[float] = set()
+        self._via: tuple[float, float] | None = None  # on the way home: the known track first
 
     # ---- bookkeeping -----------------------------------------------------------------------
     @property
@@ -301,7 +306,18 @@ class SearchMission:
         self.home = self.home or (v.x, v.y)
         for rec in self.registry.records.values():  # from before a restart
             self.loc.place(rec.track, (rec.x, rec.y), rec.sigma_m)
-        return self._go(v, "SEARCH", f"home at {self.home[0]:.2f}, {self.home[1]:.2f}")
+        self._depart_odo = v.odom_total_m
+        return self._go(v, "DEPART", f"home at {self.home[0]:.2f}, {self.home[1]:.2f}")
+
+    def _depart(self, v):
+        """First straight ahead a little. The position is still exact and a straight drive keeps it so, which gives the rover
+        a stretch of ground it can recognise when it comes back. A turn at the start would lose that."""
+        self.planner.cost_map(v)
+        left = DEPART_M - (v.odom_total_m - self._depart_odo)
+        near = math.hypot(self.home[0] - v.x, self.home[1] - v.y) < DEPART_M + 0.5
+        if left <= 0 or not near or v.t - self._entered > 5.0 * DEPART_M or not self.planner._lane_open(v, min(left, 0.6)):
+            return self._go(v, "SEARCH", f"{max(0.0, DEPART_M - left):.1f} m of known ground at home")
+        return 1.0, 0.0
 
     def _reserve_hit(self, v) -> bool:
         return self.order.time_budget_s - (v.t - self.t0) < self._return_time(v)
@@ -604,13 +620,23 @@ class SearchMission:
         return self._go(v, "SEARCH", "continue")
 
     def _return(self, v):
+        """Go home, the last metres along the track of the first departure where there is one: the rover recognises that
+        ground (ground.py) and so learns where it is, whatever the receiver says."""
         self._reconcile(v)
+        if self._via is None:
+            self._via = self.loc.ground.known_from(self.home, HOME_TRACK_SIGMA) or self.home
+        near = math.hypot(self.home[0] - v.x, self.home[1] - v.y) < 1.0 and self._home_rounds == 0 and v.pose_sigma_m < HOME_TRACK_SIGMA
+        if self._via != self.home and (near or math.hypot(self._via[0] - v.x, self._via[1] - v.y) < 0.6):
+            self._via = self.home
         self.planner.arrive_m = 0.3
-        cmd = self.planner.act(v, self.home)
+        cmd = self.planner.act(v, self._via)
         if self.planner.status == "arrived":
+            self.loc.recognise(v)
             return self._go(v, "HOME_CHECK", "at the home position")
         if self.planner.status != "no_route":
             self._routed_t = v.t
+        elif self._via != self.home:
+            self._via = self.home
         elif v.t - max(getattr(self, "_routed_t", 0.0), self._entered) > 30.0:
             return self._go(v, "RETURN_FAILED", "no route home; holding position")
         if v.t - self.t0 > self.order.time_budget_s + 300.0:
@@ -618,8 +644,8 @@ class SearchMission:
         return cmd
 
     def _home_check(self, v):
-        """Stand still until the averaged position either proves the rover is home or shows how far it is
-        off. How long that takes follows from the accuracy the receiver reports."""
+        """Stand still while more position fixes still help. Then the position either proves the rover is home, or shows how
+        far it is off, or stays doubtful: then go over the known ground around home once more."""
         if self._shift is not None:
             left = self._shift - (v.odom_x - self._shift_from[0]) * math.cos(v.yaw) - (v.odom_y - self._shift_from[1]) * math.sin(v.yaw)
             if left * self._shift > 0.0 and abs(left) > 0.05 and v.t - self._entered < 12.0 \
@@ -627,33 +653,27 @@ class SearchMission:
                 return math.copysign(0.5, left), 0.0
             self._shift = None
             return self._go(v, "HOME_CHECK", "straight correction done")
-        stopped = self._stopped(v, 2.0)
-        if self._still_since is None:
-            self._still_fixes = set()
-        elif v.gnss_fix is not None and v.gnss_fix.t > self._still_since:
-            self._still_fixes.add(v.gnss_fix.t)
-        if not stopped:
+        if not self._stopped(v, 2.0):
             return 0.0, 0.0
         dx, dy = self.home[0] - v.x, self.home[1] - v.y
-        # Do not lean on dead reckoning for the last claim: count only what this stand has averaged.
-        gap = math.hypot(dx, dy)
-        sig = max(v.pose_sigma_m, self._fix_sigma(v) / math.sqrt(max(1, len(self._still_fixes))))
+        gap, sig = math.hypot(dx, dy), v.pose_sigma_m
         if gap <= self.order.home_tolerance_m and gap + 2.6 * sig <= self.order.home_radius_m:
             self._reconcile(v)
             return self._go(v, "COMPLETE", f"{len(self.registry.records)} registered, {len(self.rejected)} repeats "
                                            f"rejected, {100 * self.coverage.fraction:.0f}% seen")
-        enough = max(5.0, min(90.0, (self._fix_sigma(v) / 0.2) ** 2))
-        if v.t - self._entered < enough and not (gap - 2.2 * sig > self.order.home_tolerance_m):
+        off = gap - 2.2 * sig > self.order.home_tolerance_m
+        if not off and self.loc.time_to(HOME_SIGMA) < HOME_STAND_S - (v.t - self._entered) or v.t - self._entered < 3.0:
             return 0.0, 0.0
-        if self._home_rounds >= 8:
-            return self._go(v, "RETURN_FAILED", f"cannot settle closer than {gap:.2f} m; holding position")
+        if v.t - self.t0 > self.order.time_budget_s + 200.0 or self._home_rounds >= HOME_ROUNDS:
+            return self._go(v, "RETURN_FAILED", f"{gap:.2f} m off, known to {sig:.2f} m; holding position")
         self._home_rounds += 1
         along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
-        if abs(side) < 0.4 and abs(along) < 2.0:  # no turn needed, and turning is what loses the position
-            self._go(v, "HOME_CHECK", f"{gap:.2f} m off after averaging; {along:+.2f} m straight")
+        if sig <= HOME_SIGMA and abs(side) < 0.4 and abs(along) < 2.0:  # no turn needed, and turning is what loses the position
+            self._go(v, "HOME_CHECK", f"{gap:.2f} m off; {along:+.2f} m straight")
             self._shift, self._shift_from = along, (v.odom_x, v.odom_y)
             return 0.0, 0.0
-        return self._go(v, "RETURN", f"{gap:.2f} m off after averaging")
+        self._via = None if sig > HOME_SIGMA else self.home
+        return self._go(v, "RETURN", f"{gap:.2f} m off, known to {sig:.2f} m")
 
     def report(self) -> dict:
         return {"mission_id": self.order.mission_id, "state": self.state, "reason": self.reason,

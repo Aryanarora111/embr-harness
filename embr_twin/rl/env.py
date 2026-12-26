@@ -203,7 +203,8 @@ class QuailRidgeNavEnv(gym.Env):
         self.start = self._tsim.start_report
         sig = (self.scene.sensor_noise.get("gnss_sigma_m") if self.scene is not None and self.scene.sensor_noise
                else None) or self.cfg.gnss_sigma_m
-        self.gnss = GnssReceiver(sig, rng=np.random.default_rng(int(self.np_random.integers(1 << 62))))
+        drift = self.scene.sensor_noise.get("gnss_drift_s", 0.0) if self.scene is not None else 0.0
+        self.gnss = GnssReceiver(sig, rng=np.random.default_rng(int(self.np_random.integers(1 << 62))), drift_s=drift)
         self.gnss.outage = not self.cfg.gnss
         self._sens = self._tsim.sim.snapshot()[1]
         self.gnss.start(self._sens.sim_time)

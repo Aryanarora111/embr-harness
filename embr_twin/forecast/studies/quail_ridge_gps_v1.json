@@ -1,0 +1,55 @@
+{
+ "name": "quail_ridge_gps_v1",
+ "extends": "quail_ridge_v1",
+ "summary": "As quail_ridge_v1, on the same rovers and places, for position errors: independent from fix to fix as in the other studies, and lasting for minutes as under real trees.",
+ "weather": {
+  "dry": "nominal",
+  "wet": "nominal"
+ },
+ "scenarios": {
+  "nominal": {
+   "title": "Dry day, typical ground"
+  },
+  "poor_gps": {
+   "title": "Poor GPS under trees",
+   "unknowns": {
+    "sensors.gnss_sigma_m": {
+     "dist": "uniform",
+     "low": 3.0,
+     "high": 6.0,
+     "basis": "ASSUMED: consumer receiver under dense canopy"
+    }
+   }
+  },
+  "drifting_gps": {
+   "title": "Normal GPS, errors last minutes",
+   "unknowns": {
+    "sensors.gnss_drift_s": {
+     "dist": "uniform",
+     "low": 60.0,
+     "high": 600.0,
+     "basis": "ASSUMED: multipath and canopy errors last minutes; averaging tens of fixes does not remove them (https://pmc.ncbi.nlm.nih.gov/articles/PMC10016660/)",
+     "estimate_by": "log the receiver standing still under the trees for an hour"
+    }
+   }
+  },
+  "poor_drifting_gps": {
+   "title": "Poor GPS, errors last minutes",
+   "unknowns": {
+    "sensors.gnss_sigma_m": {
+     "dist": "uniform",
+     "low": 3.0,
+     "high": 6.0,
+     "basis": "ASSUMED: consumer receiver under dense canopy"
+    },
+    "sensors.gnss_drift_s": {
+     "dist": "uniform",
+     "low": 60.0,
+     "high": 600.0,
+     "basis": "ASSUMED: multipath and canopy errors last minutes; averaging tens of fixes does not remove them (https://pmc.ncbi.nlm.nih.gov/articles/PMC10016660/)",
+     "estimate_by": "log the receiver standing still under the trees for an hour"
+    }
+   }
+  }
+ }
+}

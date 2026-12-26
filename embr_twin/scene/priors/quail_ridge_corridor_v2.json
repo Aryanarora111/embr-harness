@@ -211,6 +211,12 @@
    "high": 2.0,
    "basis": "ASSUMED: single-band GNSS on open slopes ~1-2 m; SBAS/RTK better. Canopy degradation not modelled.",
    "estimate_by": "log the rover's receiver at a surveyed point (static) and along the route"
+  },
+  "gnss_drift_s": {
+   "dist": "fixed",
+   "value": 0.0,
+   "basis": "0: errors of two fixes are independent, which is kinder than reality. A real receiver is wrong the same way for minutes; the study quail_ridge_gps_v1 has that",
+   "estimate_by": "log the receiver standing still under the trees for an hour"
   }
  },
  "rover": {
