@@ -5,9 +5,11 @@ import * as THREE from 'three';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import type { Coverage, DebugTruth, StateMessage, Terrain, Track } from '../api/client';
+import type { Coverage, DebugTruth, Route, StateMessage, Terrain, Track } from '../api/client';
 import { inferno, thermalScale } from '../lib/color';
 import { enuToThree, surfaceHeight } from '../lib/frame';
+import { onPatch } from '../lib/geo';
+import type { XY } from '../lib/geo';
 import type { Theme } from '../store';
 import { live } from '../stream';
 
@@ -20,7 +22,7 @@ export type Ground = (x: number, y: number, up?: number) => [number, number, num
 export const groundOf = (t: Terrain): Ground => (x, y, up = 0) => [x, y, surfaceHeight(t.heights, t.manifest.grid, x, y) + up];
 
 /** A polyline with a width in pixels. */
-export function Path({ points, color, width = 2, dashed = false, opacity = 1 }: { points: [number, number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number }) {
+export function Path({ points, color, width = 2, dashed = false, opacity = 1, name = '' }: { points: [number, number, number][]; color: string; width?: number; dashed?: boolean; opacity?: number; name?: string }) {
   const { size, invalidate } = useThree();
   const line = useMemo(() => new Line2(new LineGeometry(), new LineMaterial({ transparent: true })), []);
   useLayoutEffect(() => {
@@ -49,7 +51,7 @@ export function Path({ points, color, width = 2, dashed = false, opacity = 1 }: 
     line.geometry.dispose();
     line.material.dispose();
   }, [line]);
-  return <primitive object={line} />;
+  return <primitive object={line} name={name} />;
 }
 
 function drape(g: Ground, pts: [number, number][], up: number, every = 0.4): [number, number, number][] {
@@ -162,6 +164,24 @@ export function Marker({ x, y, r, ground, color, width = 2.4, pin = 0, dashed = 
     <>
       <Path points={ring} color={color} width={width} dashed={dashed} />
       {pin > 0 && <Path points={post} color={color} width={width} />}
+    </>
+  );
+}
+
+const TRAIL_UP = 0.09; // drawn this far above the ground, so the ground does not cover it
+
+/** Mapped ways, draped on the ground. Same local frame as the rover pose: map coordinates minus the patch centre. */
+export function TrailLayer({ routes, terrain, ground, theme }: { routes: Route[]; terrain: Terrain; ground: Ground; theme: Theme }) {
+  const runs = useMemo(() => routes.flatMap((r) => onPatch(r.xy, terrain.manifest.frame, terrain.manifest.grid).map((run, i) => ({ key: `${r.name}${i}`, main: !r.alternative_to, pts: drape(ground, run as XY[], TRAIL_UP), under: drape(ground, run as XY[], 0.03) }))), [routes, terrain, ground]);
+  const casing = theme === 'dark' ? '#10151b' : '#ffffff';
+  return (
+    <>
+      {runs.map((r) => (
+        <group key={r.key}>
+          <Path points={r.under} color={casing} width={r.main ? 7 : 5} opacity={0.75} />
+          <Path points={r.pts} color={theme === 'dark' ? '#ff7a3d' : '#d9480f'} width={r.main ? 3.6 : 2} name={r.main ? 'trail' : 'alternative'} />
+        </group>
+      ))}
     </>
   );
 }

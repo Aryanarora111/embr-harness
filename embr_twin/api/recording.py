@@ -6,11 +6,14 @@ from a recording; the recorded poses are only compared with the new ones.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import json
 import math
 import re
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,6 +28,17 @@ SOURCE = {STEP_AUTO: "auto", STEP_MANUAL: "manual", STEP_HOLD: "hold"}
 KIND_NAMES = ("autonomy", "manual", "hold", "parked", "e-stop")
 COLUMNS = ("t", "kind", "vx", "wz", "px", "py", "pz", "qw", "qx", "qy", "qz", "ex", "ey", "eyaw", "sigma", "speed",
            "roll", "pitch", "thermal_max", "lidar_min")
+# Unit and origin of each column, for people who take a recording elsewhere.
+COLUMN_INFO = {
+    "t": ("s", "SIM_STATE", "simulation clock"), "kind": ("", "COMPUTED", "who had the wheel: " + ", ".join(KIND_NAMES)),
+    "vx": ("m/s", "COMPUTED", "requested forward speed"), "wz": ("rad/s", "COMPUTED", "requested turn rate"),
+    **{k: ("m", "SIM_STATE", f"true position, {w} of the start point of the patch") for k, w in (("px", "east"), ("py", "north"), ("pz", "above"))},
+    **{k: ("1", "SIM_STATE", "true attitude, quaternion w x y z, body to east-north-up") for k in ("qw", "qx", "qy", "qz")},
+    "ex": ("m", "COMPUTED", "position estimate, east"), "ey": ("m", "COMPUTED", "position estimate, north"), "eyaw": ("rad", "COMPUTED", "heading estimate, from east, counter-clockwise"),
+    "sigma": ("m", "COMPUTED", "how sure the position estimate is"), "speed": ("m/s", "SENSOR", "wheel encoders"),
+    "roll": ("rad", "SIM_STATE", "true roll"), "pitch": ("rad", "SIM_STATE", "true pitch"),
+    "thermal_max": ("degC", "SENSOR", "hottest thermal reading"), "lidar_min": ("m", "SENSOR", "nearest lidar return; empty without a valid scan"),
+}
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{3,80}$")
 
 
@@ -157,6 +171,48 @@ def series(rid: str, hz: float = 10.0) -> dict:
     cols = {c: [float(v) if math.isfinite(v) else None for v in a[idx, i]] for i, c in enumerate(COLUMNS)}
     cols["kind"] = [KIND_NAMES[int(v)] for v in a[idx, 1]]
     return {"replay_id": rid, "provenance": "SIM_STATE", "source": f"run:{rid}", "columns": cols}
+
+
+def _csv(header: list[str], rows) -> str:
+    f = io.StringIO()
+    w = csv.writer(f, lineterminator="\n")
+    w.writerow(header)
+    w.writerows(rows)
+    return f.getvalue()
+
+
+def export(rid: str, fmt: str) -> tuple[bytes, str]:
+    """A recording for use outside the dashboard. Nothing is resampled or rounded; unknown stays empty (CSV) or null (JSON)."""
+    d, meta, a = replay_path(rid), load_meta(rid), load_rows(rid)
+
+    def plain(c, v):
+        return KIND_NAMES[int(v)] if c == "kind" else float(v) if math.isfinite(v) else None
+
+    table = [[plain(c, v) for c, v in zip(COLUMNS, row)] for row in a]
+    series_csv = _csv([f"{c} ({'; '.join(q for q in COLUMN_INFO[c][:2] if q)})" for c in COLUMNS], table)
+    if fmt == "csv":
+        return series_csv.encode(), "text/csv; charset=utf-8"
+    columns = {c: dict(zip(("unit", "provenance", "meaning"), COLUMN_INFO[c])) for c in COLUMNS}
+    world = json.loads((d / "world.json").read_text())
+    if fmt == "json":
+        body = {"simulation_only": True, "meta": meta, "columns": columns, "rows": table, "world": world}
+        return json.dumps(body, allow_nan=False, separators=(",", ":")).encode(), "application/json"
+    result = meta.get("result") or {}
+    metrics = result.get("metrics", {})
+    head = [[k, result.get(k, ""), "", "COMPUTED", "judged on simulator truth after the end"] for k in ("outcome", "success", "assisted", "reason") if k in result]
+    f = io.BytesIO()
+    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("series.csv", series_csv)
+        z.writestr("columns.csv", _csv(["column", "unit", "provenance", "meaning"], [[c, *COLUMN_INFO[c]] for c in COLUMNS]))
+        z.writestr("result.csv", _csv(["name", "value", "unit", "provenance", "source"],
+                                      head + [[k, "" if e["value"] is None else e["value"], e["unit"], e["provenance"], e["source"]] for k, e in metrics.items()]))
+        z.writestr("README.txt", f"EMBR recording {rid}\nSimulation only: no real rover drove this.\n\n"
+                   "series.csv    one row per control tick; the header gives unit and origin\ncolumns.csv   what each column means\nresult.csv    how the run was judged\n"
+                   "meta.json     scenario, seed, controller, code commit, events\nworld.json    ground position, trees, rocks, logs\nepisode.npz   the same rows and the ground heights, for exact replay\n\n"
+                   "Origins: SIM_STATE is the simulator's own state, which a real rover could not know; SENSOR is a simulated sensor; COMPUTED is calculated.\n")
+        for name in ("meta.json", "world.json", "episode.npz"):
+            z.write(d / name, name)
+    return f.getvalue(), "application/zip"
 
 
 def compare(a: str, b: str, threshold_m: float = 0.25) -> dict:

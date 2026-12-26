@@ -9,11 +9,12 @@ import { Forecast } from './pages/Forecast';
 import { Lab } from './pages/Lab';
 import { Live } from './pages/Live';
 import { Replay } from './pages/Replay';
+import { TrailDrive } from './pages/TrailDrive';
 import { go, useStore } from './store';
 import type { Tab } from './store';
 import { attach, bindKeyboard, setMode, stop } from './stream';
 
-const TAB_NAMES: [Tab, string][] = [['live', 'Live'], ['lab', 'Scenario Lab'], ['forecast', 'Forecast'], ['replay', 'Replay & Compare'], ['data', 'Data']];
+const TAB_NAMES: [Tab, string][] = [['live', 'Live'], ['lab', 'Scenario Lab'], ['forecast', 'Forecast'], ['trail', 'Trail drive'], ['replay', 'Replay & Compare'], ['data', 'Data']];
 
 function Help({ onClose }: { onClose: () => void }) {
   return (
@@ -114,6 +115,7 @@ export function App() {
       {tab === 'live' && <Live />}
       {tab === 'lab' && <Lab />}
       {tab === 'forecast' && <Forecast />}
+      {tab === 'trail' && <TrailDrive />}
       {tab === 'replay' && <Replay />}
       {tab === 'data' && <Data />}
       <Footer />

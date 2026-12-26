@@ -73,3 +73,27 @@ def test_shipped_route_lies_on_the_terrain_and_uses_pine_trail():
     z = np.array([dem.height(e, n) for e, n in xy])
     assert np.isfinite(z).all() and 900 < length(xy) < 1600
     assert p.nearest(*xy[len(xy) // 2])[0] < 0.1
+
+
+def test_alternatives_join_the_same_ends_and_lie_elsewhere():
+    from embr_twin.geo.alternatives import APART_SHARE, LONGER, alternatives, apart
+
+    p = Paths.load()
+    base, found = p.route("pine_trail"), alternatives(p, "pine_trail")
+    assert found
+    for r in found:
+        xy = np.array(r["xy"])
+        assert np.linalg.norm(xy[0] - base[0]) < 0.1 and np.linalg.norm(xy[-1] - base[-1]) < 0.1
+        assert apart(xy, base) >= APART_SHARE and length(xy) <= LONGER * length(base)
+    # the shipped file holds what the method finds, and says it is derived
+    shipped = [r for r in p.spec["routes"].values() if r.get("alternative_to") == "pine_trail"]
+    assert [r["xy"] for r in shipped] == [r["xy"] for r in found] and all(r["status"] == "COMPUTED" for r in shipped)
+
+
+def test_route_study_tries_every_route_on_the_same_rovers():
+    from embr_twin.forecast.study import Study
+
+    s = Study.load("quail_ridge_routes_v1")
+    assert {s.leg(k)["route"] for k in s.scenarios} == set(Paths.load().routes)
+    a, b = (s.draw(f"{r}.dry", 3)["unknowns"] for r in ("pine_trail", "pine_trail_alternative_1"))
+    assert a == b

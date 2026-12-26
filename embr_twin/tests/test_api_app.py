@@ -86,3 +86,39 @@ def test_state_is_json_without_nan():
     assert m["values"]["battery"]["value"] is None
     assert math.isfinite(m["values"]["speed"]["value"])
     s.env.close()
+
+
+def test_a_recording_leaves_whole_and_labelled(tmp_path, monkeypatch):
+    import csv
+    import io
+    import zipfile
+
+    from embr_twin.api import recording
+    from embr_twin.api.envelope import PROVENANCE
+    from embr_twin.api.session import Session
+
+    monkeypatch.setenv("EMBR_RUNS_DIR", str(tmp_path))
+    s = Session(_scenario(), 5, "classical", live=False)
+    for _ in range(60):
+        s.tick()
+    rid, rows = s.save_replay(), s.rec.array()
+    s.env.close()
+    body, _ = recording.export(rid, "csv")
+    head, *lines = csv.reader(io.StringIO(body.decode()))
+    assert len(lines) == len(rows) and len(head) == len(recording.COLUMNS) and all(any(p in h for p in PROVENANCE) for h in head)
+    assert [float(q[4]) for q in lines] == rows[:, 4].tolist()  # nothing rounded
+    d = json.loads(recording.export(rid, "json")[0])
+    assert len(d["rows"]) == len(rows) and set(d["columns"]) == set(recording.COLUMNS) and d["meta"]["seed"] == 5
+    z = zipfile.ZipFile(io.BytesIO(recording.export(rid, "zip")[0]))
+    assert {"series.csv", "columns.csv", "result.csv", "meta.json", "world.json", "episode.npz", "README.txt"} == set(z.namelist())
+    with pytest.raises(KeyError):
+        recording.export("../../etc", "zip")
+
+
+def test_there_is_no_camera_reading():
+    from embr_twin.api.session import Session
+
+    s = Session(_scenario(), 5, "hold", live=False)
+    e = s.state_message()["values"]["camera"]
+    s.env.close()
+    assert e["value"] is None and e["provenance"] == "UNAVAILABLE"
