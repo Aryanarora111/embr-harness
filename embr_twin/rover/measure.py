@@ -63,6 +63,7 @@ POSSIBLE = {
     "gear_ratio": (1.0, 500.0), "motor_torque_nm": (0.01, 20.0), "motor_speed_rad_s": (10.0, 5000.0),
     "ground_friction": (0.05, 1.5), "gnss_sigma_m": (0.005, 30.0),
 }
+PART_FACTOR = 4.0  # a weighed part this many times above its highest estimate is taken for a wrong unit or a wrong part
 SINGLE = {*DRIVE, "speed_cap_m_s"}  # used as one number; a range for them is not modelled
 
 
@@ -167,7 +168,7 @@ def build(m: dict, name: str) -> dict:
                 summary=f"{old.name} with the measured values of the physical rover put in; the rest is still estimated.",
                 status="PARTLY MEASURED")
     got = {k: (v, u) for g, k, v, u in given if g != "parts"}
-    parts = {p["name"]: p for p in spec["parts"]}
+    parts, was = {p["name"]: p for p in spec["parts"]}, _estimates(old)
     for g, k, v, u in given:
         if g == "parts":
             if k not in parts:
@@ -178,6 +179,10 @@ def build(m: dict, name: str) -> dict:
         weighed = sum((v - u) * len(parts[k]["at_m"]) for g, k, v, u in given if g == "parts")
         if weighed > sum(got["mass_kg"]):
             raise ValueError(f"the weighed parts alone are {weighed:.3g} kg, more than the whole rover ({got['mass_kg'][0]:g} kg)")
+    for g, k, v, _ in given:
+        top = was[f"part_{k}_kg"][2] / len(parts[k]["at_m"]) if g == "parts" else math.inf
+        if v > PART_FACTOR * top + 1.0:
+            raise ValueError(f"one {k} of {v:g} kg is far above its estimate (at most {top:.2g} kg): check the unit and the part")
     d = spec["drivetrain"]
     for k in DRIVE:
         if k in got:
@@ -214,7 +219,7 @@ def build(m: dict, name: str) -> dict:
     files = {BUDGETS / f"{name}.json": spec, PRESETS / f"{name}.json": preset}
     after = _estimates(new)
     files.update(_followers(root, name, after, got, basis))
-    return {"files": files, "report": _report(given, _estimates(old), practised(), spec), "after": after,
+    return {"files": files, "report": _report(given, was, practised(), spec), "after": after,
             "missing": [f"rover.{k}" for k in ROVER if k not in got] + [f"world.{k}" for k in WORLD if k not in got]}
 
 

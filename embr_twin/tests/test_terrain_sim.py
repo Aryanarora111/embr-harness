@@ -110,6 +110,7 @@ def test_r5_climb_descent_cross_slope_and_traction():
     assert abs(runs["cross_slope_10deg"]["lateral_m"]) < 0.5 and runs["cross_slope_10deg"]["max_tilt_rad"] < 0.3
     # ground friction 0.12 < tan(10 deg): the rover cannot hold the slope and slides back
     assert runs["climb_10deg_low_traction"]["forward_m"] < 0.0
+    assert runs["climb_10deg_low_traction"]["max_tilt_rad"] < 0.5  # still on the ramp, not over its end
     assert all(r["finite"] for r in runs.values())
 
 

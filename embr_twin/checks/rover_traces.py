@@ -67,7 +67,7 @@ def collect(rover: RoverConfig) -> dict:
     R["descend_10deg"] = _run(up, math.pi, [(v, 0.0, 10.0)])
     R["cross_slope_10deg"] = _run(up, math.pi / 2, [(v, 0.0, 10.0)])
     slick = TerrainSim(ramp(10.0, "x"), rover=rover, extra_overrides={"floor_friction": (0.12, 0.005, 0.0001)})
-    R["climb_10deg_low_traction"] = _run(slick, 0.0, [(v, 0.0, 10.0)])
+    R["climb_10deg_low_traction"] = _run(slick, 0.0, [(v, 0.0, 4.0)])  # longer, and it slides off the end of the ramp
     d = DEM.load()
     qr = TerrainSim(d.patch(*d.waypoint_EN("quail_ridge_est")), rover=rover)
     R["quail_ridge_forward"] = _run(qr, 0.0, [(v, 0.0, 10.0)])

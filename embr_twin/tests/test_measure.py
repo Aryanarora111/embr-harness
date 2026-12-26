@@ -81,7 +81,8 @@ def test_the_report_says_what_training_covers(sheet):
                                         ({"rover__battery_wh": (0.4, 0.0)}, "check the unit"), ({"world__ground_friction": (300.0, 1.0)}, "check the unit"),
                                         ({"rover__speed_cap_m_s": (500.0, 0.0)}, "check the unit"), ({"drive__gear_ratio": (0.01, 0.0)}, "check the unit"),
                                         ({"drive__motor_torque_nm": (500.0, 0.0)}, "check the unit"), ({"rover__mass_kg": ("50", 1.0)}, "without quotes"),
-                                        ({"rover__mass_kg": (50.0, 0.5), "parts__battery_cells": (60.0, 0.1)}, "more than the whole rover")])
+                                        ({"rover__mass_kg": (50.0, 0.5), "parts__battery_cells": (60.0, 0.1)}, "more than the whole rover"),
+                                        ({"parts__base_plate": (200.0, 1.0)}, "far above its estimate")])
 def test_a_wrong_sheet_is_refused(sheet, values, why):
     with pytest.raises(ValueError, match=why):
         measure.build(_fill(sheet, **values), "t_5")
