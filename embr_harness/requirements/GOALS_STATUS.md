@@ -50,7 +50,7 @@ Checked against the V4 kit, the PR recovery plan and the V5 briefs. "Run" means 
 | demo_release | PARTIAL | `run_demo.sh` starts it from a clean checkout and `--smoke` checks it. No release tag. |
 | ppo_flat | BUILT, not signed | Three PPO trainings on flat ground (`embr_twin/policies/ppo_flat_seed0` to `2`), each 40 of 40 development drives; the acceptance test passes in the cloud. Real terrain is a later goal and still open. |
 | ppo_curriculum | PARTIAL | Practice covers 11 scenarios of `rover_readiness_v1` and repeats failed worlds; scored per scenario by `rl/exam.py`. Needs the long run. |
-| sac | PARTIAL | `rl/train.py --algo sac` trains and resumes (smoke in CI); not part of the pipeline, no long run. |
+| sac | BUILT, not signed | Three SAC trainings on the same flat task (`embr_twin/policies/sac_flat_seed0` to `2`): 40, 39 and 40 of 40; the acceptance test passes in the cloud. |
 | hybrid | BUILT (untrained) | `rl/hybrid.py` `HybridDriver`: learned driver with planner takeover near obstacles, at the goal and after a stall; needs a trained policy. |
 | corridor_drive | PARTIAL | `eval/corridor.py` drives all 1.2 km in joined legs and counts helps. The dashboard plays a trip back ("Trail drive"). Rocks and memory start afresh at each leg. |
 | mission_learned | NOT BUILT | Depends on mission_classical + trained policy. |
