@@ -49,3 +49,39 @@ def test_a_start_that_slides_or_is_obstructed_is_refused():
     env.reset(seed=1)
     env.start.status = "sliding"
     assert env.step([1.0, 0.0])[4]["outcome"] == "invalid_start"  # kept as a failed attempt, not dropped
+
+
+def test_a_rover_on_its_belly_is_put_down_again():
+    from embr_twin.sim.reset import MAX_BELLY_SHARE, StartReport, put_down
+
+    def ground(shares):
+        tried = []
+
+        def reset(x, y):
+            tried.append((round(x, 6), round(y, 6)))
+            return StartReport("support", "settled", belly_share=shares[min(len(tried), len(shares)) - 1])
+        return reset, tried
+
+    reset, tried = ground([0.0])
+    rep, at = put_down(reset, 1.0)
+    assert at == (0.0, 0.0) and rep.moved_m == 0.0 and len(tried) == 1  # a good start is left alone
+    reset, tried = ground([0.99, 0.6, 0.05])
+    rep, at = put_down(reset, math.pi / 2)
+    assert rep.belly_share <= MAX_BELLY_SHARE and rep.moved_m == pytest.approx(0.3)
+    assert tried == [(0.0, 0.0), (0.0, 0.3), (0.0, -0.3)] and at == pytest.approx((0.0, -0.3))
+
+
+def test_belly_share_of_a_rover_on_a_ridge():
+    import numpy as np
+
+    from embr_twin.geo.dem import Patch
+    from embr_twin.sim.terrain_sim import TerrainSim
+
+    x = np.linspace(-20, 20, 161)
+    ridge = np.broadcast_to(0.25 * np.exp(-(x / 0.2) ** 2), (161, 161)).copy()
+    share = {}
+    for name, h in (("flat", 0.0 * ridge), ("ridge", ridge)):
+        ts = TerrainSim(Patch(h, 0.25, 20.0, 0.0, 0.0, 0.0))
+        ts.reset(0.0, 0.0, 0.0)
+        share[name] = ts.start_report.belly_share
+    assert share["flat"] == 0.0 and share["ridge"] > 0.5

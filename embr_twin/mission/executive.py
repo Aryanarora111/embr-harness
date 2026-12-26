@@ -39,7 +39,7 @@ HOME_SIGMA = 0.32  # m, per axis: known this well, a rover 0.15 m from home has 
 HOME_TRACK_SIGMA = 0.35  # m: track known this well can lead home
 HOME_ROUNDS = 12
 HOME_STAND_S = 240.0  # stand and average if that settles it within this time
-DEPART_M = 3.0
+DEPART_M = 4.0
 TERMINAL = ("COMPLETE", "FAULT", "RETURN_FAILED")
 
 
@@ -83,6 +83,7 @@ class SearchMission:
         self._shift, self._shift_from, self._contact_used = None, (0.0, 0.0), False
         self._patience, self._trim, self._align, self._progress = 80.0, False, False, (0.0, 0.0)
         self._legs, self._rechecks, self._last_call = [], 0, False
+        self._shifted = False  # moved straight towards home since the last arrival
         self._via: tuple[float, float] | None = None  # on the way home: the known track first
 
     # ---- bookkeeping -----------------------------------------------------------------------
@@ -316,6 +317,7 @@ class SearchMission:
         left = DEPART_M - (v.odom_total_m - self._depart_odo)
         near = math.hypot(self.home[0] - v.x, self.home[1] - v.y) < DEPART_M + 0.5
         if left <= 0 or not near or v.t - self._entered > 5.0 * DEPART_M or not self.planner._lane_open(v, min(left, 0.6)):
+            self.loc.recognise(v)  # book it before a turn blurs the position
             return self._go(v, "SEARCH", f"{max(0.0, DEPART_M - left):.1f} m of known ground at home")
         return 1.0, 0.0
 
@@ -632,6 +634,7 @@ class SearchMission:
         cmd = self.planner.act(v, self._via)
         if self.planner.status == "arrived":
             self.loc.recognise(v)
+            self._shifted = False
             return self._go(v, "HOME_CHECK", "at the home position")
         if self.planner.status != "no_route":
             self._routed_t = v.t
@@ -666,12 +669,14 @@ class SearchMission:
             return 0.0, 0.0
         if v.t - self.t0 > self.order.time_budget_s + 200.0 or self._home_rounds >= HOME_ROUNDS:
             return self._go(v, "RETURN_FAILED", f"{gap:.2f} m off, known to {sig:.2f} m; holding position")
-        self._home_rounds += 1
         along, side = dx * math.cos(v.yaw) + dy * math.sin(v.yaw), -dx * math.sin(v.yaw) + dy * math.cos(v.yaw)
-        if sig <= HOME_SIGMA and abs(side) < 0.4 and abs(along) < 2.0:  # no turn needed, and turning is what loses the position
+        near = sig <= HOME_SIGMA or not self._shifted
+        if near and abs(side) < 0.4 and 0.1 < abs(along) < 2.0:  # no turn needed, and turning is what loses the position
+            self._shifted = True
             self._go(v, "HOME_CHECK", f"{gap:.2f} m off; {along:+.2f} m straight")
             self._shift, self._shift_from = along, (v.odom_x, v.odom_y)
             return 0.0, 0.0
+        self._home_rounds += 1
         self._via = None if sig > HOME_SIGMA else self.home
         return self._go(v, "RETURN", f"{gap:.2f} m off, known to {sig:.2f} m")
 

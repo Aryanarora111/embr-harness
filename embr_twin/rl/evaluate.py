@@ -27,9 +27,10 @@ def load_policy(spec: str):
     if spec == "baseline":
         return HeadingController()
     if spec == "planner" or spec.startswith("planner:"):
-        from embr_twin.autonomy.planner import LocalPlanner, PlannerSettings
+        from embr_twin.autonomy.driver import PlannerDriver
+        from embr_twin.autonomy.planner import PlannerSettings
 
-        return LocalPlanner(settings=PlannerSettings.load(spec.split(":", 1)[1]) if ":" in spec else None)
+        return PlannerDriver(settings=PlannerSettings.load(spec.split(":", 1)[1]) if ":" in spec else None)
     if spec.startswith("hybrid:"):
         from embr_twin.rl.hybrid import HybridDriver
 

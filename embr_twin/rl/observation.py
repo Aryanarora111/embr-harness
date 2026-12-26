@@ -37,9 +37,9 @@ class ObservationBuilder:
         self.size = end + n_lidar
         self.planner = None
         if version == "correct":
-            from embr_twin.autonomy.planner import LocalPlanner
+            from embr_twin.autonomy.driver import PlannerDriver
 
-            self.planner, self._base = LocalPlanner(), (0.0, 0.0)
+            self.planner, self._base = PlannerDriver(), (0.0, 0.0)
             self.layout["planner"] = slice(self.size, self.size + 3)
             self.size += 3
         self.memory = None if version == "v1" else DrivingMemory()

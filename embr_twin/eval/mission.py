@@ -21,6 +21,7 @@ from embr_twin import defaults
 MATCH_M = 1.75  # half the scenario's minimum spacing, so a record can only belong to one spot
 HOME_M = 1.0
 STILL_M_S = 0.05
+LEANING_S = 10.0  # pressed against a tree, log or fixed rock longer than this is no longer a brush; reported beside success
 
 
 def adjudicate(hotspots: list[dict], report: dict, truth_end: dict, contact_steps: int, min_unique: int = 3) -> dict:
@@ -85,13 +86,15 @@ def run_one(seed: int, n_hotspots: int = 3, rover: str = defaults.ROVER, prior: 
     for _ in range(5):  # the terminal command is zero; the rover must stay put
         env.coast()
     g = env._tsim.sim.snapshot()[0]
-    end = {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": 0.0, "home_y": 0.0}
+    end = {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": env._spawn[0], "home_y": env._spawn[1]}
     hs = [{"x": h.x, "y": h.y, "peak_c": h.peak_c, "sigma": h.sigma, "buried": h.buried} for h in env.scene.hotspots]
     res = adjudicate(hs, rep, end, env._contact_steps, n_hotspots if n_hotspots < 3 else 3)
     if n_hotspots == 0:
         res["success"] = bool(res["home_reached"] and not rep["registered"])
     out = {"seed": seed, "rover": rover, "prior": prior, "time_s": round(env.t, 1), "start": env.start.to_dict(),
-           "path_length_m": env._path_len, "stuck": env._stuck, "recoveries": m.recoveries, **res,
+           "path_length_m": env._path_len, "stuck": env._stuck, "recoveries": m.recoveries,
+           "contact_s": round(env._contact_steps * env.cfg.action_period_s, 1),
+           "longest_contact_s": round(env._contact_longest * env.cfg.action_period_s, 1), **res,
            "scene": env.scene.summary(), "TRUTH_hotspots": hs, "report": rep}
     env.close()
     return out
@@ -115,6 +118,8 @@ def summarise(rows: list[dict]) -> dict:
             "double_registrations": tot("double_registrations"), "false_merges": tot("false_merges"),
             "median_time_s": float(np.median([r["time_s"] for r in rows])),
             "median_coverage": float(np.median([r["coverage"] for r in rows])),
+            "successes_leaning_on_an_obstacle": sum(r["success"] and r["longest_contact_s"] > LEANING_S for r in rows),
+            "longest_contact_s": max(r["longest_contact_s"] for r in rows),
             "worst_location_error_m": max((e for r in rows for e in r["location_error_m"]), default=None),
             "states": {s: sum(r["state"] == s for r in rows) for s in {r["state"] for r in rows}},
             "failures": [{"seed": r["seed"], "state": r["state"], "reason": r["reason"], "found": r["unique_hotspots"],

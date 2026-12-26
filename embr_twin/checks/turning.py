@@ -44,7 +44,7 @@ def main(argv=None) -> int:
     a.out.write_text(json.dumps(rows, indent=2) + "\n")
     for r in rows:
         print(f"{r['rover']:20s} mu {r['friction']:.1f}  yaw {r['mean_yaw_rate_rad_s']:+.3f} rad/s of {r['asked_rad_s']}"
-              f"  torque {r['wheel_torque_limit_nm']:.2f} (needs {r['torque_needed_nm']:.2f}) N*m")
+              f"  torque {r['wheel_torque_limit_nm']:.2f} (needs {r['scrub_torque_nm']:.2f}) N*m")
     return 0
 
 

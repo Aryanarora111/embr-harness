@@ -36,7 +36,7 @@ BIAS_TEST = 6.0  # innovations that keep pointing one way mean unmodelled motion
 
 
 FIX_TAU_S, FIX_TAU_FIXES = 60.0, 20.0  # how long a receiver's error lasts before it has been seen at work, and how many fixes that counts for
-LAGS = (1, 5, 20)  # fixes apart
+LAGS = (1, 5, 20, 60)  # fixes apart
 
 
 class FixQuality:
@@ -56,7 +56,9 @@ class FixQuality:
                 a, b = self._log[-1 - k], self._log[-1]
                 self._sum[k][0] += ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) / (2.0 * (a[3] ** 2 + b[3] ** 2))
                 self._sum[k][1] += 1.0
-            corr = max(corr, max(0.0, 1.0 - self._sum[k][0] / self._sum[k][1]) ** (1.0 / k))
+            c, n = 1.0 - self._sum[k][0] / self._sum[k][1], self._sum[k][1]
+            if c > 2.0 / math.sqrt(2.0 * n):  # more than chance
+                corr = max(corr, c ** (1.0 / k))
         corr = min(corr, 0.998)
         return fix.sigma_m ** 2 * (1.0 + corr) / (1.0 - corr)
 

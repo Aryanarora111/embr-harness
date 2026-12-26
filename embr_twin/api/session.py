@@ -167,7 +167,7 @@ class Session(SimRunner):
                 rep["state"], rep["reason"] = "ABORTED", out
             g = e._tsim.sim.snapshot()[0]
             hs = [{"x": h.x, "y": h.y, "peak_c": h.peak_c, "sigma": h.sigma, "buried": h.buried} for h in e.scene.hotspots]
-            r = adjudicate(hs, rep, {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": 0.0, "home_y": 0.0},
+            r = adjudicate(hs, rep, {"x": g.root_pos[0], "y": g.root_pos[1], "speed": g.actual_vx_body, "home_x": e._spawn[0], "home_y": e._spawn[1]},
                            e._contact_steps, min(len(hs), 3))
             info["success"] = bool(r["success"]) if hs else bool(r["home_reached"] and not rep["registered"])
             info["metrics"].update(

@@ -21,6 +21,8 @@ from embr_twin.control.drive_loop import DriveLoop
 FOOTPRINT_HALF = (0.70, 0.47)  # half length / width incl. wheels of the CAD proxy (m)
 MAX_START_TILT_RAD = 0.6
 MAX_PLACEMENT_PEN_M = 0.001
+MAX_BELLY_SHARE = 0.2
+PUT_DOWN_AGAIN = [(d * a, d * b) for d in (0.3, 0.6, 1.0, 1.5, 2.0) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]  # m ahead, m left
 MAX_SETTLED_PEN_M = 0.01  # same ceiling as gate G_physics_terrain
 
 
@@ -36,6 +38,8 @@ class StartReport:
     displacement_m: float = 0.0
     forward_speed_m_s: float = 0.0
     tilt_rad: float = 0.0
+    belly_share: float = 0.0  # of the weight that rests on the body instead of the wheels
+    moved_m: float = 0.0  # put down again this far from the chosen spot, because it sat on its belly there
 
     @property
     def valid(self) -> bool:
@@ -79,6 +83,38 @@ def rover_contacts(tsim) -> tuple[float, int, list[str]]:
             if int(m.geom_bodyid[other]) in tsim._rover_bodies:
                 pen, n = max(pen, -float(c.dist)), n + 1
     return pen, n, tsim.obstacle_contacts()
+
+
+def belly_share(tsim) -> float:
+    """Part of the ground's push that the rover's body takes. Its wheels turn freely when this is large."""
+    m, d, f = tsim.sim.model, tsim.sim.data, np.zeros(6)
+    load = {True: 0.0, False: 0.0}
+    root = min(tsim._rover_bodies)
+    for i in range(d.ncon):
+        pair = {int(d.contact[i].geom1), int(d.contact[i].geom2)}
+        if tsim._gid in pair:
+            body = int(m.geom_bodyid[(pair - {tsim._gid}).pop()])
+            if body in tsim._rover_bodies:
+                mujoco.mj_contactForce(m, d, i, f)
+                load[body == root] += float(f[0])
+    total = load[True] + load[False]
+    return load[True] / total if total > 0 else 0.0
+
+
+def put_down(reset, yaw: float) -> tuple[StartReport, tuple[float, float]]:
+    """Start as a person would: who sees the rover sit on its belly picks it up and puts it down a step further on.
+    `reset(x, y)` places and settles the rover and returns its report. Rule fixed on 2026-12-26, before any score with it."""
+    rep, at = reset(0.0, 0.0), (0.0, 0.0)
+    if rep.placement == "legacy":
+        return rep, at
+    first = rep
+    for a, b in PUT_DOWN_AGAIN:
+        if rep.valid and rep.belly_share <= MAX_BELLY_SHARE or not first.valid:
+            return rep, at
+        at = (a * math.cos(yaw) - b * math.sin(yaw), a * math.sin(yaw) + b * math.cos(yaw))
+        rep = reset(*at)
+        rep.moved_m = math.hypot(a, b)
+    return rep, at
 
 
 def place(tsim, x: float, y: float, yaw: float, mode: str = "support") -> StartReport:
@@ -152,6 +188,7 @@ def settle(tsim, rep: StartReport, max_s: float = 3.0, still_s: float = 0.4,
     rep.settled_penetration_m = rover_contacts(tsim)[0]
     rep.displacement_m = float(np.linalg.norm(np.array(gt.root_pos)[:2] - start[:2]))
     rep.forward_speed_m_s, rep.tilt_rad = float(gt.actual_vx_body), float(max(abs(gt.roll), abs(gt.pitch)))
+    rep.belly_share = round(belly_share(tsim), 3)
     if not sim.finite():
         rep.status = "nonfinite"
     elif rep.status in ("too_steep", "obstructed"):

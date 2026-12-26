@@ -261,24 +261,35 @@ def write(gate: str, metrics: dict) -> Path:
     return p
 
 
+def browser(gates) -> dict | None:
+    """The browser run that these gates need, if any."""
+    if not {"G_manual_override", "G_frontend"} & set(gates):
+        return None
+    return e2e(Path(tempfile.mkdtemp(prefix="embr-e2e-")), None if "G_frontend" in gates else "@manual",
+               EVIDENCE / "G_frontend" / "screens" if "G_frontend" in gates else None)
+
+
+def measure(gate: str, run: dict | None = None) -> dict:
+    """The numbers of one gate, measured now. `run`: a browser run to share between gates."""
+    if gate == "G_frame_parity":
+        return frame_parity()
+    run = run or browser([gate])
+    if gate == "G_frontend":
+        return frontend(run)
+    with AppServer() as srv:
+        m = {"G_api": api, "G_manual_override": manual_override, "G_replay_compare": replay_compare}[gate](srv)
+    if gate == "G_manual_override":
+        m["estop_from_ui_ok"] = any("space" in k and v["ok"] for k, v in run["tests"].items())
+        m["details"]["estop_in_browser"] = run["measured"].get("estop")
+    return {k: v for k, v in m.items() if k != "ids"}
+
+
 def main(argv=None) -> int:
     gates = (argv if argv is not None else sys.argv[1:]) or list(GATES)
-    run = None
-    if {"G_manual_override", "G_frontend"} & set(gates):
-        run = e2e(Path(tempfile.mkdtemp(prefix="embr-e2e-")), None if "G_frontend" in gates else "@manual",
-                  EVIDENCE / "G_frontend" / "screens" if "G_frontend" in gates else None)
+    run = browser(gates)
     for g in gates:
-        if g == "G_frame_parity":
-            m = frame_parity()
-        elif g == "G_frontend":
-            m = frontend(run)
-        else:
-            with AppServer() as srv:
-                m = {"G_api": api, "G_manual_override": manual_override, "G_replay_compare": replay_compare}[g](srv)
-            if g == "G_manual_override":
-                m["estop_from_ui_ok"] = any("space" in k and v["ok"] for k, v in run["tests"].items())
-                m["details"]["estop_in_browser"] = run["measured"].get("estop")
-        print(write(g, m), json.dumps({k: v for k, v in m.items() if k not in ("details", "ids")}))
+        m = measure(g, run)
+        print(write(g, m), json.dumps({k: v for k, v in m.items() if k != "details"}))
     return 0
 
 

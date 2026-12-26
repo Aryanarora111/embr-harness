@@ -49,6 +49,7 @@ from embr_twin.sensors.gnss import GnssReceiver
 from embr_twin.rover.budget import RoverBudget
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim import fast_tick
+from embr_twin.sim.reset import put_down
 from embr_twin.sim.terrain_sim import TerrainSim
 
 # "Stuck" (a metric, never seen by the policy): less than this net displacement over this window
@@ -196,11 +197,15 @@ class QuailRidgeNavEnv(gym.Env):
             sm.encoder_noise_std = self.scene.sensor_noise.get("encoder_noise_rad", 0.0)
             sm.imu_gyro_noise_std = self.scene.sensor_noise.get("gyro_noise_rad_s", 0.0)
             sm.imu_acc_noise_std = self.scene.sensor_noise.get("accel_noise_m_s2", 0.0)
-        self._spawn = (0.0, 0.0, yaw)
         self.estimator = PoseEstimator()
-        self.estimator.reset(self._spawn)  # surveyed start pose; settling motion comes from the sensors
-        self._tsim.reset(0.0, 0.0, yaw, on_tick=self.estimator.predict)
-        self.start = self._tsim.start_report
+
+        def put(x, y):
+            self._spawn = (x, y, yaw)
+            self.estimator.reset(self._spawn)  # surveyed start pose; settling motion comes from the sensors
+            self._tsim.reset(x, y, yaw, on_tick=self.estimator.predict)
+            return self._tsim.start_report
+
+        self.start, _ = put_down(put, yaw)
         sig = (self.scene.sensor_noise.get("gnss_sigma_m") if self.scene is not None and self.scene.sensor_noise
                else None) or self.cfg.gnss_sigma_m
         drift = self.scene.sensor_noise.get("gnss_drift_s", 0.0) if self.scene is not None else 0.0
@@ -225,7 +230,8 @@ class QuailRidgeNavEnv(gym.Env):
         info = {"patch_centre_EN": (patch.centre_E, patch.centre_N), "goal": self.goal.tolist(),
                 "roughness_m": patch.roughness_m, "max_patch_slope_deg": patch.max_slope_deg(),
                 "scene": self.scene.summary() if self.scene else None, "start": self.start.to_dict(), "rover": self.rover_facts}
-        self._contact_steps = 0
+        self._contact_steps = self._contact_run = self._contact_longest = 0
+        self._asking_s = 0.0
         self._max_tilt, self._path_len, self._stuck = 0.0, 0.0, False
         self._trail = collections.deque(maxlen=int(round(STUCK_WINDOW_S / self.cfg.action_period_s)) + 1)
         self._trail.append(tuple(gt.root_pos[:2]))
@@ -305,11 +311,16 @@ class QuailRidgeNavEnv(gym.Env):
         xy = tuple(gt.root_pos[:2])
         self._path_len += float(np.hypot(xy[0] - self._trail[-1][0], xy[1] - self._trail[-1][1]))
         self._trail.append(xy)
-        if (len(self._trail) == self._trail.maxlen and d >= self.cfg.goal_tolerance
+        # A mission also stops on purpose, to look and to probe, so only time spent asking to drive counts there.
+        self._asking_s = self._asking_s + self.cfg.action_period_s if a[0] != 0.0 else 0.0
+        busy = self._asking_s >= STUCK_WINDOW_S if self.cfg.task == "mission" else d >= self.cfg.goal_tolerance
+        if (len(self._trail) == self._trail.maxlen and busy
                 and np.hypot(xy[0] - self._trail[0][0], xy[1] - self._trail[0][1]) < STUCK_DISPLACEMENT_M):
             self._stuck = True
         reward -= 0.5 * max(0.0, tilt - 0.35)
         anchored = [h for h in hits if not self._tsim.is_free(h)]
+        self._contact_run = self._contact_run + 1 if anchored else 0
+        self._contact_longest = max(self._contact_longest, self._contact_run)
         if anchored:
             reward -= 0.05
             self._contact_steps += 1

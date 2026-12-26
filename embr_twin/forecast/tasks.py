@@ -81,7 +81,7 @@ def mission(case: dict[str, Any]) -> dict[str, Any]:
     else:
         outcome = "not_home" if not r["home_reached"] else "missed_hotspot" if r["missed"] else "wrong_report"
     return {"outcome": outcome, "time_s": r["time_s"], "path_m": r["path_length_m"], "collision": r["contact_steps"] > 0,
-            "got_stuck": bool(r["stuck"]), "found": r["unique_hotspots"], "hotspots": r["hotspots"], "coverage": r["coverage"],
+            "longest_contact_s": r["longest_contact_s"], "home_error_m": r["home_error_m"], "got_stuck": bool(r["stuck"]), "found": r["unique_hotspots"], "hotspots": r["hotspots"], "coverage": r["coverage"],
             "home": r["home_reached"], "reason": r["reason"], "place": {"trees_per_ha": r["scene"]["tree_density_per_ha"],
             "friction_here": r["scene"]["ground_friction"], "logs": r["scene"]["n_logs"], "rocks": r["scene"]["n_rocks"]}}
 
