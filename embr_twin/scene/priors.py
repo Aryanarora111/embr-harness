@@ -20,6 +20,7 @@ import numpy as np
 from embr_twin import defaults
 from embr_twin.distributions import draw
 from embr_twin.geo.dem import Patch
+from embr_twin.scene import snow
 
 PRIORS = Path(__file__).resolve().parent / "priors"
 
@@ -84,6 +85,8 @@ class SceneSample:
     ground_friction: float | None = None
     sensor_noise: dict[str, float] = field(default_factory=dict)
     rover_scale: dict[str, float] = field(default_factory=dict)  # torque_scale, mass_scale
+    extra_resistance: float = 0.0  # snow: more rolling resistance, as a share of the weight
+    battery: dict[str, float] = field(default_factory=dict)  # arguments of rover/battery.py; empty: no battery model
     blocked_trail: bool = False
     params: dict[str, float] = field(default_factory=dict)  # the per-scene draws, for analysis
     hotspot_spec: dict = field(default_factory=dict)  # the prior's hot spot distributions, for mission worlds
@@ -118,7 +121,12 @@ class ScenePrior:
         p = Path(name_or_path)
         if not p.suffix:
             p = PRIORS / f"{name_or_path}.json"
-        return cls(json.loads(p.read_text()))
+        spec = json.loads(p.read_text())
+        if "extends" in spec:  # another prior in the same folder; a group given here adds to or replaces its entries
+            base = cls.load(p.parent / f"{spec.pop('extends')}.json").spec
+            spec = {**base, **{k: {**base[k], **v} if isinstance(v, dict) and isinstance(base.get(k), dict) else v
+                               for k, v in spec.items()}}
+        return cls(spec)
 
     @staticmethod
     def names() -> list[str]:
@@ -163,6 +171,10 @@ class ScenePrior:
         if rv:
             scene.rover_scale = {k: float(draw(v, rng)) for k, v in rv.items()}
             scene.params.update(scene.rover_scale)
+        if "battery" in s:
+            scene.battery = {k: float(draw(v, rng)) for k, v in s["battery"].items()}
+        if "snow" in s:  # last, so that the world under it is the same with and without
+            snow.cover(scene, s["snow"], rng)
         return scene
 
     def _blocked_trail(self, scene, keep_clear, rng) -> None:

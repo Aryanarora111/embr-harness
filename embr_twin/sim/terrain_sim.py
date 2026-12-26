@@ -13,7 +13,7 @@ import numpy as np
 
 from embr_local_sim.model import RobotParams, WorldSpec
 from embr_local_sim.physics import Simulator
-from embr_local_sim.types import ROOT_BODY
+from embr_local_sim.types import ROOT_BODY, WHEEL_JOINTS
 
 from embr_twin.control.drive_loop import DriveLoop
 from embr_twin.control.pods import PodController
@@ -112,6 +112,13 @@ class TerrainSim:
             settle(self, rep, self.settle_s if self.placement == "legacy" else max(3.0, self.settle_s),
                    on_tick=on_tick)
         self.start_report = rep
+
+    def add_resistance(self, share_of_weight: float) -> None:
+        """More rolling resistance, spread over the driven wheels the way rover/budget.py does it."""
+        m = self.sim.model
+        weight = float(sum(m.body_mass[b] for b in self._rover_bodies)) * self.params.gravity
+        for name in WHEEL_JOINTS:
+            m.dof_frictionloss[self.sim._joint_dof[name]] += share_of_weight * weight * self.params.wheel_radius / len(WHEEL_JOINTS)
 
     def ground_z(self, x: float, y: float) -> float:
         """MuJoCo's own surface height under (x, y), by a ray against the heightfield only."""

@@ -14,10 +14,12 @@ NAMES = {"ground.friction.mean": "Average ground friction", "rocks.density_per_1
          "trees_per_ha": "Trees nearby", "friction_here": "Friction at this place", "rocks": "Rocks nearby", "logs": "Logs nearby",
          "terrain_error.sigma_m": "Map height error", "terrain_error.corr_length_m": "Map error patch size", "terrain_error.micro_roughness_m": "Small bumps",
          "sensors.encoder_noise_rad": "Wheel sensor noise", "sensors.gyro_noise_rad_s": "Gyro noise", "sensors.accel_noise_m_s2": "Accelerometer noise",
-         "trees.recall": "Trees the lidar found", "trees.precision": "Lidar trees that are real"}
+         "snow.depth_m": "Snow depth", "snow.carried_share": "How little the tracks sink into snow", "snow.friction": "Friction on snow", "snow.resistance": "Drag from snow",
+         "sensors.lidar_delay_s": "Lidar delay", "sensors.imu_delay_s": "IMU delay", "sensors.gnss_delay_s": "GPS delay", "battery.start_charge": "Battery charge at the start",
+         "battery.motor_and_controller_efficiency": "Motor efficiency", "battery.electronics_w": "Electronics power", "trees.recall": "Trees the lidar found", "trees.precision": "Lidar trees that are real"}
 
 ENDS = {"no_progress": "ran out of time without getting closer", "could_not_move": "never got 1 m away", "timeout": "ran out of time on the way",
-        "slid_at_start": "slid before it could start", "left_patch": "left the simulated area", "tipped": "tipped over", "fault_stop": "stopped on a sensor fault",
+        "slid_at_start": "slid before it could start", "left_patch": "left the simulated area", "tipped": "tipped over", "fault_stop": "stopped on a sensor fault", "battery_empty": "ran out of battery",
         "not_home": "did not get home", "missed_hotspot": "missed a hot spot", "wrong_report": "reported a hot spot that is not there"}
 
 
@@ -41,12 +43,14 @@ def markdown(summary: dict[str, Any], titles: dict[str, str]) -> str:
         bad = [f"{round(v * o['counted'])} {ENDS.get(k, k)}" for k, v in (o.get("ends") or {}).items() if k != "success"]
         L.append(f"| {titles.get(name, name)} | {', '.join(bad) or 'none failed'} |")
     if summary.get("by_month"):
-        L += ["", "| Month | Days with rain | Snow on the ground | Success over dry and wet days |", "|---|---|---|---|"]
+        L += ["", "| Month | Days with rain | Snow on the ground | Success over all days |", "|---|---|---|---|"]
         for m in summary["by_month"]:
             snow = m["snow_on_ground_share"]
             L.append(f"| {calendar.month_abbr[m['month']]} | {100 * m['wet_share']:.0f}% | {'no readings' if snow is None else f'{100 * snow:.0f}%'} | "
                      f"{100 * m['success']:.0f}% ({100 * m['ci90'][0]:.0f}-{100 * m['ci90'][1]:.0f}) |")
-        L += ["", "Rain and snow: records of the site's weather station. Driving on snow is not simulated, so the winter rows are too hopeful."]
+        L += ["", "Rain and snow: records of the site's weather station. " + (
+            "Days with snow on the ground use the snow scenario, which leaves out the belly dragging on snow: still hopeful." if summary["by_month"][0].get("snow_simulated") else
+            "Driving on snow is not simulated, so the winter rows are too hopeful.")]
     L += ["", "Middle value with a 90% range. All odds hold for this simulator, these assumed ranges and this controller; they are not measured on the real rover.", "",
           "| What moves the odds | Low third | High third | Difference (90% range, all factors at once) |", "|---|---|---|---|"]
     for r in summary["drivers"][:12]:

@@ -13,6 +13,7 @@ import csv
 import datetime as dt
 import io
 import json
+import statistics
 import urllib.request
 from collections import defaultdict
 from pathlib import Path
@@ -35,15 +36,19 @@ def monthly(text: str, wet_mm: float) -> dict[str, Any]:
             rain[month].append(float(r["DATA_VALUE"]) / 10 >= wet_mm)
             days.add(r["DATE"])
         elif r["ELEMENT"] == "SNWD":  # millimetres
-            snow[month].append(float(r["DATA_VALUE"]) > 0)
+            snow[month].append(float(r["DATA_VALUE"]) / 1000)
     if not days:
         raise ValueError("no usable rain records")
 
     def share(v: list[bool]) -> float | None:
         return round(sum(v) / len(v), 4) if v else None
+
+    def spread(v: list[float]) -> list[float] | None:
+        """Depth on days with snow. Below 20 readings a spread says little."""
+        return [round(statistics.quantiles(v, n=20, method="inclusive")[i], 3) for i in (0, 9, 18)] if len(v) >= 20 else None
     return {"first_day": min(days), "last_day": max(days),
-            "months": {str(m): {"wet_share": share(rain[m]), "days": len(rain[m]), "snow_on_ground_share": share(snow[m]),
-                                "snow_readings": len(snow[m])} for m in range(1, 13)}}
+            "months": {str(m): {"wet_share": share(rain[m]), "days": len(rain[m]), "snow_on_ground_share": share([d > 0 for d in snow[m]]),
+                                "snow_readings": len(snow[m]), "snow_depth_m_p05_p50_p95": spread([d for d in snow[m] if d > 0])} for m in range(1, 13)}}
 
 
 def load(site: str) -> dict[str, Any]:

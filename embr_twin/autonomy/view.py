@@ -44,6 +44,7 @@ class MissionView:
     safety_fault: str | None
     max_vx: float
     max_wz: float
+    battery_left: float | None = None  # ESTIMATED share of the usable energy; None: nobody knows
 
 
 def choose_action(policy, env, obs) -> np.ndarray:

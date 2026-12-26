@@ -60,11 +60,11 @@ def drive(case: dict[str, Any]) -> dict[str, Any]:
     s = info["scene"]
     return {"outcome": outcome, "time_s": step["sim_time"], "path_m": step["path_length_m"], "left_m": step["distance"], "reach_m": reach,
             "collision": step["contact_steps"] > 0, "touched": sorted(touched), "max_tilt_deg": float(np.degrees(step["max_tilt_rad"])),
-            "got_stuck": bool(step["stuck"]), "position_error_m": step["odometry_error_m"],
+            "got_stuck": bool(step["stuck"]), "position_error_m": step["odometry_error_m"], "energy_wh": step["energy_wh"],
             "place": {**{k: leg[k] for k in ("area_slope_deg", "leg_m", "climb_m")}, "centre_E": leg["centre"][0],
                       "centre_N": leg["centre"][1], "goal_x": leg["goal"][0], "goal_y": leg["goal"][1],
                       "friction_here": s["ground_friction"], "trees_per_ha": s["tree_density_per_ha"], "rocks": s["n_rocks"],
-                      "logs": s["n_logs"]}}
+                      "logs": s["n_logs"], **{k: s[k] for k in ("snow_depth_m", "snow_resistance") if k in s}}}
 
 
 def mission(case: dict[str, Any]) -> dict[str, Any]:

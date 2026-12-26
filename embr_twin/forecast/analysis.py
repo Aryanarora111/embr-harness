@@ -85,18 +85,20 @@ def odds(rows: list[dict]) -> dict[str, Any]:
     return out
 
 
-def by_month(rows: list[dict], weather: dict[str, Any], dry: str, wet: str) -> list[dict[str, Any]]:
-    """Chance per month: the dry and the wet scenario weighted by how often each happens. Snow is not forecast,
-    so the share of days with snow on the ground is passed on for the reader to see."""
-    use = [r for r in counted(rows) if r["scenario"] in (dry, wet)]
-    out = []
+def by_month(rows: list[dict], weather: dict[str, Any], dry: str, wet: str, snow: str | None = None) -> list[dict[str, Any]]:
+    """Chance per month: the dry and the wet scenario weighted by how often each happens. With a `snow`
+    scenario the days with snow on the ground take that one; months without a snow reading count as free of snow.
+    Without one, that share is only passed on for the reader to see."""
+    use = [r for r in counted(rows) if r["scenario"] in (dry, wet, snow)]
+    needed, out = [dry, wet] + ([snow] if snow else []), []
     for month, w in weather["months"].items():
-        def chance(rs, share=w["wet_share"]):
-            parts = [[r["outcome"] == "success" for r in rs if r["scenario"] == sc] for sc in (dry, wet)]
-            return float((1 - share) * np.mean(parts[0]) + share * np.mean(parts[1])) if all(parts) else float("nan")
-        if w["wet_share"] is not None and {r["scenario"] for r in use} >= {dry, wet}:
+        def chance(rs, share=w["wet_share"], white=(w["snow_on_ground_share"] or 0.0) if snow else 0.0):
+            parts = [[r["outcome"] == "success" for r in rs if r["scenario"] == sc] for sc in needed]
+            weights = [(1 - white) * (1 - share), (1 - white) * share, white]
+            return float(sum(q * np.mean(p) for q, p in zip(weights, parts))) if all(parts) else float("nan")
+        if w["wet_share"] is not None and {r["scenario"] for r in use} >= set(needed):
             out.append({"month": int(month), "wet_share": w["wet_share"], "snow_on_ground_share": w["snow_on_ground_share"],
-                        "success": chance(use), "ci90": _bootstrap(use, chance, n=300)})
+                        "snow_simulated": snow is not None, "success": chance(use), "ci90": _bootstrap(use, chance, n=300)})
     return out
 
 
