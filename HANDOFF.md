@@ -29,6 +29,8 @@ python -m embr_twin check           # about 3 minutes: every part of the chain o
 embr_harness/ci_check.sh            # harness checks
 python -m pytest -q embr_twin/tests # about 10 minutes
 ```
+The tests of the gates (`embr_autonomy/twin/tests/acceptance`, about 25 minutes) need two more things, or they skip what they cannot run:
+`pip install -r embr_twin/requirements-geo.txt`, and the rover team's three hot rooms, as `embr_twin/checks/rooms.py` describes.
 
 ## 3. What you can run
 All of it is headless except the dashboard. Long runs stop with Ctrl-C and continue with the same command.

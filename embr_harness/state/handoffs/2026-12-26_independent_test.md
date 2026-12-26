@@ -74,3 +74,28 @@ same ground are counted as new evidence. The three reported hot spots are also 0
 
 **Calibration** with values the author did not choose: friction 0.62, torque 11, drag 1.6 and 0.38, 18, 3.0 come back within 3% and 1%. When the rover is really 15% heavier
 than its preset, torque and drag come out 10% low and the result still says `trust: yes` (the stated uncertainty of 15% for torque covers it). Weigh the rover first.
+
+# Second test, evening: pull request 2 at d49b5f6
+
+**CLOUD-RUN** (Linux, 4 cores, Python 3.12, MuJoCo 3.17.0). New download, new installation exactly as HANDOFF.md says. The tester wrote the gate tests and
+their measurements this time (`2026-12-26_gate_tests.md`), so those are not independent of the tester; the code they examine is by others.
+
+| Check | Result |
+|---|---|
+| `python -m embr_twin check` | 7 of 7 parts, 64 s |
+| `./run_demo.sh --smoke` | passed |
+| All tests in `embr_twin/tests` | all pass, 1 skipped |
+| All gate tests, with a real browser | all pass; those of learned drivers and the aerial photo are skipped, because there is nothing to test |
+| Harness checks | 80 passed, 1 skipped |
+| Seed 9810011, the rover on a log | FAULT, "stuck in one place for 300 s; needs a person", 3 of 3 spots found, longest contact 139 s. An honest failure; before, 492 s of leaning passed as a success |
+| Pine Trail, one dry day as one trip (day 0) | 5 helps in 1.18 km, 1.5 h: at 11.5, 796, 1048.5, 1050 and 1063.5 m, all "no progress". More than the 3 of the older drive in pieces, where every piece got new rocks and logs |
+
+Found on the way, all fixed:
+- `tests/test_corridor.py` failed from a fresh download: a help shifted the rhythm of the track.
+- The summary of the winter study showed a number without a source on the dashboard.
+- Neighbouring patches of the trail differed by up to 0.053 m at their edges; they now fit exactly.
+- The five seeds of the three-room run are one run. Earlier reports counted them as five.
+
+**Open:** a change to the speed loop and the planner is being corrected in the driving thread. G_classical and G_mission have to be measured again on it. The numbers in `2026-12-26_gate_tests.md` are from before it.
+
+**Not tested:** macOS (the pack's own numbers come from Thanmay's Mac), a long training run, held-out worlds 8,200,000+, anything on the real rover.
