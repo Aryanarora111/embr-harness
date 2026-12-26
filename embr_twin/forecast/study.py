@@ -97,6 +97,10 @@ class Study:
         for path, v in sc.get("budget_set", {}).items():
             set_path(budget, path, copy.deepcopy(v))
         rover = RoverBudget(budget).sample(rng("rover"), f"{scenario}_{k}", extra_parts=sc.get("add_parts", ()))
+        if "battery" in prior:  # the battery is a part of the rover, so its size comes from there
+            wh, usable = rover.facts["battery_wh"], rover.facts["battery_usable_wh"]
+            prior["battery"]["capacity_wh"] = {"dist": "fixed", "value": wh}
+            prior["battery"]["usable_fraction"] = {"dist": "fixed", "value": usable / wh}
         unknowns.update({f"rover.{n}": v for n, v in rover.facts.items() if not n.startswith("part_")})
         config = rover.config.to_dict()
         scale = sc.get("body_scale")  # what if the estimate itself is off: same shape, other mass

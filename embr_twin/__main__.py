@@ -7,6 +7,7 @@
     python -m embr_twin train       teach, practise, examine, keep the better policy
     python -m embr_twin exam        score one policy on the readiness worlds
     python -m embr_twin rover       measured values of the physical rover: template, build
+    python -m embr_twin field       the first days with the physical rover: sheets, logs, what is missing
 
 Add --help after a command for its options. The dashboard is ./run_demo.sh.
 """
@@ -17,7 +18,7 @@ import sys
 
 COMMANDS = {"check": "embr_twin.checks.chain", "mission": "embr_twin.eval.mission", "drives": "embr_twin.montecarlo",
             "forecast": "embr_twin.forecast.__main__", "train": "embr_twin.rl.pipeline", "exam": "embr_twin.rl.exam",
-            "rover": "embr_twin.rover.measure"}
+            "rover": "embr_twin.rover.measure", "field": "embr_twin.rover.field"}
 
 
 def main(argv: list[str] | None = None) -> int:

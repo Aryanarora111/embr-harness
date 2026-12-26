@@ -34,6 +34,7 @@ import numpy as np
 from gymnasium import spaces
 
 from embr_local_sim.physics import UiRequest
+from embr_local_sim.types import WHEEL_JOINTS
 
 from embr_twin import defaults
 from embr_twin.geo.dem import DEM
@@ -46,6 +47,8 @@ from embr_twin.rl.observation import UNKNOWN_RANGE, ObservationBuilder  # noqa: 
 from embr_twin.rl.safety import SafetyInput, SafetySupervisor, scan_fault
 from embr_twin.sensors.frames import roll_pitch
 from embr_twin.sensors.gnss import GnssReceiver
+from embr_twin.sensors.latency import LateSensors
+from embr_twin.rover.battery import Battery
 from embr_twin.rover.budget import RoverBudget
 from embr_twin.rover.config import RoverConfig
 from embr_twin.sim import fast_tick
@@ -188,6 +191,8 @@ class QuailRidgeNavEnv(gym.Env):
                                     drive_loop=self.cfg.drive_loop, objects_xml=xml, heat=heat, extra_overrides=extra)
         else:
             self._tsim.set_patch(truth)
+        if self.scene is not None and self.scene.extra_resistance:
+            self._tsim.add_resistance(self.scene.extra_resistance)
         if self.cfg.fast_ticks and self.cfg.task != "goal":
             raise ValueError("fast_ticks has no thermal readings; use it for goal driving only")
         if not self.cfg.upstream_ticks:
@@ -211,10 +216,16 @@ class QuailRidgeNavEnv(gym.Env):
         self.start, _ = put_down(put, yaw)
         sig = (self.scene.sensor_noise.get("gnss_sigma_m") if self.scene is not None and self.scene.sensor_noise
                else None) or self.cfg.gnss_sigma_m
-        drift = self.scene.sensor_noise.get("gnss_drift_s", 0.0) if self.scene is not None else 0.0
-        self.gnss = GnssReceiver(sig, rng=np.random.default_rng(int(self.np_random.integers(1 << 62))), drift_s=drift)
+        noise = self.scene.sensor_noise if self.scene is not None else {}
+        self.gnss = GnssReceiver(sig, rng=np.random.default_rng(int(self.np_random.integers(1 << 62))), 
+                                 drift_s=noise.get("gnss_drift_s", 0.0), late_s=noise.get("gnss_delay_s", 0.0))
         self.gnss.outage = not self.cfg.gnss
-        self._sens = self._tsim.sim.snapshot()[1]
+        self._late_sensors = LateSensors(self._tsim.params.control_hz, noise.get("lidar_delay_s", 0.0), noise.get("imu_delay_s", 0.0))
+        self._sens = self._late_sensors.deliver(self._tsim.sim.snapshot()[1])
+        self.battery = None
+        if self.scene is not None and self.scene.battery:
+            gears = self.rover_config().drivetrain
+            self.battery = Battery(**self.scene.battery, gear_efficiency=gears.gear_efficiency if gears else 1.0)
         self.gnss.start(self._sens.sim_time)
         self._fix, self._odom_total, self._over = None, 0.0, False
         self.drive = DriveLoop(self._tsim.params)
@@ -222,7 +233,6 @@ class QuailRidgeNavEnv(gym.Env):
         self.t = 0.0
         self.last_applied = (0.0, 0.0)
         self._request = (0.0, 0.0)
-        noise = self.scene.sensor_noise if self.scene is not None and self.scene.sensor_noise else {}
         ticks = int(round(noise.get("command_delay_s", 0.0) * self._tsim.params.control_hz))
         self._late = collections.deque([(0.0, 0.0)] * ticks)  # requests on their way to the drive
         self.on_tick = []  # callbacks (sensors, truth, request, applied) for recorders; cleared per episode
@@ -258,7 +268,9 @@ class QuailRidgeNavEnv(gym.Env):
                 self.drive.reset()
             self._tsim.drive(ax, aw, self.drive.counter, source=source)
             gt = sim.step_control_tick()
-            self._sens = sim.snapshot()[1]
+            self._sens = self._late_sensors.deliver(sim.snapshot()[1])
+            if self.battery is not None:
+                self.battery.drain(((gt.applied_torque[k], gt.joint_vel[k]) for k in WHEEL_JOINTS), dt)
             self.estimator.predict(self._sens)
             self._odom_total += abs(self.estimator.forward_m)
             fix = self.gnss.sample(gt.sim_time, gt.root_pos[:2])
@@ -347,6 +359,9 @@ class QuailRidgeNavEnv(gym.Env):
         elif self.supervisor.fault and self._sens.sim_time - self.supervisor.fault_time >= FAULT_END_S:
             terminated, outcome = True, "fault_stop"
             reward -= 5.0
+        elif self.battery is not None and self.battery.empty:
+            terminated, outcome = True, "battery_empty"
+            reward -= 5.0
         truncated = (not terminated) and self.t >= self.cfg.max_episode_s
         if truncated:
             outcome = "timeout"
@@ -356,7 +371,8 @@ class QuailRidgeNavEnv(gym.Env):
                 "contact_steps": self._contact_steps, "safety_interventions": self.supervisor.interventions,
                 "odometry_error_m": self._odom_error(gt), "max_tilt_rad": self._max_tilt,
                 "path_length_m": self._path_len, "stuck": self._stuck, "safety_reason": self.supervisor.reason,
-                "safety_fault": self.supervisor.fault, "true_speed_m_s": gt.actual_vx_body}
+                "safety_fault": self.supervisor.fault, "true_speed_m_s": gt.actual_vx_body,
+                "energy_wh": None if self.battery is None else self.battery.used_wh}
         return obs, float(reward), terminated, truncated, info
 
     # ------------------------------------------------------------------------------------
@@ -391,7 +407,8 @@ class QuailRidgeNavEnv(gym.Env):
             thermal_angles=np.array(q.thermal_angles, float), ambient_c=q.ambient_c, probe_state=q.probe_state,
             probe_c=q.probe_c, probe_valid=bool(q.probe_valid), prior_map=self.belief,
             goal=(float(self.goal[0]), float(self.goal[1])), safety_reason=self.supervisor.reason,
-            safety_fault=self.supervisor.fault, max_vx=self._tsim.request_max_vx, max_wz=self._tsim.request_max_wz)
+            safety_fault=self.supervisor.fault, max_vx=self._tsim.request_max_vx, max_wz=self._tsim.request_max_wz,
+            battery_left=None if self.battery is None else self.battery.left)
 
     def _thermal_ranges(self, q, ok: bool) -> np.ndarray:
         """Where the upstream thermal sensor samples each bin: a fixed range, or the lidar hit before it."""

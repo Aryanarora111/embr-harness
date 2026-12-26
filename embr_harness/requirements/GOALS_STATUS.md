@@ -85,7 +85,7 @@ B1 section 2 lists what the finished platform must let Aryan do. Status of each:
 | Conditional probabilities of success, collision, stuck, unsafe tilt, mission completion | BUILT | Drives: `docs/forecasts/`, eight scenarios with ranges. Whole missions: four scenarios, 30 each (`quail_ridge_missions_v1`). |
 | Compare alternative routes and controllers | PARTIAL | Controllers: paired McNemar compare. Routes: Pine Trail is mapped (`geo/paths.py`); comparing alternatives is not built. |
 | Polished interactive 3D God's-eye dashboard | BUILT | `./run_demo.sh`; live, scenario lab, forecast, replay and compare, data. |
-| Later calibrate against the physical rover | PARTIAL | `python -m embr_twin rover template / build`; needs the rover. Fitting to logs not built. |
+| Later calibrate against the physical rover | PARTIAL | `python -m embr_twin rover template / build`; needs the rover. Fitting to logs is built (`calibration/fit.py`); sheets, drives and logs for the first days: `python -m embr_twin field`. |
 | Engineering platform, not a game | BUILT | Every number traces to a source, a run or an ASSUMED label; probabilities are labelled conditional. |
 
 Other explicit asks in B1/B2:
@@ -94,8 +94,8 @@ Other explicit asks in B1/B2:
 | Audit every V4 file (B1 s.3), deep research with real sources (s.4-5), agent team with configs (s.6, B2 s.5), bounded loop with signed evidence (s.7, B2 s.11-12), requirements files (B2 s.2), routing index (B2 s.13), roadmaps, review, V5 zip (s.21-22) | DELIVERED 2026-12-04 (H1-H16 in REQUIREMENTS_TRACEABILITY.md); kit tests 45 pass in CI. |
 | Investigate the existing rover and PRs 13/84/88/90/92 (B1 s.8, B2 s.9) | DONE read-only in the cloud: sim is on main (PR 60), 141 tests pass. Cursor comparison = MAC. |
 | Manufacturing parameter registry with provenance (B1 s.9) | SEEDED (`spec/parameter_registry.seed.json`); real CAD/BOM not available. |
-| Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. COM shift and battery: BUILT as estimated ranges (`rover/budget.py`, `rover/endurance.py`). Late commands: BUILT (`command_delay_s`, world `quail_ridge_readiness_v1`). Soil type beyond friction: NOT BUILT. |
-| Sensor dropout and latency (B1 s.12) | Lidar dropout, stale scans and GNSS outage stop or degrade the rover (tested). Late sensor readings: NOT BUILT (late commands are). |
+| Monte Carlo variations (B1 s.14): terrain error, friction, obstacles, rocks, logs, motor strength, mass, sensor noise | BUILT. COM shift and battery: BUILT as estimated ranges (`rover/budget.py`, `rover/endurance.py`). Late commands: BUILT (`command_delay_s`, world `quail_ridge_readiness_v1`). Snow and battery drain while driving: BUILT, ASSUMED values (`scene/snow.py`, `rover/battery.py`, study `quail_ridge_winter_v1`). Soil type beyond friction: NOT BUILT. |
+| Sensor dropout and latency (B1 s.12) | Lidar dropout, stale scans and GNSS outage stop or degrade the rover (tested). Late lidar, IMU and GPS readings: BUILT (`sensors/latency.py`, scenario `late_sensors`); a scan older than 0.25 s is unknown space and stops the rover. |
 | Sensitivity analysis and risk heatmaps (B1 s.14) | PARTIAL: `forecast/analysis.py` ranks what moves the odds, corrected for looking at many factors; spatial risk heatmap not built. |
 | Sim-to-real calibration workflow (B1 s.15) | BUILT on simulated logs (`calibration/`); needs the robot. |
 | Backend API, no frontend coupled to stepping (B1 s.17) | BUILT (FastAPI and WebSocket) |
