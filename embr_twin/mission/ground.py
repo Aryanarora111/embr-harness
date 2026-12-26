@@ -36,7 +36,7 @@ GRID_M, REACH_M = 0.2, 3.0
 MAX_MAP = 400
 BETTER = 0.6  # a sample may correct the rover when its sigma was below this share of the present one
 MIN_NEAR = 5
-DOUBT = 0.3  # chance that the ground does not repeat here at all: a rock, a rut, a slide in the middle of the stretch
+DOUBT = 0.5  # chance that the ground does not repeat here at all: a rock, a rut, a slide in the middle of the stretch
 FOOT = (0.45, 0.40)  # half length and width between the contacts
 
 

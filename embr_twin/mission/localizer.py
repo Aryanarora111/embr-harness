@@ -1,8 +1,8 @@
 """Position filter of the search mission: one linear Kalman filter over the rover and what it has seen.
 
-State: rover x, y; two slide coefficients; x, y of every hot spot looked at. Heading comes from the
-gyro and is taken as known, so every equation is linear and the filter keeps the correlations: a fix
-that moves the rover also moves the spots seen a moment ago, and a spot seen a second time corrects
+State: rover x, y; two slide coefficients; the lasting part of the receiver's error, x, y; x, y of
+every hot spot looked at. Heading comes from the gyro and is taken as known, so every equation is
+linear and the filter keeps the correlations: a fix that moves the rover also moves the spots seen a moment ago, and a spot seen a second time corrects
 the rover (loop closure).
 
 Motion. Recorded development runs show that wheel distance is good while the rover drives straight
@@ -32,35 +32,36 @@ FULL_TURN = 0.315  # rad/s of commanded turning at which every contact slides
 TURN_Q = 0.12  # m^2 per second of turning, per axis: what the slide model leaves over, with the rare long slides
 DRIVE_SD = 0.07  # m per square root of metre driven straight
 GATE = 4.0
-BIAS_TEST = 6.0  # innovations that keep pointing one way mean unmodelled motion
 
-
-FIX_TAU_S, FIX_TAU_FIXES = 60.0, 20.0  # how long a receiver's error lasts before it has been seen at work, and how many fixes that counts for
+DRIFT_SHARE, DRIFT_TAU_S, DRIFT_FIXES = 0.9, 60.0, 20.0  # assumed before the receiver has been seen at work, and how many fixes that counts for
 LAGS = (1, 5, 20, 60)  # fixes apart
 
 
 class FixQuality:
-    """How much one more fix is worth. Under trees a receiver is wrong the same way for minutes, so averaging does not
-    help as it would for independent errors. Two fixes a few seconds apart, minus the distance driven, show it: errors
-    that last cancel. The variance is raised so that a long average carries the information of a correlated error."""
+    """How much of a receiver's error lasts, and for how long. Under trees it is wrong the same way for minutes, so averaging
+    does not help as it would for independent errors. Two fixes some seconds apart, minus the distance driven, show it:
+    what lasts cancels."""
 
     def __init__(self) -> None:
         self._log = collections.deque(maxlen=max(LAGS) + 1)
-        self._sum = {k: [FIX_TAU_FIXES * (1.0 - math.exp(-k / FIX_TAU_S)), FIX_TAU_FIXES] for k in LAGS}
+        self._sum = {k: [DRIFT_FIXES * (1.0 - DRIFT_SHARE * math.exp(-k / DRIFT_TAU_S)), DRIFT_FIXES] for k in LAGS}
+        self.share, self.tau = DRIFT_SHARE, DRIFT_TAU_S
 
-    def variance(self, fix, odom) -> float:
-        self._log.append((fix.t, fix.x - odom[0], fix.y - odom[1], fix.sigma_m))
-        corr = 0.0
+    def learn(self, fix, odom) -> None:
+        self._log.append((fix.x - odom[0], fix.y - odom[1], fix.sigma_m))
+        corr = {}
         for k in LAGS:
             if len(self._log) > k:
                 a, b = self._log[-1 - k], self._log[-1]
-                self._sum[k][0] += ((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) / (2.0 * (a[3] ** 2 + b[3] ** 2))
+                self._sum[k][0] += ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) / (2.0 * (a[2] ** 2 + b[2] ** 2))
                 self._sum[k][1] += 1.0
             c, n = 1.0 - self._sum[k][0] / self._sum[k][1], self._sum[k][1]
             if c > 2.0 / math.sqrt(2.0 * n):  # more than chance
-                corr = max(corr, c ** (1.0 / k))
-        corr = min(corr, 0.998)
-        return fix.sigma_m ** 2 * (1.0 + corr) / (1.0 - corr)
+                corr[k] = c
+        self.share = min(0.98, max(corr.values(), default=0.0))
+        far = max(corr, default=None)
+        fall = math.log(self.share / corr[far]) if far else 0.0
+        self.tau = min(600.0, max(10.0, far / fall if fall > 0 else 10.0 * far)) if far else 10.0
 
 
 class Localizer:
@@ -69,14 +70,15 @@ class Localizer:
 
     def start(self, v) -> None:
         self.started, self.t = True, v.t
-        self.s = np.array([v.x, v.y, *SLIDE])
-        self.P = np.diag([v.pose_sigma_m ** 2] * 2 + [q * q for q in SLIDE_SD])
+        self.s = np.array([v.x, v.y, *SLIDE, 0.0, 0.0])
+        self.P = np.diag([v.pose_sigma_m ** 2] * 2 + [q * q for q in SLIDE_SD] + [0.0, 0.0])  # no fix yet, no error of it
         self.tracks: list[int] = []
         self._raw, self.odom = (v.odom_x, v.odom_y), np.array([v.odom_x, v.odom_y])
         self.odom_var = 0.0  # grows with dead reckoning, never shrinks: differences price a time span
+        self._last_fix_t = 0.0
         self._fix_t = v.gnss_fix.t if v.gnss_fix is not None else -math.inf
-        self._streak, self._innov = 0, collections.deque(maxlen=8)
-        self.ground, self.quality, self._fix_var = GroundMemory(), FixQuality(), math.inf
+        self._streak = 0
+        self.ground, self.quality, self._white = GroundMemory(), FixQuality(), math.inf
 
     # ---- rover -----------------------------------------------------------------------------
     def update(self, v, wz: float):
@@ -120,24 +122,28 @@ class Localizer:
         self.P[1, 1] += q
 
     def _correct(self, fix) -> None:
-        self._fix_var = self.quality.variance(fix, self.odom)
+        """A fix is the position, plus an error that lasts (states 4 and 5), plus one that is new every time."""
+        q = self.quality
+        q.learn(fix, self.odom)
+        lasting = q.share * fix.sigma_m ** 2
+        keep = 0.0 if self._white == math.inf else math.exp(-max(0.0, fix.t - self._last_fix_t) / q.tau)
+        self._last_fix_t, self._white = fix.t, max(1.0 - q.share, 0.02) * fix.sigma_m ** 2
+        F = np.eye(len(self.s))
+        F[4, 4] = F[5, 5] = keep
+        self.s = F @ self.s
+        self.P = F @ self.P @ F.T
+        self.P[4, 4] += (1.0 - keep ** 2) * lasting
+        self.P[5, 5] += (1.0 - keep ** 2) * lasting
         H = np.zeros((2, len(self.s)))
-        H[0, 0] = H[1, 1] = 1.0
-        z, r2 = np.array([fix.x, fix.y]) - self.s[:2], self._fix_var
-        s2 = 0.5 * (self.P[0, 0] + self.P[1, 1]) + r2
+        H[0, 0] = H[1, 1] = H[0, 4] = H[1, 5] = 1.0
+        z, r2 = np.array([fix.x, fix.y]) - H @ self.s, self._white
+        s2 = 0.5 * float(np.trace(H @ self.P @ H.T)) + r2
         if z @ z > GATE ** 2 * s2:
             self._streak += 1
             if self._streak < 3:
                 return
             self._open(float(z @ z))  # three in a row: the dead reckoning is the wrong one
         self._streak = 0
-        self._innov.append(z)
-        n = len(self._innov)
-        if n >= 5:
-            m = np.mean(self._innov, axis=0)
-            if m @ m > BIAS_TEST * 2.0 * s2 / n:
-                self._open(0.5 * float(m @ m))
-                self._innov.clear()
         self._fuse(H, z, r2)
 
     def _feel(self, v) -> None:
@@ -174,7 +180,9 @@ class Localizer:
 
     def time_to(self, sigma: float) -> float:
         """Seconds of standing still until the fixes alone bring the position to `sigma`, at one fix a second."""
-        return max(0.0, self._fix_var * (1.0 / sigma ** 2 - 1.0 / self.sigma_m ** 2))
+        if self.quality.share > 0.2:  # most of the error lasts longer than anyone wants to wait
+            return 0.0 if self.sigma_m <= sigma else math.inf
+        return max(0.0, self._white * (1.0 / sigma ** 2 - 1.0 / self.sigma_m ** 2))
 
     @property
     def sigma_m(self) -> float:
@@ -183,7 +191,7 @@ class Localizer:
 
     # ---- hot spots -------------------------------------------------------------------------
     def _i(self, track: int) -> int:
-        return 4 + 2 * self.tracks.index(track)
+        return 6 + 2 * self.tracks.index(track)
 
     def _H(self, a: int, b: int):
         """Rows for position a minus position b."""

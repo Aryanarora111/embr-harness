@@ -47,10 +47,11 @@ def come_back(seed, off, lane=0.0):
     """Drive 4 m out with a known position, come back over the same ground believing to be `off` beside it."""
     told, truth = world(seed)
     g, rng = GroundMemory(), np.random.default_rng(seed)
-    for x in np.arange(0.0, 4.0, 0.2):
+    for x in np.arange(0.0, 4.0, 0.21):
         if g.feel(view(truth, told, x, 0.0, 0.0, rng), (x, 0.0), 0.0):
             g.remember(told, (x, 0.0), 0.0, (x, 0.0), 0.15)
-    for x in np.arange(3.0, 0.9, -0.2):
+    g.new = []
+    for x in np.arange(3.8, 0.2, -0.21):
         if g.feel(view(truth, told, x, lane, math.pi, rng), (x, lane), 0.0):
             break
     return np.array([x, lane]), g.locate(told, (x, lane), 0.0, (x + off[0], lane + off[1]), 0.7 ** 2 * np.eye(2))
@@ -72,11 +73,11 @@ def test_comes_back_to_known_ground():
 def test_unknown_ground_says_nothing():
     told, truth = world()
     g, rng = GroundMemory(), np.random.default_rng(0)
-    for x in np.arange(0.0, 2.0, 0.2):
+    for x in np.arange(0.0, 3.6, 0.21):
         g.feel(view(truth, told, x, 0.0, 0.0, rng), (x, 0.0), 0.0)
     assert g.locate(told, (1.8, 0.0), 0.0, (1.8, 0.0), 0.25 * np.eye(2)) is None
     g.remember(told, (1.8, 0.0), 0.0, (1.8, 0.0), 0.5)
-    g.new = [(x, 0.0, 0.0, 0.0, 0.0, 0.0) for x in np.arange(0.0, 2.0, 0.2)]
+    g.new = [(x, 0.0, 0.0, 0.0, 0.0, 0.0) for x in np.arange(0.0, 3.6, 0.21)]
     assert g.locate(told, (1.8, 0.0), 0.0, (1.8, 0.0), 0.25 * np.eye(2)) is None  # as badly known as the rover itself
 
 
@@ -92,14 +93,13 @@ def test_receiver_errors_can_last():
     assert ratio == pytest.approx(1 - DRIFT_SHARE * math.exp(-0.01), rel=0.1)
 
 
-def test_fixes_are_worth_less_when_their_error_lasts():
-    var = {}
-    for drift in (0.0, 100.0):
+def test_lasting_errors_are_noticed():
+    for drift, low, high in ((0.0, 0.0, 0.2), (100.0, 0.7, 0.98)):
         q = FixQuality()
         for f in fixes(drift):
-            var[drift] = q.variance(f, (0.0, 0.0))
-    assert 16.0 <= var[0.0] < 2.5 * 16.0
-    assert var[100.0] > 40 * 16.0
+            q.learn(f, (0.0, 0.0))
+        assert low <= q.share <= high
+    assert 30.0 < q.tau < 300.0
 
 
 def test_standing_still_does_not_make_a_lasting_error_look_exact():

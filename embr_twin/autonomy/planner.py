@@ -26,6 +26,7 @@ CELL = 0.4
 BODY_HALF = 0.47
 DETOUR_AFTER, DETOUR_NEAR, DETOUR_MEMORY_S = 3, 1.5, 150.0  # recoveries, m, s
 DETOUR_M = (1.5, 2.5)  # first and later detours at the same spot
+GRIP_MIN = 0.2
 FORGET = 0.99  # per second: a hit that is never seen again stops counting after about 90 s
 _ALONG = np.arange(0.4, 6.0, CELL)  # where a ray passes through free cells
 _FADE = np.float32(0.9)
@@ -49,6 +50,8 @@ class PlannerSettings:
     trim_above: float = 0.25  # rad of heading error before steering while driving
     trim_gain: float = 1.2  # rad/s per rad
     back_off_m: float = 0.6  # first reverse after getting stuck
+    grip: float = 0.5  # friction to count on until the ground shows it has less
+    grip_cost: float = 30.0  # extra cost of a slope that needs all of it; starts at 60% of it
     keep_route: float = 1.25  # a new route must be this much cheaper before the old one is dropped
 
     @classmethod
@@ -78,6 +81,7 @@ class LocalPlanner:
         self._hist = collections.deque(maxlen=80)
         self._track_log = collections.deque(maxlen=30)  # one entry per position fix
         self._recover, self._aim, self._aim_until, self.turning, self._ahead = None, None, 0.0, False, 0
+        self.grip = self.settings.grip
         self.recoveries, self.replans, self._no_route_since = 0, 0, None
         self._rate = 0.2  # rad/s achieved while turning in place, running average
         self._side_rate: dict[float, tuple[float, float, float, float]] = {}  # side -> rate, t, x, y of a recent try
@@ -94,7 +98,7 @@ class LocalPlanner:
         c = -self.half + CELL * np.arange(self.n)
         h = p.heights_at(c[None, :], c[:, None])  # row = y ascending
         gy, gx = np.gradient(h, CELL)
-        slope = np.hypot(gx, gy)
+        self.slope = slope = np.hypot(gx, gy)
         limit = math.tan(math.radians(self.settings.max_slope_deg))
         self.terrain_cost = 1.0 + self.settings.slope_cost * np.clip(slope / limit, 0, 1) ** 2
         self.steep = slope > limit
@@ -133,6 +137,8 @@ class LocalPlanner:
     # ---- route -------------------------------------------------------------------------------
     def _cost(self, relax: float) -> np.ndarray:
         s, cost = self.settings, self.terrain_cost.copy()
+        # Close to the friction angle the rover slides back faster than it climbs, so a long way round is quicker.
+        cost += s.grip_cost * np.clip((self.slope / self.grip - 0.6) / 0.4, 0.0, 1.5) ** 2
         cost[self.steep] += 15.0
         hard, soft = np.zeros_like(cost, bool), np.zeros_like(cost)
         occ = np.argwhere(self.hits > 0.4)
@@ -267,6 +273,9 @@ class LocalPlanner:
 
     def _start_recovery(self, v, kind: str) -> None:
         self.recoveries += 1
+        here = math.tan(math.acos(max(-1.0, min(1.0, math.cos(v.roll) * math.cos(v.pitch)))))
+        if kind in ("slip", "turn_stall") and here > 0.6 * GRIP_MIN:  # it does not hold here: count on less from now on
+            self.grip = max(GRIP_MIN, min(self.grip, max(0.85 * self.grip, 1.1 * here)))
         if kind != "turn_stall":
             self.blocked.append((v.x + 0.75 * math.cos(v.yaw), v.y + 0.75 * math.sin(v.yaw), 0.35))
         # Alternate the first move, so a second attempt at the same spot is a different one.
