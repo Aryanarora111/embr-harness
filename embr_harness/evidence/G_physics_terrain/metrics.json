@@ -84,5 +84,6 @@
       ]
     }
   },
-  "generated_by": "embr_twin.checks.metrics.g_physics_terrain"
+  "generated_by": "embr_twin.checks.metrics.g_physics_terrain",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

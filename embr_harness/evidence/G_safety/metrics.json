@@ -72,5 +72,6 @@
     },
     "standing_still_m_s": 0.05
   },
-  "generated_by": "embr_twin.checks.metrics.g_safety"
+  "generated_by": "embr_twin.checks.metrics.g_safety",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

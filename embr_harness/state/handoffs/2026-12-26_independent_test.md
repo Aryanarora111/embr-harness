@@ -96,6 +96,16 @@ Found on the way, all fixed:
 - Neighbouring patches of the trail differed by up to 0.053 m at their edges; they now fit exactly.
 - The five seeds of the three-room run are one run. Earlier reports counted them as five.
 
-**Open:** a change to the speed loop and the planner is being corrected in the driving thread. G_classical and G_mission have to be measured again on it. The numbers in `2026-12-26_gate_tests.md` are from before it.
+# Third pass: pull request 2 at 15718c3, after the last driving change
+
+The same installation, new code. CLOUD-RUN.
+
+- All twin tests, all gate tests and all browser tests pass; skipped are only the tests of what does not exist (driver for real ground, aerial photo) and one render test.
+- On the gates' own worlds: single drives 86 of 100 (81 before, on the same worlds 7 won and 2 lost), search missions 10 of 12 (9 before). Both
+  differences could be luck. What counts is that nothing got worse and both limits are met.
+- Flat ground: six learned drivers (PPO and SAC, three trainings each) reach 20 of 20 goals each on exam worlds kept from training.
+- Of 27 gates with a measurement 23 meet every limit. Not yet: G_rl_curriculum and G_hybrid (no driver for real ground), G_imagery (no photo), G_frontend (19 frames per second
+  with software rendering, limit 30; needs a computer with a graphics chip, such as the Mac).
+- Measured again on 15718c3: the gates that depend on driving. The others are from d49b5f6; the code they measure did not change. G_frontend's frame rate is from 24 December.
 
 **Not tested:** macOS (the pack's own numbers come from Thanmay's Mac), a long training run, held-out worlds 8,200,000+, anything on the real rover.

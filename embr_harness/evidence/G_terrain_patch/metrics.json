@@ -59,5 +59,6 @@
     ],
     "note": "The survey is the grid stored in the repository. checks/dem_source.py compares that grid with the original file on the publisher's server."
   },
-  "generated_by": "embr_twin.checks.metrics.g_terrain_patch"
+  "generated_by": "embr_twin.checks.metrics.g_terrain_patch",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

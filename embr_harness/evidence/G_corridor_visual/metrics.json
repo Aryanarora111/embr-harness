@@ -11,5 +11,6 @@
     "climb_m": 47.25127541669576,
     "note": "Numbers of the ground. What the browser draws is compared with the physics ground in G_frame_parity."
   },
-  "generated_by": "embr_twin.checks.metrics.g_corridor_visual"
+  "generated_by": "embr_twin.checks.metrics.g_corridor_visual",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

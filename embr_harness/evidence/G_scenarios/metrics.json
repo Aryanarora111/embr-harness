@@ -75,5 +75,6 @@
     "study": "quail_ridge_v1",
     "draws": 6
   },
-  "generated_by": "embr_twin.checks.metrics.g_scenarios"
+  "generated_by": "embr_twin.checks.metrics.g_scenarios",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }
