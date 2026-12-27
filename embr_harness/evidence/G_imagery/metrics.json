@@ -5,5 +5,6 @@
     "status": "UNAVAILABLE",
     "why": "no aerial photo in embr_twin/data; what is needed is described in embr_twin.checks.metrics.g_imagery"
   },
-  "generated_by": "embr_twin.checks.metrics.g_imagery"
+  "generated_by": "embr_twin.checks.metrics.g_imagery",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

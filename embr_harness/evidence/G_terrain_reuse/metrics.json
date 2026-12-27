@@ -25,8 +25,9 @@
     },
     "importer_tests": {
       "passed": true,
-      "result": "5 passed in 0.23s"
+      "result": "5 passed in 0.30s"
     }
   },
-  "generated_by": "embr_twin.checks.metrics.g_terrain_reuse"
+  "generated_by": "embr_twin.checks.metrics.g_terrain_reuse",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

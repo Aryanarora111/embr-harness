@@ -17,7 +17,7 @@ Every `inputs` glob must also match a file, or the gate fails: otherwise a chang
 ## Where a gate's numbers come from
 `python -m embr_twin.checks.gate_metrics <GATE>` runs `measure()` in `embr_twin/checks/metrics/<gate in lower case>.py`. It must
 measure the checked-out code. Since 2026-12-26 every gate that has a `metrics` check has one, and an acceptance test; a gate without one
-fails with exit 3. What is not there to be measured gives `null`, never 0: the four gates for learned drivers wait for released policies
+fails with exit 3. What is not there to be measured gives `null`, never 0: `G_rl_curriculum` and `G_hybrid` wait for released policies
 (names in `embr_twin/checks/learned.py`), `G_imagery` for a photo (`embr_twin/checks/metrics/g_imagery.py` says in which form).
 `R2_three_room_thermal` needs the rooms of the rover team's pull request 88: `embr_twin/checks/rooms.py` says how to get them.
 `measured_on` names the system. Results so far: `state/handoffs/2026-12-26_gate_tests.md`.

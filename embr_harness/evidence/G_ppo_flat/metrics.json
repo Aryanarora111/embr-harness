@@ -1,12 +1,536 @@
 {
-  "training_seeds": 0,
-  "min_seed_success": null,
-  "validation_episodes_per_seed": null,
-  "nonfinite_count": null,
-  "oracle_obs_fields": null,
+  "training_seeds": 3,
+  "min_seed_success": 1.0,
+  "validation_episodes_per_seed": 20,
+  "nonfinite_count": 0,
+  "oracle_obs_fields": 0,
   "details": {
-    "status": "UNAVAILABLE",
-    "why": "no policy ppo_flat_seed<number> in embr_twin/policies"
+    "results": [
+      {
+        "policy": "ppo_flat_seed0",
+        "level": "flat",
+        "episodes": 20,
+        "success_rate": 1.0,
+        "ci95": [
+          0.8388748419471806,
+          1.0
+        ],
+        "nonfinite": 0,
+        "oracle_reads": 0,
+        "rows": [
+          {
+            "seed": 9904000,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": 0
+          },
+          {
+            "seed": 9904001,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904002,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904003,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904004,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904005,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904006,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904007,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904008,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904009,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904010,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904011,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904012,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904013,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904014,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904015,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904016,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904017,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904018,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904019,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          }
+        ]
+      },
+      {
+        "policy": "ppo_flat_seed1",
+        "level": "flat",
+        "episodes": 20,
+        "success_rate": 1.0,
+        "ci95": [
+          0.8388748419471806,
+          1.0
+        ],
+        "nonfinite": 0,
+        "oracle_reads": 0,
+        "rows": [
+          {
+            "seed": 9904000,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": 0
+          },
+          {
+            "seed": 9904001,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904002,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904003,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904004,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904005,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904006,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904007,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904008,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904009,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904010,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904011,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904012,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904013,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904014,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904015,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904016,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904017,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904018,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904019,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          }
+        ]
+      },
+      {
+        "policy": "ppo_flat_seed2",
+        "level": "flat",
+        "episodes": 20,
+        "success_rate": 1.0,
+        "ci95": [
+          0.8388748419471806,
+          1.0
+        ],
+        "nonfinite": 0,
+        "oracle_reads": 0,
+        "rows": [
+          {
+            "seed": 9904000,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": 0
+          },
+          {
+            "seed": 9904001,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904002,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904003,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904004,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904005,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904006,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904007,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904008,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904009,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904010,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904011,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904012,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904013,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904014,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904015,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904016,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904017,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904018,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          },
+          {
+            "seed": 9904019,
+            "outcome": "success",
+            "bad_steps": 0,
+            "takeovers": 0,
+            "planner_steps": 0,
+            "oracle_reads": null
+          }
+        ]
+      }
+    ],
+    "oracle_obs_fields": "decisions of the first drive that sensor views alone do not reproduce"
   },
-  "generated_by": "embr_twin.checks.metrics.g_ppo_flat"
+  "generated_by": "embr_twin.checks.metrics.g_ppo_flat",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }

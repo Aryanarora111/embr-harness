@@ -1,0 +1,87 @@
+{
+  "synthetic_recovery_rel_err": 0.0422,
+  "holdout_split_enforced": true,
+  "real_data_claimed": false,
+  "runs": [
+    {
+      "values": {
+        "ground_friction": 0.4792194540953866,
+        "wheel_torque_nm": 14.978394620730171,
+        "wheel_drag_nm": 2.200321409668036
+      },
+      "uncertainty": {
+        "ground_friction": 0.0525,
+        "wheel_torque_nm": 1.8553,
+        "wheel_drag_nm": 0.5618
+      },
+      "fit_logs": [
+        "turns",
+        "reversals",
+        "turn_reversals",
+        "curves"
+      ],
+      "check_logs": [
+        "check_level",
+        "check_slope"
+      ],
+      "misfit_on_fit_logs": 0.087,
+      "misfit_on_check_logs": 0.109,
+      "misfit_on_check_logs_before": 1.391,
+      "source": [
+        "simulation"
+      ],
+      "trust": "yes",
+      "truth": {
+        "ground_friction": 0.48,
+        "wheel_torque_nm": 15.0,
+        "wheel_drag_nm": 2.2
+      },
+      "relative_error": {
+        "ground_friction": 0.0016,
+        "wheel_torque_nm": 0.0014,
+        "wheel_drag_nm": 0.0001
+      }
+    },
+    {
+      "values": {
+        "ground_friction": 0.7619062561848502,
+        "wheel_torque_nm": 9.20246777309799,
+        "wheel_drag_nm": 1.2506601100609023
+      },
+      "uncertainty": {
+        "ground_friction": 0.0655,
+        "wheel_torque_nm": 0.9349,
+        "wheel_drag_nm": 0.2642
+      },
+      "fit_logs": [
+        "turns",
+        "reversals",
+        "turn_reversals",
+        "curves"
+      ],
+      "check_logs": [
+        "check_level",
+        "check_slope"
+      ],
+      "misfit_on_fit_logs": 0.093,
+      "misfit_on_check_logs": 0.189,
+      "misfit_on_check_logs_before": 2.488,
+      "source": [
+        "simulation"
+      ],
+      "trust": "yes",
+      "truth": {
+        "ground_friction": 0.75,
+        "wheel_torque_nm": 9.0,
+        "wheel_drag_nm": 1.2
+      },
+      "relative_error": {
+        "ground_friction": 0.0159,
+        "wheel_torque_nm": 0.0225,
+        "wheel_drag_nm": 0.0422
+      }
+    }
+  ],
+  "generated_by": "embr_twin.checks.metrics.g_calibration_ready",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

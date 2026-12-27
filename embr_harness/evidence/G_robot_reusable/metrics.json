@@ -27,5 +27,6 @@
     "bodies_identical": true,
     "note": "The registry itself has no total mass: nobody has weighed the rover. The definition is the mass budget made from the CAD."
   },
-  "generated_by": "embr_twin.checks.metrics.g_robot_reusable"
+  "generated_by": "embr_twin.checks.metrics.g_robot_reusable",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
 }
