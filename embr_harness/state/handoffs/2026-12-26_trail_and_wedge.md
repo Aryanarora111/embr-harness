@@ -8,7 +8,7 @@ The Mac has not repeated any of them; the commands are at the end.
 | Item | Before | Now |
 |---|---|---|
 | 1. Contact in the score | leaning for minutes counted as success | more than 10 s of leaning is not a success; `goals_met` still says whether the mission itself was done |
-| 2. Wedge at a log end, seed 9810011 | done, 139 s of contact | done, @S98@ s of contact; a rover that stays in one place for 300 s while it tries to drive now ends in FAULT |
+| 2. Wedge at a log end, seed 9810011 | done, 139 s of contact | still wedges, 235 s of contact, but now ends in FAULT ("stuck in one place for 300 s; needs a person") with its three hot spots found. An honest failure, not a cure |
 | 3. Draws 34, 37, 41 (normal GPS) | out of time after 1800 s | 34 and 37: the motors of those rovers cannot turn it in place (see below), declared after 300 to 700 s. 41 comes home |
 | 5. Pine Trail, dry, 1.18 km | @OLD@ | @NEW@ |
 
@@ -32,6 +32,13 @@ The Mac has not repeated any of them; the commands are at the end.
 logs shared by two patches stay, loose rocks stay where they were pushed, and the driver keeps its obstacle memory, position filter, heading error and clock.
 After a help the driver starts afresh, because a person has told it where it is. Each day also stores its path, helps and nearby obstacles for the
 dashboard's "Trail drive" page.
+
+## What the driving change is worth
+Sixteen nominal missions (draws 30 to 45 of `quail_ridge_gps_v1`): 12 clean successes with it, 10 without. That is within luck. On the 100 worlds of G_classical the
+version before the slope exception gave 84, the old code 81, also within luck. The trail trips above are the clearest gain, and days 4 to 7 are not among the days it was built on.
+
+The B9 target of fewer than 3 helps on a dry day is met on 3 of 8 days. Day 2 got worse and the cause is not known; its motors are the weakest of the eight (9.4 N m
+per wheel, others 10.2 to 16.9), but day 7 has the strongest and still needs 6. 
 
 ## Tried, did not work
 - Backing away before a turn when something is within reach of the corners: no difference on 8 missions, dropped.
