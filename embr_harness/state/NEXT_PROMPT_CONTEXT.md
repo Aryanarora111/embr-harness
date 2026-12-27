@@ -18,10 +18,12 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
   Three PPO and three SAC drivers pass the flat-ground exams (`embr_twin/policies/`, flat ground only); nothing learned beats the planner on real terrain.
   Exam place 3 can be done in 72 s, so it is a planner loss. For January: `python -m embr_twin field new field/embr_01`.
 - 2026-12-26 ([dashboard](handoffs/2026-12-26_dashboard.md)): Pine Trail, slope and risk colouring, small map and downloads in the dashboard, route comparison (`docs/forecasts/quail_ridge_routes_v1`), and a page that plays back whole-trail drives.
+- 2026-12-26, night ([trail and wedges](handoffs/2026-12-26_trail_and_wedge.md)): Pine Trail is now one trip through one world, 8 dry days need 33 helps in 9.4 km (3 of 8 days under the
+  target of 3). Leaning on something for more than 10 s is not a clean success; a rover stuck for 300 s ends in FAULT. Seed 9810011 still wedges and now says so.
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
-2. ROADMAP.md A3b (missions that run out of time on the way home), then A2c. B9 is just a run.
+2. Trail helps: why day 2 of `docs/corridor/pine_trail_dry` needs 9 (`helps` in each day say where), then turns in place that slide into trees (A3b). B9 in wet and poor GPS is just a run.
 3. On the Mac: harness loop for R0 and R1 (`state/handoffs/2026-12-25_harness_loop.md`).
 
 ## Read before touching
