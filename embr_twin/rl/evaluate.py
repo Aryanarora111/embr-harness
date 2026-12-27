@@ -14,6 +14,8 @@ import numpy as np
 
 from embr_harness.reference.stats import wilson
 
+from embr_twin import defaults
+from embr_twin.autonomy.view import choose_action, start_episode
 from embr_twin.rl.baseline import HeadingController
 from embr_twin.rl.env import EnvConfig, QuailRidgeNavEnv
 
@@ -21,18 +23,21 @@ EVAL_SEED_BASE = 1_000_000  # never used for training resets
 
 
 def load_policy(spec: str):
-    """'baseline', a model.zip path, or 'hybrid:<model.zip>'."""
+    """'baseline', 'planner', 'planner:<settings.json>' (from rl/tune.py), a run folder or model.zip, 'policy:<released name>', or 'hybrid:<any of these>'."""
     if spec == "baseline":
         return HeadingController()
+    if spec == "planner" or spec.startswith("planner:"):
+        from embr_twin.autonomy.driver import PlannerDriver
+        from embr_twin.autonomy.planner import PlannerSettings
+
+        return PlannerDriver(settings=PlannerSettings.load(spec.split(":", 1)[1]) if ":" in spec else None)
     if spec.startswith("hybrid:"):
-        from embr_twin.rl.hybrid import HybridPolicy
+        from embr_twin.rl.hybrid import HybridDriver
 
-        return HybridPolicy(load_policy(spec.split(":", 1)[1]))
-    from stable_baselines3 import PPO, SAC
+        return HybridDriver(load_policy(spec.split(":", 1)[1]), load_policy("planner"))
+    from embr_twin.rl.learned import load_driver
 
-    path = Path(spec)
-    algo = json.loads((path.parent / "config.json").read_text()).get("algo", "ppo") if (path.parent / "config.json").exists() else "ppo"
-    return (SAC if algo == "sac" else PPO).load(path, device="cpu")
+    return load_driver(spec)
 
 
 def evaluate(policy, episodes: int, config: EnvConfig | None = None, seed_base: int = EVAL_SEED_BASE) -> dict:
@@ -40,9 +45,10 @@ def evaluate(policy, episodes: int, config: EnvConfig | None = None, seed_base: 
     outcomes, times, returns = Counter(), [], []
     for i in range(episodes):
         obs, info = env.reset(seed=seed_base + i)
+        start_episode(policy)
         done, ret = False, 0.0
         while not done:
-            act, _ = policy.predict(obs, deterministic=True)
+            act = choose_action(policy, env, obs)
             obs, r, term, trunc, info = env.step(act)
             ret += r
             done = term or trunc
@@ -69,8 +75,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", default="baseline")
     ap.add_argument("--episodes", type=int, default=50)
-    ap.add_argument("--rover", default="upstream_default")
-    ap.add_argument("--prior", default="quail_ridge_v0", help="scene prior or 'none'")
+    ap.add_argument("--rover", default=defaults.ROVER)
+    ap.add_argument("--prior", default=defaults.PRIOR, help="scene prior or 'none'")
     ap.add_argument("--out", type=Path)
     a = ap.parse_args(argv)
     res = evaluate(load_policy(a.policy), a.episodes, EnvConfig(rover=a.rover, scene_prior=None if a.prior == "none" else a.prior))

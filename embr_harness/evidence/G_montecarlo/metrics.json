@@ -1,0 +1,49 @@
+{
+  "completed_runs": 104,
+  "deterministic_rerun": true,
+  "wilson_abs_err_vs_reference": 3.7414515929867775e-14,
+  "infrastructure_failures_reported": true,
+  "cancel_ok": true,
+  "fake_metric_count": 0,
+  "details": {
+    "study": "quail_ridge_v1",
+    "scenarios": [
+      "nominal",
+      "slippery",
+      "steep",
+      "deadfall",
+      "blocked_trail",
+      "poor_gps",
+      "weak_drive",
+      "extra_payload"
+    ],
+    "simulator_errors": 0,
+    "repeated_cases": 8,
+    "repeated_cases_that_differ": 0,
+    "outcomes": {
+      "success": 78,
+      "no_progress": 20,
+      "left_patch": 2,
+      "timeout": 1,
+      "could_not_move": 2,
+      "tipped": 1
+    },
+    "broken_episode": {
+      "outcome": "sim_error",
+      "says_why": true,
+      "void": 1,
+      "counted": 3,
+      "success_count": 3
+    },
+    "cancel": {
+      "state": "cancelled",
+      "requested": 50.0,
+      "finished": 1.0,
+      "stopped_after_s": 5.335527661000015,
+      "went_on_after": false,
+      "rate_uses_finished_only": true
+    }
+  },
+  "generated_by": "embr_twin.checks.metrics.g_montecarlo",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

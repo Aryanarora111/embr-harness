@@ -1,0 +1,21 @@
+{
+ "id": "quail-trail",
+ "title": "Drive along Pine Trail",
+ "description": "Follow the mapped Pine Trail for 24 m, a stretch in the forest about 600 m from the Upper Cascades end. Rocks and logs are as common as off the trail.",
+ "task": "drive",
+ "terrain_id": "hrdem1m@campus_to_quail_ridge",
+ "prior": "quail_ridge_corridor_v2",
+ "rover": "embr_estimated",
+ "time_budget_s": 150,
+ "start": {
+  "mode": "fixed",
+  "E": 327877.9,
+  "N": 5535391.6,
+  "yaw_deg": 103.2
+ },
+ "goal": {
+  "mode": "fixed",
+  "x": -5.49,
+  "y": 23.36
+ }
+}

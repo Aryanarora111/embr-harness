@@ -1,0 +1,39 @@
+{
+  "lidar_range_err_m": 0.0,
+  "thermal_occlusion_ok": true,
+  "imu_gravity_err_m_s2": 7.856863331741951e-06,
+  "odom_drift_reported": true,
+  "dropout_flagged": true,
+  "details": {
+    "lidar": {
+      "max_m": 0.0,
+      "rays": 63,
+      "rays_on_a_trunk": 11
+    },
+    "degrees_above_ambient": {
+      "open": 292.09440260398947,
+      "behind_a_trunk": 0.31957985737352246
+    },
+    "dead_reckoning": {
+      "driven_m": 10.172996062088119,
+      "sigma_start_m": 0.11013637390763022,
+      "sigma_end_m": 1.228101501888233,
+      "error_end_m": 0.5658339684086301,
+      "sigma_never_shrinks": true,
+      "error_within_3_sigma": true
+    },
+    "dropout": {
+      "valid_before": true,
+      "rays_before": 21,
+      "valid_after": false,
+      "rays_after": 0,
+      "fault": "lidar_dropout"
+    },
+    "limits": [
+      "the simulated IMU reports gravity only: it leaves out the rover's own acceleration",
+      "the thermal sensor is blocked by whatever blocks the flat lidar beam in that direction, so also by a log that a real camera would see over"
+    ]
+  },
+  "generated_by": "embr_twin.checks.metrics.g_sensors",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

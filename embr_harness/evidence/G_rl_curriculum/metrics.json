@@ -1,0 +1,11 @@
+{
+  "min_level_success": null,
+  "real_patch_level_passed": null,
+  "regression_on_easier_levels": null,
+  "details": {
+    "status": "UNAVAILABLE",
+    "why": "no policy curriculum_<number> in embr_twin/policies"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_rl_curriculum",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

@@ -1,0 +1,96 @@
+{
+ "extends": "quail_ridge_v1",
+ "name": "quail_ridge_winter_v1",
+ "status": "ESTIMATED",
+ "summary": "The Quail Ridge drives in winter and with real electronics: snow, a nearly empty battery, and sensor readings that arrive late. Same rovers and places in every scenario.",
+ "prior": "quail_ridge_winter_v1",
+ "seed_base": 9700000,
+ "weather": {
+  "dry": "nominal",
+  "wet": "slippery",
+  "snow": "snow"
+ },
+ "hold_per_draw": [
+  "terrain_error.sigma_m",
+  "terrain_error.corr_length_m",
+  "terrain_error.micro_roughness_m",
+  "trees.recall",
+  "trees.precision",
+  "sensors.encoder_noise_rad",
+  "sensors.gyro_noise_rad_s",
+  "sensors.accel_noise_m_s2",
+  "sensors.gnss_sigma_m",
+  "snow.carried_share",
+  "snow.friction",
+  "snow.resistance",
+  "battery.motor_and_controller_efficiency",
+  "battery.electronics_w"
+ ],
+ "scenarios": {
+  "nominal": {
+   "title": "Dry day, typical ground"
+  },
+  "slippery": {
+   "title": "Wet or loose ground",
+   "unknowns": {
+    "ground.friction.mean": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 0.35,
+     "basis": "ASSUMED: wet grass, mud, loose needles"
+    }
+   }
+  },
+  "snow": {
+   "title": "Snow on the ground, as in January",
+   "prior_set": {
+    "snow.probability.value": 1.0
+   }
+  },
+  "late_sensors": {
+   "title": "Sensor readings arrive late",
+   "unknowns": {
+    "sensors.lidar_delay_s": {
+     "dist": "uniform",
+     "low": 0.05,
+     "high": 0.2,
+     "basis": "ASSUMED: scan time, driver and a busy computer; below the 0.25 s after which the supervisor stops the rover"
+    },
+    "sensors.imu_delay_s": {
+     "dist": "uniform",
+     "low": 0.0,
+     "high": 0.06,
+     "basis": "ASSUMED: serial link and filter"
+    },
+    "sensors.gnss_delay_s": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 1.0,
+     "basis": "ASSUMED: receiver solution time and radio link"
+    }
+   }
+  },
+  "stale_lidar": {
+   "title": "Lidar later than the safety limit",
+   "unknowns": {
+    "sensors.lidar_delay_s": {
+     "dist": "uniform",
+     "low": 0.3,
+     "high": 0.5,
+     "basis": "DESIGN what-if: the supervisor must stop the rover, so nearly every drive should end on a sensor fault"
+    }
+   }
+  },
+  "low_battery": {
+   "title": "Battery nearly empty at the start",
+   "unknowns": {
+    "battery.start_charge": {
+     "dist": "uniform",
+     "low": 0.002,
+     "high": 0.015,
+     "basis": "ASSUMED what-if: 0.5 to 7 Wh left, about what one leg needs"
+    }
+   }
+  }
+ }
+}

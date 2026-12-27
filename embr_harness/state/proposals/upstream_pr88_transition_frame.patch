@@ -1,0 +1,32 @@
+diff --git a/embr_autonomy/simulation/mujoco/tests/test_heat_track.py b/embr_autonomy/simulation/mujoco/tests/test_heat_track.py
+index caa5772..0bce1c2 100644
+--- a/embr_autonomy/simulation/mujoco/tests/test_heat_track.py
++++ b/embr_autonomy/simulation/mujoco/tests/test_heat_track.py
+@@ -46,12 +46,25 @@ def test_the_histogram_finds_the_hidden_spot():
+     assert sim.mission.config.goal_x is not None
+     assert sim.mission.config.skip_pass is True
+     hx, hy = (float(v) for v in world.extras["spot"])
++    # Keep the probe reading each mission decision was made on. The snapshot after the tick is one
++    # control period younger, and the rover still coasts away from the spot during that period.
++    decided = {}
++    real_tick = sim.mission.tick
++
++    def tick(view, *args, **kwargs):
++        before = sim.mission.state
++        out = real_tick(view, *args, **kwargs)
++        if sim.mission.state != before:
++            decided[sim.mission.state] = view.probe_c
++        return out
++
++    sim.mission.tick = tick
+     while sim.data.time < 200.0 and sim.mission.state not in ("SAMPLE", "COMPLETE", "FAULT"):
+         sim.step_control_tick()
+         assert sim.finite()
+-    gt, obs = sim.snapshot()
++    gt, _ = sim.snapshot()
+     dist = math.hypot(hx - gt.root_pos[0], hy - gt.root_pos[1])
+     assert sim.mission.state in ("SAMPLE", "COMPLETE")
+     assert sim.mission.reason in ("probe_ready", "sampled")
+-    assert obs.probe_c >= 70.0
++    assert decided["SAMPLE"] >= 70.0  # threshold unchanged, read on the frame that triggered it
+     assert dist < 1.2

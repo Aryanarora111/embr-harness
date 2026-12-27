@@ -1,0 +1,209 @@
+{
+  "unique_hotspots": 3,
+  "duplicate_rejections": 4,
+  "home_reached": true,
+  "seed_success_rate": 0.8333333333333334,
+  "seeds": 12,
+  "details": {
+    "seed_base": 9902000,
+    "contact_limit_s": 10.0,
+    "home_limit_m": 1.0,
+    "per_seed": [
+      {
+        "seed": 9902000,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 7,
+        "home_error_m": 0.22255432211525472,
+        "longest_contact_s": 0.8,
+        "time_s": 560.4
+      },
+      {
+        "seed": 9902001,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 7,
+        "home_error_m": 0.40818679480497316,
+        "longest_contact_s": 0.0,
+        "time_s": 825.4
+      },
+      {
+        "seed": 9902002,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 10,
+        "home_error_m": 0.6093130767809416,
+        "longest_contact_s": 1.2,
+        "time_s": 583.4
+      },
+      {
+        "seed": 9902003,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 7,
+        "home_error_m": 0.1343924038615919,
+        "longest_contact_s": 4.0,
+        "time_s": 1038.4
+      },
+      {
+        "seed": 9902004,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 7,
+        "home_error_m": 0.555513651942564,
+        "longest_contact_s": 2.8,
+        "time_s": 790.4
+      },
+      {
+        "seed": 9902005,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 12,
+        "home_error_m": 0.5635865572314644,
+        "longest_contact_s": 3.2,
+        "time_s": 653.4
+      },
+      {
+        "seed": 9902006,
+        "state": "FAULT",
+        "success": false,
+        "goals_met": false,
+        "leaned": true,
+        "unique_hotspots": 2,
+        "genuine_repeat_rejections": 5,
+        "home_error_m": 7.767728900236147,
+        "longest_contact_s": 22.8,
+        "time_s": 1200.4
+      },
+      {
+        "seed": 9902007,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 4,
+        "home_error_m": 0.6112801824463224,
+        "longest_contact_s": 6.6,
+        "time_s": 586.4
+      },
+      {
+        "seed": 9902008,
+        "state": "COMPLETE",
+        "success": false,
+        "goals_met": true,
+        "leaned": true,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 10,
+        "home_error_m": 0.12717461352496548,
+        "longest_contact_s": 12.8,
+        "time_s": 523.4
+      },
+      {
+        "seed": 9902009,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 12,
+        "home_error_m": 0.6374862907306811,
+        "longest_contact_s": 0.0,
+        "time_s": 757.4
+      },
+      {
+        "seed": 9902010,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 6,
+        "home_error_m": 0.18610633503960528,
+        "longest_contact_s": 2.8,
+        "time_s": 713.4
+      },
+      {
+        "seed": 9902011,
+        "state": "COMPLETE",
+        "success": true,
+        "goals_met": true,
+        "leaned": false,
+        "unique_hotspots": 3,
+        "genuine_repeat_rejections": 8,
+        "home_error_m": 0.34703657504381324,
+        "longest_contact_s": 0.0,
+        "time_s": 651.4
+      }
+    ],
+    "seeds": 12,
+    "successes": 10,
+    "seed_success_rate": 0.8333333333333334,
+    "ci95_wilson": [
+      0.5519691377470266,
+      0.9530348578161463
+    ],
+    "min_unique_hotspots_in_a_success": 3,
+    "min_repeat_rejections_in_a_success": 4,
+    "home_reached": 11,
+    "hotspots": 36,
+    "found": 35,
+    "false_registrations": 0,
+    "double_registrations": 0,
+    "false_merges": 0,
+    "median_time_s": 683.4,
+    "median_coverage": 0.9996279761904762,
+    "goals_met_but_leaned_on_an_obstacle": 1,
+    "longest_contact_s": 22.8,
+    "worst_location_error_m": 0.588,
+    "states": {
+      "COMPLETE": 11,
+      "FAULT": 1
+    },
+    "failures": [
+      {
+        "seed": 9902006,
+        "state": "FAULT",
+        "reason": "stuck in one place for 300 s; needs a person",
+        "found": 2,
+        "repeats": 5,
+        "missed_buried": 0,
+        "coverage": 0.99,
+        "goals_met": false,
+        "longest_contact_s": 22.8
+      },
+      {
+        "seed": 9902008,
+        "state": "COMPLETE",
+        "reason": "3 registered, 10 repeats rejected, 100% seen",
+        "found": 3,
+        "repeats": 10,
+        "missed_buried": 0,
+        "coverage": 1.0,
+        "goals_met": true,
+        "longest_contact_s": 12.8
+      }
+    ],
+    "note": "conditional on the simulator, its priors and this controller version"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_mission",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

@@ -1,0 +1,25 @@
+{
+  "cad_forward_dx_m_4s": 1.3323826314725784,
+  "cad_reverse_dx_m_4s": -1.332382633366758,
+  "cad_turn_abs_dyaw_rad_4s": 0.7912776254245717,
+  "cad_brake_speed_after_2s_m_s": 6.479218781408787e-10,
+  "nonfinite_count": 0,
+  "root_pose_writes_while_driving": 0,
+  "provenance": {
+    "generated_by": "embr_twin.checks.r1_baseline",
+    "simulator_source_sha256": "bbde9e1771b86bccc4c0e54d4541ecc2d4178b5e55daea3ef834352a45b08b0a",
+    "trajectory_sha256": "85a9ccf606123b14299254881da9a10dcb25fb276d998be64946b0f11ad9d760",
+    "trajectory_samples": {
+      "forward": 200,
+      "reverse": 200,
+      "turn": 200,
+      "brake": 300
+    },
+    "mujoco": "3.17.0",
+    "numpy": "2.5.5",
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+    "created_utc": "2026-12-22T05:46:09+00:00",
+    "note": "simulated CAD proxy with assumed mass and torque; not a measurement of the physical rover"
+  }
+}

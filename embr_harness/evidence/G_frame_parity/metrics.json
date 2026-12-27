@@ -1,0 +1,20 @@
+{
+  "visual_vs_physics_height_rmse_m": 8.241666720696974e-15,
+  "pose_transform_err_m": 2.488113585276671e-15,
+  "heading_err_deg": 1.0177774980683254e-13,
+  "details": {
+    "height_max_abs_m": 1.554312234475219e-14,
+    "drawn_mesh_vs_physics_max_m": 8.08242361927114e-14,
+    "height_points": 4000,
+    "relief_m": 10.262720108032227,
+    "poses": 60,
+    "points_per_pose": 5,
+    "up_vector_err": 1.790184198489785e-15,
+    "heading_range_deg": 106.92084515628586,
+    "distance_driven_m": 8.070227968322227,
+    "scenario": "quail-drive",
+    "seed": 2000003
+  },
+  "generated_by": "embr_twin.checks.metrics.g_frame_parity",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

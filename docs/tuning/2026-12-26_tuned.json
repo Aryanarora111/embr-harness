@@ -1,0 +1,85 @@
+{
+ "settings": {
+  "clearance_m": 0.62,
+  "wide_berth_m": 1.6,
+  "berth_cost": 7.5,
+  "max_slope_deg": 27.0,
+  "slope_cost": 1.5,
+  "turn_rate": 0.6,
+  "slow_turn_rate": 2.0,
+  "turn_above": 0.7,
+  "trim_above": 0.25,
+  "trim_gain": 1.2,
+  "back_off_m": 0.6,
+  "keep_route": 1.25
+ },
+ "status": "PROPOSED by rl/tune.py from simulated drives, not checked",
+ "search": {
+  "pairs": 240,
+  "arrived": 390,
+  "drives": 480,
+  "sim_errors": 0,
+  "effects": {
+   "clearance_m": {
+    "gain_per_step": 0.0029826581476171516,
+    "se": 0.009394434718620406,
+    "go": 0.0
+   },
+   "wide_berth_m": {
+    "gain_per_step": 0.010696431874842385,
+    "se": 0.009370545409764236,
+    "go": 1.0
+   },
+   "berth_cost": {
+    "gain_per_step": 0.011544777442184616,
+    "se": 0.009574432576767706,
+    "go": 1.0
+   },
+   "max_slope_deg": {
+    "gain_per_step": 0.006529696761310646,
+    "se": 0.009396231760972975,
+    "go": 0.0
+   },
+   "slope_cost": {
+    "gain_per_step": -0.012221003961659227,
+    "se": 0.009386893333856616,
+    "go": -1.0
+   },
+   "turn_rate": {
+    "gain_per_step": 0.011608644937268493,
+    "se": 0.00936678478619435,
+    "go": 1.0
+   },
+   "slow_turn_rate": {
+    "gain_per_step": 0.0008580112583583223,
+    "se": 0.009524947027130035,
+    "go": 0.0
+   },
+   "turn_above": {
+    "gain_per_step": -0.005371607471074498,
+    "se": 0.00928386944221427,
+    "go": 0.0
+   },
+   "trim_above": {
+    "gain_per_step": 0.0007559957181306639,
+    "se": 0.009314905537551007,
+    "go": 0.0
+   },
+   "trim_gain": {
+    "gain_per_step": 0.008274703107209515,
+    "se": 0.009463660257435575,
+    "go": 0.0
+   },
+   "back_off_m": {
+    "gain_per_step": 0.0071986157323029355,
+    "se": 0.009422816156106833,
+    "go": 0.0
+   },
+   "keep_route": {
+    "gain_per_step": -0.00726930577071898,
+    "se": 0.009494478515570408,
+    "go": 0.0
+   }
+  }
+ }
+}

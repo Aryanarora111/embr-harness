@@ -1,0 +1,9 @@
+{
+ "name": "quail_ridge_trail_v1",
+ "extends": "quail_ridge_v1",
+ "summary": "As quail_ridge_v1, but every leg follows the mapped Pine Trail route from Upper Cascades to Quail Ridge. The scenario 'steep' then means the steepest parts beside the trail.",
+ "leg": {
+  "route": "pine_trail",
+  "basis": "One autonomous leg between two points of the mapped trail (OpenStreetMap). Rocks and logs are as dense as off the trail: a cleared trail would be easier."
+ }
+}

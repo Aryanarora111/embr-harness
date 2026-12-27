@@ -18,22 +18,23 @@ import xml.etree.ElementTree as ET
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from . import signing
 from .common import (
     FROZEN_TESTS, HARNESS_VERSION, RUNS_DIR, STATE_DIR, VERIFICATIONS_DIR, HarnessError,
-    expand_globs, git, git_head, hash_globs, load_json, match_any, safe_rel, sha256_bytes,
+    expand_globs, git, git_head, glob_match, hash_globs, load_json, match_any, safe_rel, sha256_bytes,
     threshold_ok, utc_now, write_json_atomic,
 )
-from .spec import gate_hash, gate_map, load_spec, topo_order
+from .spec import JSON_TYPES, gate_hash, gate_map, load_spec, topo_order
 from . import tasks as tasks_mod
 
 VERIFIED_DIR = STATE_DIR / "verified"
-PYTEST_RE = {k: re.compile(rf"(\d+) {k}") for k in ("passed", "failed", "error", "errors", "skipped")}
 
 
 # ---------------------------------------------------------------- execution
@@ -41,14 +42,15 @@ def _run_shell(cmd: str, cwd: Path, timeout_s: int, log_dir: Path, name: str, en
     log_dir.mkdir(parents=True, exist_ok=True)
     out_path = log_dir / f"{name}.log"
     env = dict(os.environ)
-    env.setdefault("EMBR_PYTHON", "python3")
+    env.setdefault("EMBR_PYTHON", sys.executable)
+    env.pop("PYTEST_ADDOPTS", None)  # the caller's shell must not deselect or relax tests
     env["EMBR_CHECK_ROOT"] = str(cwd)
     env.update({k: str(v) for k, v in (env_extra or {}).items()})
     start = time.monotonic()
     with out_path.open("w") as f:
         f.write(f"$ {cmd}\n# cwd={cwd}\n")
         f.flush()
-        proc = subprocess.Popen(["bash", "-c", cmd], cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
+        proc = subprocess.Popen(["bash", "-o", "pipefail", "-c", cmd], cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
                                 env=env, start_new_session=True)
         try:
             code = proc.wait(timeout=timeout_s)
@@ -80,8 +82,76 @@ def _junit_counts(path: Path) -> dict | None:
         for k in tot:
             tot[k] += int(st.get(k, 0) or 0)
     passed = tot["tests"] - tot["failures"] - tot["errors"] - tot["skipped"]
-    return {"passed": passed, "failed": tot["failures"], "error": tot["errors"], "errors": 0,
-            "skipped": tot["skipped"], "source": "junit"}
+    return {"passed": passed, "failed": tot["failures"], "error": tot["errors"], "skipped": tot["skipped"],
+            "source": "junit"}
+
+
+def _bad_json_keys(obj: Any, c: dict) -> list[str]:
+    """Why the required keys of a JSON evidence file are unacceptable; empty when they are fine."""
+    if not isinstance(obj, dict):
+        return ["<not an object>"]
+    bad = []
+    for k in c["json_keys"]:
+        v = obj.get(k)
+        want = c.get("json_types", {}).get(k)
+        pat = c.get("json_patterns", {}).get(k)
+        if k not in obj:
+            bad.append(f"{k} is missing")
+        elif v is None or v == "":
+            bad.append(f"{k} is empty")
+        elif v in ([], {}) and k not in c.get("may_be_empty", []):
+            bad.append(f"{k} is empty")
+        elif want and (not isinstance(v, JSON_TYPES[want]) or (want == "number" and isinstance(v, bool))):
+            bad.append(f"{k} is not of type {want}")
+        elif pat and not (isinstance(v, str) and re.fullmatch(pat, v)):
+            bad.append(f"{k} does not match {pat}")
+    return bad
+
+
+@contextmanager
+def _set_aside(path: Path):
+    """Hide an existing file so that only a file produced inside the block can be read, then put it back.
+
+    The original is kept beside it and restored even on error: a check never alters recorded evidence.
+    """
+    kept = path.with_name(path.name + f".before-check{os.getpid()}")
+    existed = path.exists()
+    if existed:
+        os.replace(path, kept)
+    try:
+        yield
+    finally:
+        if existed:
+            os.replace(kept, path)
+
+
+def _run_metrics(c: dict, work: Path, cwd: Path, timeout: int, log_dir: Path, res: dict) -> dict:
+    """The command must write the metrics file now; one that was already there proves nothing."""
+    try:
+        mpath = safe_rel(work, c["metrics_file"])
+    except HarnessError as exc:
+        return {**res, "detail": str(exc)}
+    with _set_aside(mpath):
+        r = _run_shell(c["cmd"], cwd, timeout, log_dir, res["id"], c.get("env"))
+        r.pop("_text")
+        res.update(r)
+        if r["timed_out"]:
+            return {**res, "detail": f"timed out after {timeout}s"}
+        if r["exit"] != 0:
+            return {**res, "detail": f"metrics command exit {r['exit']} (it must produce {c['metrics_file']} itself)"}
+        if not mpath.exists():
+            return {**res, "detail": f"metrics command did not produce {c['metrics_file']}"}
+        try:
+            metrics = json.loads(mpath.read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            return {**res, "detail": f"cannot read metrics: {exc}"}
+    if not isinstance(metrics, dict):
+        return {**res, "detail": "metrics file must hold a JSON object"}
+    bad = {k: metrics.get(k) for k, rule in c["thresholds"].items() if not threshold_ok(metrics.get(k), rule)}
+    res["metrics"] = {k: metrics.get(k) for k in c["thresholds"]}
+    res["ok"] = not bad
+    res["detail"] = "all thresholds met" if not bad else f"failed thresholds: {bad}"
+    return res
 
 
 def run_check(c: dict, work: Path, log_dir: Path) -> dict:
@@ -90,7 +160,9 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
     res: dict[str, Any] = {"id": cid, "type": t, "ok": False, "detail": ""}
     cwd = safe_rel(work, c.get("cwd", "."))
     timeout = int(c.get("timeout_s", 600))
-    if t in {"command", "metrics", "pytest"}:
+    if t == "metrics":
+        return _run_metrics(c, work, cwd, timeout, log_dir, res)
+    if t in {"command", "pytest"}:
         cmd = c["cmd"]
         junit = log_dir / f"{cid}.junit.xml"
         if t == "pytest":
@@ -98,7 +170,7 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
             junit.unlink(missing_ok=True)
             cmd = f"{cmd} --junitxml={shlex.quote(str(junit.resolve()))}"
         r = _run_shell(cmd, cwd, timeout, log_dir, cid, c.get("env"))
-        text = r.pop("_text")
+        r.pop("_text")
         res.update(r)
         if r["timed_out"]:
             res["detail"] = f"timed out after {timeout}s"
@@ -106,72 +178,56 @@ def run_check(c: dict, work: Path, log_dir: Path) -> dict:
         if t == "command":
             res["ok"] = r["exit"] == int(c.get("expect_exit", 0))
             res["detail"] = f"exit {r['exit']}"
-        elif t == "pytest":
+        else:
             counts = _junit_counts(junit)
-            if counts is None:
-                tail = "\n".join(text.splitlines()[-30:])
-                counts = {k: max([int(m) for m in PYTEST_RE[k].findall(tail)] or [0]) for k in PYTEST_RE}
-                counts["source"] = "summary line"
-            failed = counts["failed"] + counts["error"] + counts["errors"]
+            if counts is None:  # printed text such as "5 passed" is not a test result
+                res["detail"] = f"exit {r['exit']}, but pytest wrote no JUnit report, so no test is known to have run"
+                return res
+            failed = counts["failed"] + counts["error"]
             res["counts"] = counts
             skipped_ok = "max_skipped" not in c or counts["skipped"] <= int(c["max_skipped"])
             res["ok"] = (r["exit"] == 0 and counts["passed"] >= c["min_passed"]
                          and failed <= int(c.get("max_failed", 0)) and skipped_ok)
             res["detail"] = (f"exit {r['exit']} passed={counts['passed']} (min {c['min_passed']}) failed={failed} "
-                             f"skipped={counts['skipped']} [{counts.get('source')}]")
-        else:  # metrics
-            if r["exit"] != 0:
-                res["detail"] = f"metrics command exit {r['exit']}"
-                return res
-            try:
-                mpath = safe_rel(work, c["metrics_file"])
-                metrics = json.loads(mpath.read_text())
-            except (OSError, json.JSONDecodeError, HarnessError) as exc:
-                res["detail"] = f"cannot read metrics: {exc}"
-                return res
-            if not isinstance(metrics, dict):
-                res["detail"] = "metrics file must hold a JSON object"
-                return res
-            bad = {k: metrics.get(k) for k, rule in c["thresholds"].items() if not threshold_ok(metrics.get(k), rule)}
-            res["metrics"] = {k: metrics.get(k) for k in c["thresholds"]}
-            res["ok"] = not bad
-            res["detail"] = "all thresholds met" if not bad else f"failed thresholds: {bad}"
+                             f"skipped={counts['skipped']}")
         return res
     if t == "files":
-        missing, badkeys = [], []
+        missing, empty, badkeys = [], [], []
         for pat in c["paths"]:
             found = expand_globs(work, [pat])
             if not found:
                 missing.append(pat)
             for p in found:
-                if c.get("json_keys"):
+                if p.stat().st_size == 0:
+                    empty.append(str(p.relative_to(work)))
+                elif c.get("json_keys"):
                     try:
-                        obj = json.loads(p.read_text())
-                        for k in c["json_keys"]:
-                            if not isinstance(obj, dict) or obj.get(k) in (None, "", []):
-                                badkeys.append(f"{p.relative_to(work)}:{k}")
+                        badkeys += [f"{p.relative_to(work)}: {b}" for b in _bad_json_keys(json.loads(p.read_text()), c)]
                     except (OSError, json.JSONDecodeError):
                         badkeys.append(f"{p.relative_to(work)}:<invalid json>")
-        res["ok"] = not missing and not badkeys
-        res["detail"] = "ok" if res["ok"] else f"missing={missing} bad_keys={badkeys}"
+        res["ok"] = not missing and not empty and not badkeys
+        res["detail"] = "ok" if res["ok"] else f"missing={missing} empty={empty} bad_keys={badkeys}"
         return res
     if t in {"forbid_regex", "require_regex"}:
         pat = re.compile(c["pattern"])
         hits = []
-        for p in expand_globs(work, [c["glob"]]):
+        files = [p for p in expand_globs(work, [c["glob"]])
+                 if not match_any(str(p.relative_to(work)), c.get("allow_files", []))]
+        if not files:
+            res["detail"] = f"nothing to check: {c['glob']} matches no file outside allow_files"
+            return res
+        for p in files:
             rel = str(p.relative_to(work))
-            if match_any(rel, c.get("allow_files", [])):
-                continue
             for i, line in enumerate(p.read_text(errors="replace").splitlines(), 1):
                 if pat.search(line):
                     hits.append(f"{rel}:{i}")
         if t == "forbid_regex":
             res["ok"] = not hits
-            res["detail"] = "no forbidden matches" if not hits else f"forbidden pattern at {hits[:20]}"
+            res["detail"] = f"no forbidden matches in {len(files)} files" if not hits else f"forbidden pattern at {hits[:20]}"
         else:
             need = int(c.get("min_matches", 1))
             res["ok"] = len(hits) >= need
-            res["detail"] = f"{len(hits)} matches (min {need})"
+            res["detail"] = f"{len(hits)} matches (min {need}) in {len(files)} files"
         return res
     res["detail"] = "unsupported check type"
     return res
@@ -256,7 +312,7 @@ def verifier_ok(root: Path, gate: dict, commit: str, ledger: dict) -> tuple[bool
             return False, "verified commit is not an ancestor of the commit under verification"
         changed = git(root, "diff", "--name-only", rc, commit).splitlines()
         pats = list(gate.get("inputs", [])) + list(gate.get("frozen_tests", []))
-        touched = [c for c in changed if match_any(c, pats)]
+        touched = [c for c in changed if any(glob_match(c, p) for p in pats)]
         if touched:
             return False, f"inputs changed since verifier's commit: {touched[:10]}"
     vt = rec.get("verifier_task")
@@ -292,10 +348,15 @@ def check_gate(root: Path, gate_id: str, commit: str | None = None, in_place: bo
     lock = load_json(root / FROZEN_TESTS, default={})
 
     def run_all(work: Path) -> dict:
+        patterns = gate.get("inputs", [])
+        inputs = hash_globs(work, patterns)  # before the checks run, so nothing they write is recorded as an input
+        unmatched = [p for p in patterns if not expand_globs(work, [p])]
         results = [run_check(c, work, log_dir) for c in gate["checks"]]
         fok, fmsg = frozen_ok(work, gate, lock)
         return {"checks": results, "frozen": {"ok": fok, "detail": fmsg},
-                "inputs": hash_globs(work, gate.get("inputs", []))}
+                "inputs": inputs, "inputs_found": {
+                    "ok": not unmatched, "detail": f"{len(inputs)} input files" if not unmatched
+                    else f"inputs match no file, so changes there could not reopen the gate: {unmatched}"}}
 
     if in_place or commit is None:
         body = run_all(root)
@@ -305,7 +366,7 @@ def check_gate(root: Path, gate_id: str, commit: str | None = None, in_place: bo
             body = run_all(wt)
         body["commit"] = commit
     body.update({"gate": gate_id, "at": utc_now(), "log_dir": str(log_dir.relative_to(root))})
-    body["checks_ok"] = all(r["ok"] for r in body["checks"]) and body["frozen"]["ok"]
+    body["checks_ok"] = all(r["ok"] for r in body["checks"]) and body["frozen"]["ok"] and body["inputs_found"]["ok"]
     return body
 
 
@@ -327,7 +388,7 @@ def verify_gate(root: Path, gate_id: str, commit: str | None = None) -> dict:
         "gate": gate_id, "commit": commit, "passed": passed, "deps_unverified": deps_bad,
         "verifier": {"ok": vok, "detail": vmsg}, "checks": [
             {k: v for k, v in r.items() if k in ("id", "type", "ok", "detail", "exit", "metrics", "counts", "output_sha256", "seconds")}
-            for r in result["checks"]], "frozen": result["frozen"], "log_dir": result["log_dir"],
+            for r in result["checks"]], "frozen": result["frozen"], "inputs_found": result["inputs_found"], "log_dir": result["log_dir"],
     }
     if passed:
         record = {

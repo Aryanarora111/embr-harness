@@ -1,0 +1,30 @@
+{
+  "replay_pose_max_err_m": 0.0,
+  "paired_comparison_ok": true,
+  "details": {
+    "replays": {
+      "live, with manual and e-stop": {
+        "ticks": 402.0,
+        "max_position_error_m": 0.0
+      },
+      "classical": {
+        "ticks": 3310.0,
+        "max_position_error_m": 0.0
+      },
+      "baseline": {
+        "ticks": 4355.0,
+        "max_position_error_m": 0.0
+      }
+    },
+    "live_sources": [
+      "autonomy",
+      "e-stop",
+      "manual"
+    ],
+    "diverged_at_s": 5.0,
+    "max_separation_m": 1.8425942998909033,
+    "seed": 2000003
+  },
+  "generated_by": "embr_twin.checks.metrics.g_replay_compare",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

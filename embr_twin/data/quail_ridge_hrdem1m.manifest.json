@@ -1,0 +1,75 @@
+{
+  "aoi_id": "upper_cascades_quail_ridge",
+  "aoi_status": "ESTIMATED",
+  "bbox_wgs84": [
+    -119.41,
+    49.928,
+    -119.355,
+    49.957
+  ],
+  "source": {
+    "name": "NRCan HRDEM lidar DTM, project BC-Okanagan_2018-1m",
+    "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dtm.tif",
+    "http": {
+      "ETag": "\"97f28de99a49d7c2373b0bc0a200ea20-113\"",
+      "Last-Modified": "Tue, 20 Jan 2026 17:11:26 GMT",
+      "Content-Length": "30275666737"
+    },
+    "file": {
+      "crs": "EPSG:3979",
+      "shape": [
+        194100,
+        116965
+      ],
+      "nodata": -32767.0,
+      "acquired": "2018:11:08 12:00:00"
+    },
+    "whole_file_sha256": null,
+    "whole_file_note": "30 GB file, only the AOI window is read; ETag identifies it",
+    "vertical_datum": "CGVD2013 (SOURCE-REPORTED, not encoded in the file)",
+    "vertical_transform": "none applied; offset to EGM2008 UNVERIFIED",
+    "surface": "DTM (bare earth)",
+    "licence": "Open Government Licence - Canada",
+    "attribution": "Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada, HRDEM CanElevation Series)."
+  },
+  "grid": {
+    "crs": "EPSG:2955",
+    "spacing_m": 1.0,
+    "nrow": 3361,
+    "ncol": 4061,
+    "west_center_E": 327030.0,
+    "north_center_N": 5536640.0,
+    "resampling": "bilinear",
+    "height_quantum_m": 0.01,
+    "pixel_convention": "row 0 north, values at pixel centres = grid vertices"
+  },
+  "stats_m": {
+    "min": 403.02227783203125,
+    "max": 567.1910400390625,
+    "mean": 443.5867919921875
+  },
+  "waypoints": {
+    "ubco_campus_centre": {
+      "lon": -119.3956,
+      "lat": 49.9398,
+      "E": 328109.6668548975,
+      "N": 5534687.786716683
+    },
+    "upper_cascades_residence_est": {
+      "lon": -119.3925,
+      "lat": 49.9408,
+      "E": 328335.6338187778,
+      "N": 5534791.836632226
+    },
+    "quail_ridge_est": {
+      "lon": -119.372,
+      "lat": 49.946,
+      "E": 329824.7226943633,
+      "N": 5535323.074840772
+    }
+  },
+  "waypoint_status": "ESTIMATED",
+  "npz_sha256": "c79b28ce93b75777e93e0a69d5ba2019eade5c0395ef1e030144a527a8ed6e7f",
+  "built_utc": "2026-12-22T05:34:56+00:00",
+  "status": "REAL_1M_BARE_EARTH"
+}

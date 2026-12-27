@@ -22,6 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
+from embr_twin import defaults
 from embr_twin.geo.dem import DEM, Patch
 
 ATTRIB = "Terrain: Copernicus DEM GLO-30 (DSM, ~30 m), (c) DLR/Airbus, provided under COPERNICUS by the EU and ESA"
@@ -176,7 +177,7 @@ def scene_figure(scene, out: Path) -> Path:
     return p
 
 
-def mujoco_views(dem: DEM, out: Path, rover: str = "upstream_default", gif_seconds: float = 90.0,
+def mujoco_views(dem: DEM, out: Path, rover: str = defaults.ROVER, gif_seconds: float = 90.0,
                  scene_seed: int = 11) -> list[Path]:
     from PIL import Image
 
@@ -239,7 +240,7 @@ def main(argv=None) -> int:
         os.environ["MUJOCO_GL"] = "osmesa"
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path("runs/visuals"))
-    ap.add_argument("--rover", default="upstream_default")
+    ap.add_argument("--rover", default=defaults.ROVER)
     ap.add_argument("--no-mujoco", action="store_true", help="only the matplotlib figures")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)

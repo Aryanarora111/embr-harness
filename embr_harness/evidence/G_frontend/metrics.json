@@ -1,0 +1,47 @@
+{
+  "e2e_passed": 13,
+  "displayed_values_from_backend": true,
+  "fixture_mode_labelled": true,
+  "fps_p50": 19.493177387985007,
+  "details": {
+    "e2e_total": 13,
+    "e2e_failed": [],
+    "fps": {
+      "fps_p50": 19.493177387985007,
+      "fps_p05": 15.72327044034367,
+      "frames": 155,
+      "draw_calls": 18,
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "quality": "automatic for software rendering: no shadows or antialiasing, simplified rover mesh, 0.75 pixel density",
+      "note": "headless browser with software rendering on a shared machine; not the frame rate of a Mac M2"
+    },
+    "scan": {
+      "labelled_values": {
+        "live": 41,
+        "lab": 69,
+        "forecast": 2,
+        "replay": 15,
+        "data": 131
+      }
+    },
+    "estop": {
+      "key_to_latched_ms": 206.6000000005588,
+      "moved_after_stop_m": 0.0035520486933484667
+    },
+    "fixture_mode_basis": "The app has no fixture mode. The test checks that without a backend it shows no value and says 'No backend', and that recordings carry the label 'Recording'."
+  },
+  "provenance": {
+    "generated_by": "embr_twin.checks.api_metrics",
+    "commit": "fa69624f4239fac7db0b8dbfb90383c497c2598a",
+    "uncommitted_changes": false,
+    "python": "3.12.3",
+    "mujoco": "3.17.0",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "created_utc": "2026-12-24T21:55:09+00:00",
+    "note": "measured on a simulation with assumed parameters on this machine, which also ran other jobs; not a measurement of the physical rover"
+  }
+}

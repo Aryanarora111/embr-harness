@@ -1,0 +1,443 @@
+{
+ "format": "embr_measurements_v1",
+ "budget": "embr_cad_v1",
+ "measured_on": null,
+ "measured_by": null,
+ "notes": "",
+ "rover": {
+  "mass_kg": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    43.6788,
+    49.6038,
+    55.647
+   ],
+   "how": "Weigh the assembled rover with battery and probe: one scale under each of the four pods, add them up."
+  },
+  "com_x_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": [
+    -0.0053,
+    0.0041,
+    0.0127
+   ],
+   "how": "From the four scales on level ground: 1.192 m x (front share - 0.5). Forward of the middle is positive."
+  },
+  "com_y_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": [
+    -0.0078,
+    0.0,
+    0.0081
+   ],
+   "how": "From the four scales: 0.876 m x (left share - 0.5). Left of the middle is positive."
+  },
+  "com_height_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": [
+    0.0949,
+    0.1032,
+    0.112
+   ],
+   "how": "Above the ground. Raise the front by a known angle, weigh again: height = pod wheel radius + 1.192 x (rise of the rear share) / tan(angle)."
+  },
+  "wheel_torque_nm": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "N m",
+   "estimate_p05_p50_p95": [
+    8.7649,
+    12.5367,
+    16.8837
+   ],
+   "how": "Largest torque at one pod drive wheel: hold the wheel with a lever on a luggage scale at the current limit. Newtons x lever length."
+  },
+  "motion_resistance": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "fraction of weight",
+   "estimate_p05_p50_p95": [
+    0.0891,
+    0.1623,
+    0.2408
+   ],
+   "how": "Tow it slowly on level trail with the drives open: newtons on the scale / (mass x 9.81)."
+  },
+  "battery_wh": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "Wh",
+   "estimate_p05_p50_p95": [
+    367.2026,
+    430.1834,
+    497.828
+   ],
+   "how": "Full charge to cut-off through a watt-hour meter, or cell label capacity x cells x 3.6 V."
+  },
+  "speed_cap_m_s": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m/s",
+   "estimate_p05_p50_p95": 0.35,
+   "how": "The top speed the team allows in the field."
+  }
+ },
+ "drive": {
+  "gear_ratio": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "1",
+   "estimate_p05_p50_p95": 20.951417004048583,
+   "how": "Motor turns per wheel turn, with every belt and gear stage. Changes with the gearbox."
+  },
+  "motor_torque_nm": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "N m",
+   "estimate_p05_p50_p95": 0.972,
+   "how": "Continuous torque from the motor datasheet. Changes with the motor."
+  },
+  "motor_speed_rad_s": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "rad/s",
+   "estimate_p05_p50_p95": 397.93506945470716,
+   "how": "Loaded speed from the motor datasheet at the battery voltage."
+  }
+ },
+ "world": {
+  "ground_friction": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "1",
+   "estimate_p05_p50_p95": null,
+   "how": "Pull the braked rover on the trail until it slides: newtons / (mass x 9.81). Average of several places."
+  },
+  "gnss_sigma_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": null,
+   "how": "Leave the receiver still under the trees for 10 minutes: standard deviation of the fixes, one axis."
+  }
+ },
+ "shape": {
+  "track_separation_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": 0.876046,
+   "how": "Tape measure. Only compared with the CAD body."
+  },
+  "wheelbase_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": 1.192186,
+   "how": "Tape measure. Only compared with the CAD body."
+  },
+  "pod_wheel_diameter_m": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "m",
+   "estimate_p05_p50_p95": 0.178,
+   "how": "Tape measure. Only compared with the CAD body."
+  }
+ },
+ "parts": {
+  "base_plate": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    6.0519,
+    6.2204,
+    6.381
+   ],
+   "how": "Weigh it"
+  },
+  "side_walls_long": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.2661,
+    0.7549,
+    1.6997
+   ],
+   "how": "Weigh one of the 2"
+  },
+  "side_walls_short": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1901,
+    0.5256,
+    1.1789
+   ],
+   "how": "Weigh one of the 2"
+  },
+  "angles_long": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1996,
+    0.3606,
+    0.5243
+   ],
+   "how": "Weigh one of the 2"
+  },
+  "angles_short": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1454,
+    0.2661,
+    0.3811
+   ],
+   "how": "Weigh one of the 2"
+  },
+  "angles_corner": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.0395,
+    0.0721,
+    0.1048
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "motors": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.752,
+    0.752,
+    0.752
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "gearheads": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.698,
+    0.698,
+    0.698
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "drive_shafts": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.137,
+    0.139,
+    0.1409
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "shaft_couplers": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1114,
+    0.284,
+    0.6259
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "track_wheels_outer": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.4424,
+    0.8852,
+    1.3249
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "track_wheels_inner": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.4641,
+    0.9301,
+    1.3943
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "track_belts": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.5959,
+    0.986,
+    1.4095
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "pod_side_plates": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.537,
+    1.272,
+    2.2554
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "pod_wheel_hubs": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.0624,
+    0.1346,
+    0.3702
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "articulation_drums": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1677,
+    0.3673,
+    0.6629
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "articulation_motors": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.2587,
+    0.3346,
+    0.4095
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "articulation_gearboxes": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.1455,
+    0.315,
+    0.5959
+   ],
+   "how": "Weigh one of the 4"
+  },
+  "battery_cells": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    1.7623,
+    1.8588,
+    1.9498
+   ],
+   "how": "Weigh it"
+  },
+  "battery_box": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.2236,
+    0.3809,
+    0.5471
+   ],
+   "how": "Weigh it"
+  },
+  "bms_and_bus_bars": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.245,
+    0.6979,
+    1.1475
+   ],
+   "how": "Weigh it"
+  },
+  "front_blocks": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.2508,
+    0.7053,
+    1.1499
+   ],
+   "how": "Weigh it"
+  },
+  "probe_assembly": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.6648,
+    1.196,
+    1.7384
+   ],
+   "how": "Weigh it"
+  },
+  "motor_controllers": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.512,
+    0.512,
+    0.512
+   ],
+   "how": "Weigh it"
+  },
+  "computer_sensors_wiring": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.9319,
+    2.149,
+    3.365
+   ],
+   "how": "Weigh it"
+  },
+  "fasteners_and_unlisted": {
+   "measured": null,
+   "uncertainty": null,
+   "unit": "kg",
+   "estimate_p05_p50_p95": [
+    0.9682,
+    2.3819,
+    3.8298
+   ],
+   "how": "Weigh it"
+  }
+ }
+}

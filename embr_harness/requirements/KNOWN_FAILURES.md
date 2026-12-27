@@ -11,3 +11,9 @@
 | 2026-12-04 | Harness dev | nominations.json counted as progress | loop consumes and deletes it; git-ignored |
 | 2026-12-04 | Harness pytest check vs upstream suite | `passed=0` although 141 passed | upstream `addopts = "-q"` plus `-q` hides the summary line; checker now reads JUnit XML (test added). Found by installing V5 into a clone and running `harness check R1_rover_baseline` |
 | 2026-12-04 | Verifier independence check | relied on `builder_tasks` listed by the record's author | now requires the verifier task's recorded session to match the record and differ from every other task session on the gate (test added) |
+| 2026-12-22 | PR #88 `test_heat_track` | 69.891 < 70.0 | EXPLAINED: the test reads the frame after the state change; the frame on which the change happens reads 70.119. Fix in `state/proposals/upstream_pr88_transition_frame.patch` (for the PR's author) |
+| 2026-12-22 | Rover start placement | rover dropped, slid or tipped; first pose estimate up to 1.74 m off | FIXED: `sim/reset.py` places it on its wheels, `checks/reset_audit.py` checks it |
+| 2026-12-22 | Prior `quail_ridge_v0` | logs float, loose rocks roll away | FIXED in `quail_ridge_v1` and `quail_ridge_dtm_v1`; v0 kept unchanged so old results can be reproduced |
+| 2026-12-22 | Gate checks | 7 `forbid_regex` checks match zero files and 27 metrics checks run `test -f`, so they can pass without checking anything | protected files; fix proposed in `state/proposals/checker_vacuous_passes.patch` |
+| 2026-12-22 | Search mission | remembered spot is up to 2 m off after turning, because wheel slip is not visible to the sensors | approach needs a recent thermal look, otherwise it drives a full pass through the remembered place |
+| 2026-12-22 | LiDAR scan matching for pose | too few returns on open slopes | tried and dropped; do not repeat without a wider or 3D scan |

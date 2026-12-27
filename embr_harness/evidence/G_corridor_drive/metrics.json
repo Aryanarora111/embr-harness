@@ -1,0 +1,58 @@
+{
+  "segments_driven": 4,
+  "continuous_or_segmented_declared": true,
+  "teleport_count": 0,
+  "details": {
+    "drive": "continuous",
+    "metres": 112.0,
+    "helps": 0,
+    "moved_m": [],
+    "largest_gap_between_patches_m": 0.00257103074317295,
+    "world": {
+      "shared_objects_per_change": [
+        78,
+        60,
+        29
+      ],
+      "largest_shift_m": 0.0,
+      "ok": true
+    },
+    "patches_not_finite": 0,
+    "legs": [
+      {
+        "from_m": 0.0,
+        "outcome": "success",
+        "time_s": 126.2,
+        "path_m": 36.6,
+        "off_trail_m": 1.57,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 28.0,
+        "outcome": "success",
+        "time_s": 74.2,
+        "path_m": 24.9,
+        "off_trail_m": 0.37,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 56.0,
+        "outcome": "success",
+        "time_s": 104.6,
+        "path_m": 34.8,
+        "off_trail_m": 1.43,
+        "longest_contact_s": 0.0
+      },
+      {
+        "from_m": 94.5,
+        "outcome": "success",
+        "time_s": 41.8,
+        "path_m": 14.3,
+        "off_trail_m": 0.34,
+        "longest_contact_s": 0.0
+      }
+    ]
+  },
+  "generated_by": "embr_twin.checks.metrics.g_corridor_drive",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

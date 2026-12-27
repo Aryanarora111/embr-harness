@@ -16,13 +16,18 @@
       "gate": "R0_source_recovery",
       "hypothesis": null,
       "id": "R0-mac-source-audit-1",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-22T06:42:56Z",
+          "text": "2026-12-22: cloud part refreshed (pr_source_audit.cloud_2026-12-22.json). Still needs the Cursor checkout"
+        }
+      ],
       "objective": "Audit upstream main, PRs 84/88/90/92/13, fork branch and Cursor checkout on the Mac; write pr_source_audit.json with full SHAs and states",
       "objective_key": "2c447369e2d7bfa4",
       "role": "builder",
       "session": null,
       "state": "open",
-      "updated": "2026-12-04T02:52:17Z"
+      "updated": "2026-12-22T06:42:56Z"
     },
     {
       "acceptance": [
@@ -39,15 +44,21 @@
       ],
       "forbidden_paths": [],
       "gate": "R1_rover_baseline",
+      "handoff": "embr_harness/state/handoffs/2026-12-22_audit_fixes.md",
       "hypothesis": null,
       "id": "R1-acceptance-tests-1",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-22T07:11:32Z",
+          "text": "8 tests; pass with 141 upstream tests in a fresh install; freeze and signing left for the Mac"
+        }
+      ],
       "objective": "Write R1 acceptance tests for cad morphology forward, reverse, turn and brake on flat ground using physics only",
       "objective_key": "78dae014174d4efc",
       "role": "tester",
       "session": null,
-      "state": "open",
-      "updated": "2026-12-04T02:52:17Z"
+      "state": "done",
+      "updated": "2026-12-22T07:11:32Z"
     },
     {
       "acceptance": [
@@ -64,13 +75,18 @@
       "gate": "G_geo_aoi",
       "hypothesis": null,
       "id": "G_geo_aoi-sources-1",
-      "notes": [],
+      "notes": [
+        {
+          "at": "2026-12-22T06:42:56Z",
+          "text": "2026-12-22: DEM coverage answered (HRDEM 1 m). Waypoints still ESTIMATED, need a route source"
+        }
+      ],
       "objective": "Determine AOI waypoints and DEM coverage for Upper Cascades to Quail Ridge from licensed sources (STAC HRDEM query, LidarBC, City of Kelowna)",
       "objective_key": "5fb109e9e63ff508",
       "role": "researcher",
       "session": null,
       "state": "open",
-      "updated": "2026-12-04T02:52:17Z"
+      "updated": "2026-12-22T06:42:56Z"
     }
   ]
 }

@@ -1,0 +1,37 @@
+{
+  "endpoints_inside_aoi": true,
+  "sources_with_license": 4,
+  "unlicensed_sources_used": 0,
+  "route_source_documented": true,
+  "details": {
+    "routes": {
+      "pine_trail": {
+        "ends_in_box": true,
+        "line_on_terrain": true,
+        "documented": true,
+        "length_m": 1180.0
+      }
+    },
+    "files": {
+      "quail_ridge_cop30.npz": {
+        "source": "Copernicus DEM licence (free, attribution required)"
+      },
+      "quail_ridge_hrdem1m.npz": {
+        "source": "Open Government Licence - Canada"
+      },
+      "quail_ridge_objects2018.npz": {
+        "surfaces.dsm.source": "Open Government Licence - Canada",
+        "surfaces.dtm.source": "Open Government Licence - Canada"
+      },
+      "routes/quail_ridge.json": {
+        "file": "ODbL 1.0"
+      },
+      "weather/quail_ridge.json": {
+        "file": "NOAA open data, no use restrictions stated; Canadian stations come from Environment and Climate Change Canada"
+      }
+    },
+    "box_status": "ESTIMATED"
+  },
+  "generated_by": "embr_twin.checks.metrics.g_geo_aoi",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

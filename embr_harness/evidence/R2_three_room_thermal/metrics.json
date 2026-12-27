@@ -1,0 +1,134 @@
+{
+  "rooms_reproduced": 3,
+  "nonfinite_count": 0,
+  "oracle_reads": 0,
+  "details": {
+    "runs_that_found_the_spot": 6,
+    "runs": 6,
+    "runs_that_differ": 3,
+    "success_rate": null,
+    "rooms_commit": "96b38fe4913d18dd22230235c2d23bda9758ed5d",
+    "commit_tested_before": "96b38fe4913d18dd22230235c2d23bda9758ed5d",
+    "rooms_told_where_the_spot_is": [
+      3
+    ],
+    "per_run": [
+      {
+        "room": 1,
+        "seed": 1,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 55.86,
+        "probe_max_c": 73.7250974642776,
+        "distance_at_probe_max_m": 0.682450710182267,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 2794,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": false,
+        "end": [
+          4.615379864738278,
+          -0.3859497613777594,
+          0.07494785347029524
+        ]
+      },
+      {
+        "room": 1,
+        "seed": 2,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 55.86,
+        "probe_max_c": 73.7250974642776,
+        "distance_at_probe_max_m": 0.682450710182267,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 2794,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": false,
+        "end": [
+          4.615379864738278,
+          -0.3859497613777594,
+          0.07494785347029524
+        ]
+      },
+      {
+        "room": 2,
+        "seed": 1,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 63.42,
+        "probe_max_c": 73.99322848216724,
+        "distance_at_probe_max_m": 0.6763154258453212,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 3172,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": false,
+        "end": [
+          3.124132412814981,
+          2.5669061040073506,
+          0.07494785536344684
+        ]
+      },
+      {
+        "room": 2,
+        "seed": 2,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 63.42,
+        "probe_max_c": 73.99322848216724,
+        "distance_at_probe_max_m": 0.6763154258453212,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 3172,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": false,
+        "end": [
+          3.124132412814981,
+          2.5669061040073506,
+          0.07494785536344684
+        ]
+      },
+      {
+        "room": 3,
+        "seed": 1,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 52.08,
+        "probe_max_c": 74.16792075822626,
+        "distance_at_probe_max_m": 0.8581582870360741,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 2605,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": true,
+        "end": [
+          13.194241903639423,
+          12.366873808243456,
+          0.0749494210001131
+        ]
+      },
+      {
+        "room": 3,
+        "seed": 2,
+        "state": "COMPLETE",
+        "reason": "sampled",
+        "time_s": 52.08,
+        "probe_max_c": 74.16792075822626,
+        "distance_at_probe_max_m": 0.8581582870360741,
+        "spots_recorded": 1,
+        "ticks_not_finite": 0,
+        "decisions": 2605,
+        "oracle_reads": 0,
+        "told_where_the_spot_is": true,
+        "end": [
+          13.194241903639423,
+          12.366873808243456,
+          0.0749494210001131
+        ]
+      }
+    ]
+  },
+  "generated_by": "embr_twin.checks.metrics.r2_three_room_thermal",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

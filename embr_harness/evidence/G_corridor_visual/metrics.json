@@ -1,0 +1,16 @@
+{
+  "route_length_m": 1179.9511265840142,
+  "coverage_fraction": 1.0,
+  "tile_seam_max_step_m": 0.0,
+  "details": {
+    "route": "pine_trail",
+    "terrain": "hrdem1m",
+    "patches": 43,
+    "median_seam_step_m": 0.0,
+    "straight_line_m": 895.9493167032396,
+    "climb_m": 47.25127541669576,
+    "note": "Numbers of the ground. What the browser draws is compared with the physics ground in G_frame_parity."
+  },
+  "generated_by": "embr_twin.checks.metrics.g_corridor_visual",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

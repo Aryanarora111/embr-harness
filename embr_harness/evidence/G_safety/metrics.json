@@ -1,0 +1,77 @@
+{
+  "stale_sensor_stop_s": 0.44,
+  "tilt_trip_ok": true,
+  "estop_latched": true,
+  "manual_uses_supervisor": true,
+  "auto_uses_supervisor": true,
+  "deadman_stop_s": 0.46,
+  "details": {
+    "stale": [
+      {
+        "source": "auto",
+        "how": "dropout",
+        "speed_before": 0.3495946288345587,
+        "stop_s": 0.2,
+        "fault": "lidar_dropout"
+      },
+      {
+        "source": "auto",
+        "how": "frozen",
+        "speed_before": 0.3495946288345587,
+        "stop_s": 0.44,
+        "fault": "lidar_stale"
+      },
+      {
+        "source": "manual",
+        "how": "dropout",
+        "speed_before": 0.3495946288345587,
+        "stop_s": 0.2,
+        "fault": "lidar_dropout"
+      },
+      {
+        "source": "manual",
+        "how": "frozen",
+        "speed_before": 0.3495946288345587,
+        "stop_s": 0.44,
+        "fault": "lidar_stale"
+      }
+    ],
+    "tilt": {
+      "fault": "tilt",
+      "late_s": 0.0,
+      "nothing_allowed_after": true,
+      "rearm_refused_on_the_bank": true
+    },
+    "estop": {
+      "speed_before": 0.3495946288345587,
+      "stop_s": 0.18,
+      "requests_refused": 3,
+      "speed_while_latched": 0.0013099708017732478,
+      "speed_after_release": 0.0009467900089440599,
+      "mode_after_release": "hold"
+    },
+    "deadman": {
+      "speed_before": 0.3495946288345587,
+      "stop_s": 0.46
+    },
+    "manual": {
+      "ticks": 60,
+      "checked": 60,
+      "identical": true,
+      "asked_for_motion": true,
+      "moved_after_a_fault": false,
+      "marked_as_manual": true
+    },
+    "auto": {
+      "ticks": 60,
+      "checked": 60,
+      "identical": true,
+      "asked_for_motion": true,
+      "moved_after_a_fault": false,
+      "marked_as_manual": false
+    },
+    "standing_still_m_s": 0.05
+  },
+  "generated_by": "embr_twin.checks.metrics.g_safety",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

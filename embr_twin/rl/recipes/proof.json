@@ -1,0 +1,10 @@
+{
+ "name": "proof",
+ "summary": "Under an hour on 4 cores: proves that every stage works. Far too short to expect a better policy.",
+ "study": "rover_readiness_v1",
+ "targets": "rover_readiness_v1",
+ "teach": {"rounds": 1, "episodes": 40},
+ "practice": {"seeds": 2, "timesteps": 16384, "n_envs": 2, "learning_rate": 0.0001},
+ "cycles": 1,
+ "exam_draws": 2
+}

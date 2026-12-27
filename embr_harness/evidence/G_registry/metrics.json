@@ -1,0 +1,38 @@
+{
+  "params_total": 62,
+  "params_missing_provenance": 0,
+  "si_unit_violations": 0,
+  "unknown_marked_as_known": 0,
+  "invalid_inertia": 0,
+  "details": {
+    "params_missing_provenance": [],
+    "si_unit_violations": [],
+    "unknown_marked_as_known": [],
+    "tensors_checked": 201,
+    "unknown": [
+      "drive.topology",
+      "drive.sprocket_pitch_radius",
+      "drive.track.pitch_and_grouser",
+      "controller.escon2_current_limit",
+      "mass.total",
+      "mass.com_position",
+      "mass.com_height",
+      "mass.inertia_tensor",
+      "contact.track_ground_mu",
+      "contact.rolling_resistance_coeff",
+      "sensor.thermal.mount_pose",
+      "sensor.lidar.model",
+      "sensor.lidar.mount_pose",
+      "sensor.imu.model",
+      "probe.stroke",
+      "capstan.spec",
+      "articulation.pitch_pods",
+      "battery.capacity"
+    ],
+    "units_kept_on_purpose": {
+      "Wh": "J is the SI unit, but battery capacity is quoted in Wh everywhere, so the registry keeps it"
+    }
+  },
+  "generated_by": "embr_twin.checks.metrics.g_registry",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

@@ -136,6 +136,22 @@ def git_dirty(root: Path) -> list[str]:
     return [line for line in out.splitlines() if line.strip()]
 
 
+def glob_match(path: str, pattern: str) -> bool:
+    """Match a repository path the way Path.glob does: `*` stays inside one directory, `**` spans none or more.
+
+    fnmatch differs: there `src/**/*.py` misses `src/a.py`, so a change to that file would go unnoticed.
+    """
+    parts = pattern.split("/")
+    rx = ""
+    for i, part in enumerate(parts):
+        last = i == len(parts) - 1
+        if part == "**":
+            rx += ".*" if last else "(?:[^/]+/)*"
+        else:
+            rx += re.escape(part).replace(r"\*", "[^/]*").replace(r"\?", "[^/]") + ("" if last else "/")
+    return re.fullmatch(rx, path) is not None
+
+
 def match_any(path: str, patterns: Iterable[str]) -> bool:
     return any(fnmatch.fnmatch(path, pat) for pat in patterns)
 

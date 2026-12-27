@@ -1,0 +1,32 @@
+{
+  "compiles_indoor_fixture": true,
+  "compiles_terrain_world": true,
+  "actuator_names_identical": true,
+  "registry_mass_rel_err": 4.5807366652800864e-05,
+  "sensor_mount_max_err_m": 0.0,
+  "details": {
+    "errors": {},
+    "indoor_world": "wall",
+    "actuators": [
+      "rear_left_maxon",
+      "rear_right_maxon",
+      "front_left_maxon",
+      "front_right_maxon",
+      "probe_hinge"
+    ],
+    "sensor_sites": [
+      "imu",
+      "lidar",
+      "probe"
+    ],
+    "mass_by_definition_kg": 49.750809748288,
+    "mass_in_the_models_kg": {
+      "indoor": 49.75308870187141,
+      "terrain": 49.75308870187141
+    },
+    "bodies_identical": true,
+    "note": "The registry itself has no total mass: nobody has weighed the rover. The definition is the mass budget made from the CAD."
+  },
+  "generated_by": "embr_twin.checks.metrics.g_robot_reusable",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

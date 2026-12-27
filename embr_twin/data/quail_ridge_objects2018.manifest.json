@@ -1,0 +1,72 @@
+{
+  "kind": "trees and buildings detected from lidar surfaces",
+  "status": "ESTIMATED",
+  "method": "embr_twin/geo/canopy.py detect()",
+  "trees": 34610,
+  "building_area_ha": 75.9528,
+  "crs": "EPSG:2955",
+  "surfaces": {
+    "dsm": {
+      "source": {
+        "id": "hrdem1m_dsm",
+        "name": "NRCan HRDEM lidar DSM, project BC-Okanagan_2018-1m",
+        "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dsm.tif",
+        "surface": "DSM (first returns: trees and buildings included)",
+        "vertical_datum": "CGVD2013 (SOURCE-REPORTED, not encoded in the file)",
+        "licence": "Open Government Licence - Canada",
+        "attribution": "Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada, HRDEM CanElevation Series).",
+        "limits": "Not ground. Use it with the DTM to find trees and buildings (geo/canopy.py), not to drive on.",
+        "vertical_transform": "none applied; offset to other datums UNVERIFIED",
+        "files": [
+          {
+            "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dsm.tif",
+            "crs": "EPSG:3979",
+            "shape": [
+              194100,
+              116965
+            ],
+            "nodata": -32767.0,
+            "acquired": "2018:11:08 12:00:00",
+            "http": {
+              "ETag": "\"fac4eeabdcbebc53c1c3063a114eefff-117\"",
+              "Last-Modified": "Tue, 20 Jan 2026 17:11:26 GMT",
+              "Content-Length": "31346423367"
+            }
+          }
+        ]
+      },
+      "npz_sha256": "0535840f72fe12b7196e0ac69b68761320634481619f75602d69eb7c70dc9674"
+    },
+    "dtm": {
+      "source": {
+        "name": "NRCan HRDEM lidar DTM, project BC-Okanagan_2018-1m",
+        "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dtm.tif",
+        "http": {
+          "ETag": "\"97f28de99a49d7c2373b0bc0a200ea20-113\"",
+          "Last-Modified": "Tue, 20 Jan 2026 17:11:26 GMT",
+          "Content-Length": "30275666737"
+        },
+        "file": {
+          "crs": "EPSG:3979",
+          "shape": [
+            194100,
+            116965
+          ],
+          "nodata": -32767.0,
+          "acquired": "2018:11:08 12:00:00"
+        },
+        "whole_file_sha256": null,
+        "whole_file_note": "30 GB file, only the AOI window is read; ETag identifies it",
+        "vertical_datum": "CGVD2013 (SOURCE-REPORTED, not encoded in the file)",
+        "vertical_transform": "none applied; offset to EGM2008 UNVERIFIED",
+        "surface": "DTM (bare earth)",
+        "licence": "Open Government Licence - Canada",
+        "attribution": "Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada, HRDEM CanElevation Series)."
+      },
+      "npz_sha256": "c79b28ce93b75777e93e0a69d5ba2019eade5c0395ef1e030144a527a8ed6e7f"
+    }
+  },
+  "not_validated": "no field count was available; error rates in the scene prior come from published studies",
+  "npz_sha256": "aff9c4d035613022b99bb60708998eb7142d462fcf91a0faf0d177175f748b61",
+  "built_utc": "2026-12-25T00:06:24+00:00"
+}

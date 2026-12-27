@@ -29,7 +29,17 @@
       "local_checkout",
       "selected_baseline",
       "access_failures"
-     ]
+     ],
+     "may_be_empty": [
+      "access_failures"
+     ],
+     "json_types": {
+      "access_failures": "array",
+      "pr_heads": "object"
+     },
+     "json_patterns": {
+      "upstream_main_sha": "[0-9a-f]{40}"
+     }
     },
     {
      "id": "full_shas_recorded",
@@ -64,7 +74,9 @@
     "embr_autonomy/simulation/mujoco/tests/*.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_R1_rover_baseline.py"
+    "embr_autonomy/twin/tests/acceptance/test_R1_rover_baseline.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -84,7 +96,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/R1_rover_baseline/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.r1_baseline",
      "metrics_file": "embr_harness/evidence/R1_rover_baseline/metrics.json",
      "thresholds": {
       "cad_forward_dx_m_4s": {
@@ -105,7 +117,8 @@
       "root_pose_writes_while_driving": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -125,7 +138,9 @@
     "embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py"
+    "embr_autonomy/twin/tests/acceptance/test_R2_three_room_thermal.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -138,7 +153,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/R2_three_room_thermal/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics R2_three_room_thermal",
      "metrics_file": "embr_harness/evidence/R2_three_room_thermal/metrics.json",
      "thresholds": {
       "rooms_reproduced": {
@@ -150,7 +165,8 @@
       "oracle_reads": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -205,12 +221,15 @@
    ],
    "priority": 2,
    "inputs": [
-    "embr_autonomy/twin/registry/*.json",
-    "embr_autonomy/twin/src/embr_twin/registry/*.py",
+    "embr_harness/spec/parameter_registry.seed.json",
+    "embr_twin/rover/*.py",
+    "embr_twin/rover/presets/*.json",
     "embr_autonomy/twin/tests/acceptance/test_G_registry.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_registry.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_registry.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -223,7 +242,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_registry/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_registry",
      "metrics_file": "embr_harness/evidence/G_registry/metrics.json",
      "thresholds": {
       "params_total": {
@@ -241,7 +260,8 @@
       "unknown_marked_as_known": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -259,12 +279,16 @@
    ],
    "priority": 3,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/world/*.py",
-    "embr_autonomy/twin/registry/*.json",
+    "embr_twin/rover/*.py",
+    "embr_twin/rover/presets/*.json",
+    "embr_twin/sim/*.py",
+    "embr_twin/scene/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_robot_reusable.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -277,7 +301,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_robot_reusable/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_robot_reusable",
      "metrics_file": "embr_harness/evidence/G_robot_reusable/metrics.json",
      "thresholds": {
       "compiles_indoor_fixture": {
@@ -295,15 +319,17 @@
       "sensor_mount_max_err_m": {
        "max": 0.001
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_runtime_pose_writes",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/**/*.py",
+     "glob": "embr_twin/**/*.py",
      "pattern": "\\.(qpos|qvel|xpos|xquat)\\s*\\[[^\\]]*\\]\\s*(=|\\+=|-=)|\\.(qpos|qvel)\\s*=",
      "allow_files": [
-      "embr_autonomy/twin/src/embr_twin/world/reset.py"
+      "embr_twin/sim/reset.py",
+      "embr_twin/tests/*"
      ]
     }
    ],
@@ -320,11 +346,14 @@
    ],
    "priority": 2,
    "inputs": [
-    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_twin/geo/*.py",
+    "embr_twin/data/*.manifest.json",
     "embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_geo_aoi.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -337,7 +366,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_geo_aoi/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_geo_aoi",
      "metrics_file": "embr_harness/evidence/G_geo_aoi/metrics.json",
      "thresholds": {
       "endpoints_inside_aoi": {
@@ -352,7 +381,8 @@
       "route_source_documented": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -368,12 +398,15 @@
    ],
    "priority": 3,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/geo/*.py",
-    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_twin/geo/*.py",
+    "embr_twin/data/*.manifest.json",
+    "embr_twin/data/*.npz",
     "embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_patch.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -386,7 +419,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_terrain_patch/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_terrain_patch",
      "metrics_file": "embr_harness/evidence/G_terrain_patch/metrics.json",
      "thresholds": {
       "valid_fraction": {
@@ -407,12 +440,13 @@
       "is_bare_earth": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_aoi_hardcoded_in_core",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/embr_twin/geo/**/*.py",
+     "glob": "embr_twin/geo/**/*.py",
      "pattern": "(?i)(kelowna|quail|cascades|-119\\.\\d|49\\.9\\d)"
     }
    ],
@@ -429,11 +463,14 @@
    ],
    "priority": 6,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_twin/geo/*.py",
+    "embr_twin/data/*.manifest.json",
     "embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_terrain_reuse.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -446,7 +483,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_terrain_reuse/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_terrain_reuse",
      "metrics_file": "embr_harness/evidence/G_terrain_reuse/metrics.json",
      "thresholds": {
       "second_aoi_built": {
@@ -458,12 +495,13 @@
       "fixture_tests_passed": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_aoi_hardcoded_in_core",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/embr_twin/geo/**/*.py",
+     "glob": "embr_twin/geo/**/*.py",
      "pattern": "(?i)(kelowna|quail|cascades|-119\\.\\d|49\\.9\\d)"
     }
    ],
@@ -481,12 +519,17 @@
    ],
    "priority": 4,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/world/*.py",
-    "embr_autonomy/twin/src/embr_twin/sim/*.py",
+    "embr_twin/sim/*.py",
+    "embr_twin/scene/*.py",
+    "embr_twin/geo/*.py",
+    "embr_twin/rover/*.py",
+    "embr_twin/rover/presets/*.json",
     "embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_physics_terrain.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -499,7 +542,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_physics_terrain/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_physics_terrain",
      "metrics_file": "embr_harness/evidence/G_physics_terrain/metrics.json",
      "thresholds": {
       "settle_penetration_m": {
@@ -523,15 +566,17 @@
       "obstacle_contact_stops": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_runtime_pose_writes",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/**/*.py",
+     "glob": "embr_twin/**/*.py",
      "pattern": "\\.(qpos|qvel|xpos|xquat)\\s*\\[[^\\]]*\\]\\s*(=|\\+=|-=)|\\.(qpos|qvel)\\s*=",
      "allow_files": [
-      "embr_autonomy/twin/src/embr_twin/world/reset.py"
+      "embr_twin/sim/reset.py",
+      "embr_twin/tests/*"
      ]
     }
    ],
@@ -548,11 +593,14 @@
    ],
    "priority": 5,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/sensors/*.py",
+    "embr_twin/sensors/*.py",
+    "embr_twin/sim/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_sensors.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_sensors.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_sensors.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -565,7 +613,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_sensors/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_sensors",
      "metrics_file": "embr_harness/evidence/G_sensors/metrics.json",
      "thresholds": {
       "lidar_range_err_m": {
@@ -583,24 +631,50 @@
       "dropout_flagged": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_oracle_in_autonomy",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "glob": "embr_twin/**/*.py",
      "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
      "allow_files": [
-      "embr_autonomy/twin/src/embr_twin/world/*",
-      "embr_autonomy/twin/src/embr_twin/sim/*",
-      "embr_autonomy/twin/src/embr_twin/eval/*",
-      "embr_autonomy/twin/src/embr_twin/scenario/*",
-      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
-      "embr_autonomy/twin/src/embr_twin/api/*",
-      "embr_autonomy/twin/src/embr_twin/sensors/*",
-      "embr_autonomy/twin/src/embr_twin/calibration/*",
-      "embr_autonomy/twin/src/embr_twin/geo/*",
-      "embr_autonomy/twin/src/embr_twin/registry/*"
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py"
+     ]
+    },
+    {
+     "id": "no_truth_objects_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_twin/**/*.py",
+     "pattern": "(\\.truth\\b|\\.sim\\.data\\b|\\b_tsim\\b)",
+     "allow_files": [
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py",
+      "embr_twin/rl/env.py"
      ]
     }
    ],
@@ -617,11 +691,15 @@
    ],
    "priority": 5,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/control/*.py",
+    "embr_twin/control/*.py",
+    "embr_twin/rl/safety.py",
+    "embr_twin/autonomy/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_safety.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_safety.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_safety.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -634,7 +712,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_safety/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_safety",
      "metrics_file": "embr_harness/evidence/G_safety/metrics.json",
      "thresholds": {
       "stale_sensor_stop_s": {
@@ -655,7 +733,8 @@
       "deadman_stop_s": {
        "max": 0.5
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -671,12 +750,16 @@
    ],
    "priority": 6,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/control/*.py",
-    "embr_autonomy/twin/src/embr_twin/mission/*.py",
+    "embr_twin/control/*.py",
+    "embr_twin/autonomy/*.py",
+    "embr_twin/mission/*.py",
+    "embr_twin/rl/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_classical.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_classical.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_classical.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -689,7 +772,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_classical/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_classical",
      "metrics_file": "embr_harness/evidence/G_classical/metrics.json",
      "thresholds": {
       "validation_episodes": {
@@ -707,24 +790,50 @@
       "nonfinite_count": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_oracle_in_autonomy",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "glob": "embr_twin/**/*.py",
      "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
      "allow_files": [
-      "embr_autonomy/twin/src/embr_twin/world/*",
-      "embr_autonomy/twin/src/embr_twin/sim/*",
-      "embr_autonomy/twin/src/embr_twin/eval/*",
-      "embr_autonomy/twin/src/embr_twin/scenario/*",
-      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
-      "embr_autonomy/twin/src/embr_twin/api/*",
-      "embr_autonomy/twin/src/embr_twin/sensors/*",
-      "embr_autonomy/twin/src/embr_twin/calibration/*",
-      "embr_autonomy/twin/src/embr_twin/geo/*",
-      "embr_autonomy/twin/src/embr_twin/registry/*"
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py"
+     ]
+    },
+    {
+     "id": "no_truth_objects_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_twin/**/*.py",
+     "pattern": "(\\.truth\\b|\\.sim\\.data\\b|\\b_tsim\\b)",
+     "allow_files": [
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py",
+      "embr_twin/rl/env.py"
      ]
     }
    ],
@@ -741,11 +850,18 @@
    ],
    "priority": 7,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/mission/*.py",
+    "embr_twin/mission/*.py",
+    "embr_twin/autonomy/*.py",
+    "embr_twin/control/*.py",
+    "embr_twin/eval/*.py",
+    "embr_twin/rl/safety.py",
+    "embr_twin/rl/estimator.py",
     "embr_autonomy/twin/tests/acceptance/test_G_mission.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_mission.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_mission.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -758,7 +874,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_mission/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_mission",
      "metrics_file": "embr_harness/evidence/G_mission/metrics.json",
      "thresholds": {
       "unique_hotspots": {
@@ -776,24 +892,50 @@
       "seeds": {
        "min": 10
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "no_oracle_in_autonomy",
      "type": "forbid_regex",
-     "glob": "embr_autonomy/twin/src/embr_twin/*/**/*.py",
+     "glob": "embr_twin/**/*.py",
      "pattern": "(GroundTruth|ground_truth|\\bqpos\\b|\\bxpos\\b|true_hotspot|hidden_)",
      "allow_files": [
-      "embr_autonomy/twin/src/embr_twin/world/*",
-      "embr_autonomy/twin/src/embr_twin/sim/*",
-      "embr_autonomy/twin/src/embr_twin/eval/*",
-      "embr_autonomy/twin/src/embr_twin/scenario/*",
-      "embr_autonomy/twin/src/embr_twin/montecarlo/*",
-      "embr_autonomy/twin/src/embr_twin/api/*",
-      "embr_autonomy/twin/src/embr_twin/sensors/*",
-      "embr_autonomy/twin/src/embr_twin/calibration/*",
-      "embr_autonomy/twin/src/embr_twin/geo/*",
-      "embr_autonomy/twin/src/embr_twin/registry/*"
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py"
+     ]
+    },
+    {
+     "id": "no_truth_objects_in_autonomy",
+     "type": "forbid_regex",
+     "glob": "embr_twin/**/*.py",
+     "pattern": "(\\.truth\\b|\\.sim\\.data\\b|\\b_tsim\\b)",
+     "allow_files": [
+      "embr_twin/sim/*",
+      "embr_twin/scene/*",
+      "embr_twin/eval/*",
+      "embr_twin/forecast/*",
+      "embr_twin/api/*",
+      "embr_twin/sensors/*",
+      "embr_twin/geo/*",
+      "embr_twin/rover/*",
+      "embr_twin/viz/*",
+      "embr_twin/checks/*",
+      "embr_twin/calibration/*",
+      "embr_twin/tests/*",
+      "embr_twin/montecarlo.py",
+      "embr_twin/rl/env.py"
      ]
     }
    ],
@@ -810,11 +952,14 @@
    ],
    "priority": 6,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/scenario/*.py",
+    "embr_twin/scene/*.py",
+    "embr_twin/scene/priors/*.json",
     "embr_autonomy/twin/tests/acceptance/test_G_scenarios.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_scenarios.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_scenarios.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -827,7 +972,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_scenarios/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_scenarios",
      "metrics_file": "embr_harness/evidence/G_scenarios/metrics.json",
      "thresholds": {
       "scenario_types": {
@@ -839,7 +984,8 @@
       "seed_reproducible": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -856,11 +1002,15 @@
    ],
    "priority": 7,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/montecarlo/*.py",
+    "embr_twin/montecarlo.py",
+    "embr_twin/forecast/*.py",
+    "embr_twin/scene/priors/*.json",
     "embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_montecarlo.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -873,7 +1023,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_montecarlo/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_montecarlo",
      "metrics_file": "embr_harness/evidence/G_montecarlo/metrics.json",
      "thresholds": {
       "completed_runs": {
@@ -894,7 +1044,8 @@
       "fake_metric_count": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -911,11 +1062,13 @@
    ],
    "priority": 8,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/calibration/*.py",
+    "embr_twin/calibration/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_calibration_ready.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -928,7 +1081,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_calibration_ready/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_calibration_ready",
      "metrics_file": "embr_harness/evidence/G_calibration_ready/metrics.json",
      "thresholds": {
       "synthetic_recovery_rel_err": {
@@ -940,7 +1093,8 @@
       "real_data_claimed": {
        "eq": false
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -957,11 +1111,13 @@
    ],
    "priority": 7,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/api/*.py",
+    "embr_twin/api/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_api.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_api.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_api.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -974,7 +1130,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_api/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_api",
      "metrics_file": "embr_harness/evidence/G_api/metrics.json",
      "thresholds": {
       "ws_snapshot_hz": {
@@ -989,7 +1145,8 @@
       "bind_localhost_only": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1006,12 +1163,14 @@
    ],
    "priority": 8,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/geo/*.py",
+    "embr_twin/geo/*.py",
     "embr_autonomy/twin/web/src/**/*.ts*",
     "embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_frame_parity.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1024,7 +1183,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_frame_parity/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_frame_parity",
      "metrics_file": "embr_harness/evidence/G_frame_parity/metrics.json",
      "thresholds": {
       "visual_vs_physics_height_rmse_m": {
@@ -1036,7 +1195,8 @@
       "heading_err_deg": {
        "max": 0.1
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1057,7 +1217,9 @@
     "embr_autonomy/twin/tests/acceptance/test_G_frontend.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_frontend.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_frontend.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1070,7 +1232,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_frontend/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_frontend",
      "metrics_file": "embr_harness/evidence/G_frontend/metrics.json",
      "thresholds": {
       "e2e_passed": {
@@ -1085,7 +1247,8 @@
       "fps_p50": {
        "min": 30
       }
-     }
+     },
+     "timeout_s": 3600
     },
     {
      "id": "screenshots",
@@ -1109,12 +1272,14 @@
    ],
    "priority": 8,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/control/*.py",
-    "embr_autonomy/twin/src/embr_twin/api/*.py",
+    "embr_twin/control/*.py",
+    "embr_twin/api/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_manual_override.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_manual_override.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_manual_override.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1127,7 +1292,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_manual_override/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_manual_override",
      "metrics_file": "embr_harness/evidence/G_manual_override/metrics.json",
      "thresholds": {
       "manual_pose_change_m": {
@@ -1139,7 +1304,8 @@
       "estop_from_ui_ok": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1156,11 +1322,14 @@
    ],
    "priority": 9,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/montecarlo/*.py",
+    "embr_twin/montecarlo.py",
+    "embr_twin/forecast/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_replay_compare.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1173,7 +1342,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_replay_compare/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_replay_compare",
      "metrics_file": "embr_harness/evidence/G_replay_compare/metrics.json",
      "thresholds": {
       "replay_pose_max_err_m": {
@@ -1182,7 +1351,8 @@
       "paired_comparison_ok": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1203,7 +1373,7 @@
    "priority": 10,
    "inputs": [
     "run_demo.sh",
-    "embr_autonomy/twin/pyproject.toml",
+    "embr_twin/requirements.txt",
     "embr_autonomy/twin/web/package-lock.json"
    ],
    "checks": [
@@ -1236,11 +1406,13 @@
    ],
    "priority": 8,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_twin/rl/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_ppo_flat.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1253,7 +1425,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_ppo_flat/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_ppo_flat",
      "metrics_file": "embr_harness/evidence/G_ppo_flat/metrics.json",
      "thresholds": {
       "training_seeds": {
@@ -1271,7 +1443,8 @@
       "oracle_obs_fields": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1287,11 +1460,13 @@
    ],
    "priority": 9,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_twin/rl/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_sac.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_sac.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_sac.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1304,7 +1479,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_sac/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_sac",
      "metrics_file": "embr_harness/evidence/G_sac/metrics.json",
      "thresholds": {
       "training_seeds": {
@@ -1319,7 +1494,8 @@
       "same_env_version_as_ppo": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1336,11 +1512,13 @@
    ],
    "priority": 10,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_twin/rl/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_rl_curriculum.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1353,7 +1531,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_rl_curriculum/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_rl_curriculum",
      "metrics_file": "embr_harness/evidence/G_rl_curriculum/metrics.json",
      "thresholds": {
       "min_level_success": {
@@ -1365,7 +1543,8 @@
       "regression_on_easier_levels": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1383,12 +1562,15 @@
    ],
    "priority": 11,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/control/*.py",
-    "embr_autonomy/twin/src/embr_twin/rl/*.py",
+    "embr_twin/control/*.py",
+    "embr_twin/rl/*.py",
+    "embr_twin/autonomy/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_hybrid.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_hybrid.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_hybrid.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1401,7 +1583,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_hybrid/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_hybrid",
      "metrics_file": "embr_harness/evidence/G_hybrid/metrics.json",
      "thresholds": {
       "hybrid_success_minus_classical": {
@@ -1413,7 +1595,8 @@
       "safety_outside_policy": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1430,12 +1613,14 @@
    ],
    "priority": 10,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/geo/*.py",
-    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_twin/geo/*.py",
+    "embr_twin/data/*.manifest.json",
     "embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_visual.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1448,7 +1633,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_corridor_visual/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_corridor_visual",
      "metrics_file": "embr_harness/evidence/G_corridor_visual/metrics.json",
      "thresholds": {
       "route_length_m": {
@@ -1460,7 +1645,8 @@
       "tile_seam_max_step_m": {
        "max": 0.05
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1476,11 +1662,13 @@
    ],
    "priority": 11,
    "inputs": [
-    "embr_autonomy/twin/data_manifests/*.json",
+    "embr_twin/data/*.manifest.json",
     "embr_autonomy/twin/tests/acceptance/test_G_imagery.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_imagery.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_imagery.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1493,7 +1681,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_imagery/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_imagery",
      "metrics_file": "embr_harness/evidence/G_imagery/metrics.json",
      "thresholds": {
       "ortho_landmark_err_m": {
@@ -1502,7 +1690,8 @@
       "license_recorded": {
        "eq": true
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,
@@ -1519,11 +1708,16 @@
    ],
    "priority": 11,
    "inputs": [
-    "embr_autonomy/twin/src/embr_twin/world/*.py",
+    "embr_twin/sim/*.py",
+    "embr_twin/scene/*.py",
+    "embr_twin/autonomy/*.py",
+    "embr_twin/control/*.py",
     "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py"
    ],
    "frozen_tests": [
-    "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py"
+    "embr_autonomy/twin/tests/acceptance/test_G_corridor_drive.py",
+    "embr_autonomy/twin/tests/conftest.py",
+    "embr_autonomy/twin/tests/acceptance/conftest.py"
    ],
    "checks": [
     {
@@ -1536,7 +1730,7 @@
     {
      "id": "metrics",
      "type": "metrics",
-     "cmd": "test -f embr_harness/evidence/G_corridor_drive/metrics.json",
+     "cmd": "PYTHONPATH=\"$EMBR_CHECK_ROOT/embr_autonomy/simulation/mujoco/src\" ${EMBR_PYTHON:-python3} -m embr_twin.checks.gate_metrics G_corridor_drive",
      "metrics_file": "embr_harness/evidence/G_corridor_drive/metrics.json",
      "thresholds": {
       "segments_driven": {
@@ -1548,7 +1742,8 @@
       "teleport_count": {
        "eq": 0
       }
-     }
+     },
+     "timeout_s": 3600
     }
    ],
    "requires_verifier": true,

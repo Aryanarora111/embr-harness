@@ -24,3 +24,5 @@ Layer 0 (always, via CLAUDE.md): constitution. Layer 1 (session start): `state/N
 | History and open questions | requirements/PREVIOUS_DECISIONS, KNOWN_FAILURES, UNRESOLVED_QUESTIONS | — |
 
 Persistent knowledge lives in these files and in git. The model does not learn between sessions; nothing here retrains it. Improving the system means improving these files, the tests and the gates.
+
+**Paths:** the twin's code is in `embr_twin/` at the repository root. Where older documents (the constitution's rule 7 included) say `embr_autonomy/twin/src/embr_twin/`, read `embr_twin/`; its reset file is `embr_twin/sim/reset.py`. Acceptance tests stay in `embr_autonomy/twin/tests/acceptance/`, the web app in `embr_autonomy/twin/web/`.

@@ -1,0 +1,19 @@
+{
+  "manual_pose_change_m": 0.4909535916872633,
+  "override_latency_s": 0.07503798899961112,
+  "details": {
+    "driven_along_heading_m": -0.490947801305858,
+    "autonomy_speed_before_m_s": 0.1577920706317906,
+    "estop_latency_s": 0.06565601799957221,
+    "sim_time_of_override_s": 8.960000000000473,
+    "estop_state": null,
+    "seed": 2000003,
+    "estop_in_browser": {
+      "key_to_latched_ms": 195,
+      "moved_after_stop_m": 0.0077108105708855144
+    }
+  },
+  "estop_from_ui_ok": true,
+  "generated_by": "embr_twin.checks.metrics.g_manual_override",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}

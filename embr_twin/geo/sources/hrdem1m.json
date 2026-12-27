@@ -1,0 +1,11 @@
+{
+  "id": "hrdem1m",
+  "name": "NRCan HRDEM lidar DTM, project BC-Okanagan_2018-1m",
+  "url": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/BC-Okanagan_2018-1m-dtm.tif",
+  "spacing_m": 1.0,
+  "surface": "DTM (bare earth)",
+  "vertical_datum": "CGVD2013 (SOURCE-REPORTED, not encoded in the file)",
+  "licence": "Open Government Licence - Canada",
+  "attribution": "Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada, HRDEM CanElevation Series).",
+  "limits": "Flown 2018. No rocks, logs or trail tread; later earthworks are missing."
+}

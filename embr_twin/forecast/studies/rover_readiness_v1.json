@@ -1,0 +1,190 @@
+{
+ "name": "rover_readiness_v1",
+ "status": "ESTIMATED",
+ "summary": "Is a driving controller ready for a rover nobody has measured yet? The nominal scenario covers the estimated range; the others go to its edges and past them (body, motors, ground, sensors, delay). Used to train and to examine policies, on different seeds.",
+ "site": "quail_ridge",
+ "prior": "quail_ridge_readiness_v1",
+ "rover_budget": "embr_cad_v1",
+ "seed_base": 9500000,
+ "leg": {
+  "min_m": 8.0,
+  "max_m": 25.0,
+  "max_start_slope_deg": 15.0,
+  "max_goal_slope_deg": 20.0,
+  "building_clearance_m": 28.0,
+  "basis": "One autonomous leg between operator-chosen points. Start and goal are on ground a person would pick: not a bank, not next to a building."
+ },
+ "prior_set": {
+  "ground.friction": {
+   "dist": "normal",
+   "mean": null,
+   "sd": 0.06,
+   "min": 0.1,
+   "max": 1.1,
+   "basis": "ASSUMED spread between places; the mean is an unknown below"
+  },
+  "rocks.density_per_100m2.sigma": 0.5,
+  "logs.density_per_ha.sigma": 0.5
+ },
+ "hold_per_draw": [
+  "terrain_error.sigma_m",
+  "terrain_error.corr_length_m",
+  "terrain_error.micro_roughness_m",
+  "trees.recall",
+  "trees.precision",
+  "sensors.encoder_noise_rad",
+  "sensors.gyro_noise_rad_s",
+  "sensors.accel_noise_m_s2",
+  "sensors.gnss_sigma_m",
+  "sensors.command_delay_s"
+ ],
+ "unknowns": {
+  "ground.friction.mean": {
+   "dist": "uniform",
+   "low": 0.4,
+   "high": 0.8,
+   "basis": "ASSUMED average for rubber on dry grass, needles and soil",
+   "estimate_by": "drag the rover (or a track section with a known weight) with a luggage scale on the trail"
+  },
+  "rocks.density_per_100m2.median": {
+   "dist": "lognormal",
+   "median": 1.5,
+   "sigma": 0.6,
+   "basis": "ASSUMED, as quail_ridge_v0",
+   "estimate_by": "count rocks over 10 cm in ten 10 x 10 m squares"
+  },
+  "rocks.diameter_m.median": {
+   "dist": "uniform",
+   "low": 0.15,
+   "high": 0.3,
+   "basis": "ASSUMED around 0.22",
+   "estimate_by": "same squares: measure the long side"
+  },
+  "logs.density_per_ha.median": {
+   "dist": "lognormal",
+   "median": 8.0,
+   "sigma": 0.6,
+   "basis": "ASSUMED, as quail_ridge_v0",
+   "estimate_by": "count logs along the trail"
+  }
+ },
+ "scenarios": {
+  "nominal": {
+   "title": "Dry day, typical ground"
+  },
+  "slippery": {
+   "title": "Wet or loose ground",
+   "unknowns": {
+    "ground.friction.mean": {
+     "dist": "uniform",
+     "low": 0.2,
+     "high": 0.35,
+     "basis": "ASSUMED: wet grass, mud, loose needles"
+    }
+   }
+  },
+  "steep": {
+   "title": "Steep stretch",
+   "leg": {
+    "min_area_slope_deg": 13.0,
+    "basis": "steepest quarter of the corridor or so"
+   }
+  },
+  "deadfall": {
+   "title": "Many fallen logs",
+   "unknowns": {
+    "logs.density_per_ha.median": {
+     "dist": "lognormal",
+     "median": 40.0,
+     "sigma": 0.3,
+     "basis": "ASSUMED: five times the normal amount, e.g. after a windstorm or fire"
+    }
+   }
+  },
+  "poor_gps": {
+   "title": "Poor GPS under trees",
+   "unknowns": {
+    "sensors.gnss_sigma_m": {
+     "dist": "uniform",
+     "low": 3.0,
+     "high": 6.0,
+     "basis": "ASSUMED: consumer receiver under dense canopy"
+    }
+   }
+  },
+  "weak_drive": {
+   "title": "Weak drive (hot motors, low battery)",
+   "budget_set": {
+    "drivetrain.torque_derating": {
+     "dist": "uniform",
+     "low": 0.1,
+     "high": 0.25,
+     "basis": "ASSUMED severe derating"
+    }
+   }
+  },
+  "extra_payload": {
+   "title": "10 kg carried on top",
+   "add_parts": [
+    {
+     "name": "payload",
+     "shape": "box",
+     "size_m": [
+      0.3,
+      0.3,
+      0.2
+     ],
+     "at_m": [
+      [
+       0,
+       0,
+       0.3
+      ]
+     ],
+     "mass_kg": {
+      "dist": "fixed",
+      "value": 10.0
+     },
+     "position_sd_m": 0.02,
+     "basis": "DESIGN what-if"
+    }
+   ]
+  },
+  "light_build": {
+   "title": "Rover 30% lighter than estimated",
+   "body_scale": 0.7
+  },
+  "heavy_build": {
+   "title": "Rover 40% heavier than estimated",
+   "body_scale": 1.4
+  },
+  "slow_commands": {
+   "title": "Requests arrive 0.25-0.5 s late",
+   "unknowns": {
+    "sensors.command_delay_s": {
+     "dist": "uniform",
+     "low": 0.25,
+     "high": 0.5,
+     "basis": "ASSUMED: slow computer or radio link"
+    }
+   }
+  },
+  "bad_gyro": {
+   "title": "Noisy gyro and encoders",
+   "unknowns": {
+    "sensors.gyro_noise_rad_s": {
+     "dist": "uniform",
+     "low": 0.02,
+     "high": 0.05,
+     "basis": "ASSUMED: two to five times the normal upper end"
+    },
+    "sensors.encoder_noise_rad": {
+     "dist": "uniform",
+     "low": 0.004,
+     "high": 0.01,
+     "basis": "ASSUMED: two to five times the normal upper end"
+    }
+   }
+  }
+ }
+}

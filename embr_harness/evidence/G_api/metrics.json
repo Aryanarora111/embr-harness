@@ -1,0 +1,17 @@
+{
+  "ws_snapshot_hz": 25.109043669167256,
+  "nan_in_json": 0,
+  "schema_version_present": true,
+  "bind_localhost_only": true,
+  "details": {
+    "messages": 331,
+    "seconds": 12.027538921000087,
+    "gap_ms_p50": 35.23834999941755,
+    "gap_ms_max": 80.24181899963878,
+    "distinct_states": 302,
+    "sim_seconds": 12.039999999998356,
+    "non_loopback_addresses_tried": 1
+  },
+  "generated_by": "embr_twin.checks.metrics.g_api",
+  "measured_on": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39"
+}
