@@ -12,7 +12,18 @@ The Mac has not repeated any of them; the commands are at the end.
 | 3. Draws 34, 37, 41 (normal GPS) | out of time after 1800 s | 34 and 37: the motors of those rovers cannot turn it in place (see below), declared after 300 to 700 s. 41 comes home |
 | 5. Pine Trail, dry, 1.18 km | days 0 to 3: 5, 2, 6, 8 helps (21); days 4 to 7: 7, 8, 4, 2 (21) | days 0 to 3: 1, 1, 9, 1 helps (12); days 4 to 7: 7, 4, 4, 6 (21). **No proven gain**: the fix was built on days 0 to 3 and the four fresh days show none |
 
-@ITEM4@
+**Item 4, GPS that stays wrong for minutes (`poor_drifting_gps`): target of more than 8 of 20 missed, nothing changed in the code.**
+The idea was a longer straight start (`DEPART_M` in `mission/executive.py`), so that more ground near home is known.
+
+| Straight start | Draws 0-11 (tuning) | Draws 105-124 (unused before) | of those, really within 1 m of home | False claims |
+|---|---|---|---|---|
+| 4 m (as it is) | 5 of 12 | 2 of 20 | 12 | 0 |
+| 8 m | 7 of 12 | 5 of 20 (4 without long leaning) | 14 | 0 |
+
+- These 20 worlds are harder than draws 85-104, where the older code got 8 of 20: the control from before this evening's change gets 3 of 20 on them. Over both sets the 4 m start has 10 of 40.
+- On the 20 worlds 8 m won three and lost none. That is not enough to call a gain, and changing it would void the gate measurements just made. Best next idea to try,
+  on new draws from 125 on, with normal GPS checked too.
+- Most of the failures are a rover that is home and cannot prove it, not one that is lost. A marker at the start (Q19) would settle that.
 
 ## Why the rover got stuck
 1. **One side stood still while the other spun.** The speed loop (`control/drive_loop.py`) adds up the heading error. When a rover steers while it climbs,
