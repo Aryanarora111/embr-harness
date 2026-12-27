@@ -10,7 +10,7 @@ The Mac has not repeated any of them; the commands are at the end.
 | 1. Contact in the score | leaning for minutes counted as success | more than 10 s of leaning is not a success; `goals_met` still says whether the mission itself was done |
 | 2. Wedge at a log end, seed 9810011 | done, 139 s of contact | still wedges, 235 s of contact, but now ends in FAULT ("stuck in one place for 300 s; needs a person") with its three hot spots found. An honest failure, not a cure |
 | 3. Draws 34, 37, 41 (normal GPS) | out of time after 1800 s | 34 and 37: the motors of those rovers cannot turn it in place (see below), declared after 300 to 700 s. 41 comes home |
-| 5. Pine Trail, dry, 1.18 km | @OLD@ | @NEW@ |
+| 5. Pine Trail, dry, 1.18 km | days 0 to 3: 5, 2, 6, 8 helps (21); days 4 to 7: 7, 8, 4, 2 (21) | days 0 to 3: 1, 1, 9, 1 helps (12); days 4 to 7: 7, 4, 4, 6 (21). **No proven gain**: the fix was built on days 0 to 3 and the four fresh days show none |
 
 @ITEM4@
 
@@ -35,7 +35,8 @@ dashboard's "Trail drive" page.
 
 ## What the driving change is worth
 Sixteen nominal missions (draws 30 to 45 of `quail_ridge_gps_v1`): 12 clean successes with it, 10 without. That is within luck. On the 100 worlds of G_classical the
-version before the slope exception gave 84, the old code 81, also within luck. The trail trips above are the clearest gain, and days 4 to 7 are not among the days it was built on.
+version before the slope exception gave 84, the old code 81, also within luck. The trail
+trips are 4 days better, 2 worse, 2 equal. The change stays because it removes a real fault (one side stopped on climbs) and no measurement got clearly worse.
 
 The B9 target of fewer than 3 helps on a dry day is met on 3 of 8 days. Day 2 got worse and the cause is not known; its motors are the weakest of the eight (9.4 N m
 per wheel, others 10.2 to 16.9), but day 7 has the strongest and still needs 6. 

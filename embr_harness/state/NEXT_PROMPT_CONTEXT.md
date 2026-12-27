@@ -19,7 +19,7 @@ _Last updated: 2026-12-26, cloud, all work combined on `claude/project-thread-tn
   Exam place 3 can be done in 72 s, so it is a planner loss. For January: `python -m embr_twin field new field/embr_01`.
 - 2026-12-26 ([dashboard](handoffs/2026-12-26_dashboard.md)): Pine Trail, slope and risk colouring, small map and downloads in the dashboard, route comparison (`docs/forecasts/quail_ridge_routes_v1`), and a page that plays back whole-trail drives.
 - 2026-12-26, night ([trail and wedges](handoffs/2026-12-26_trail_and_wedge.md)): Pine Trail is now one trip through one world, 8 dry days need 33 helps in 9.4 km (3 of 8 days under the
-  target of 3). Leaning on something for more than 10 s is not a clean success; a rover stuck for 300 s ends in FAULT. Seed 9810011 still wedges and now says so.
+  target of 3). The old speed loop needs 42 on the same days, but all of that difference is on the four days the fix was built on. Leaning on something for more than 10 s is not a clean success; a rover stuck for 300 s ends in FAULT. Seed 9810011 still wedges and now says so.
 
 ## Next 3 actions
 1. ROADMAP.md B4: show in a short trial that practice helps, then the long training run.
